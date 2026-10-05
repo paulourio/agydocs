@@ -5,6 +5,11 @@ __pycache__/
 .pytest_cache/
 .quality_gate_cache/
 
+# Compiled binaries
+bin/
+writing/bin/
+agent/bin/
+
 # Local benchmark corpora, scratch, and cache directories
 analysis/
 scratch/

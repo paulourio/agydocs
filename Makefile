@@ -13,6 +13,7 @@ clean:
 	@find . -type d -name ".quality_gate_cache" -exec rm -rf {} + 2>/dev/null || true
 	@find . -type f -name "*.py[cod]" -delete 2>/dev/null || true
 	@rm -rf agent/bin/
+	@rm -rf writing/bin/
 	@echo "Clean completed."
 
 ## build: Compile writing quality gate binary and antigravity agent
