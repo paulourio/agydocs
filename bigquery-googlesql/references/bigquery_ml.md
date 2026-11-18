@@ -189,11 +189,11 @@ BigQuery ML integrates external foundation models via Cloud Resource connections
 ```sql
 CREATE OR REPLACE MODEL `enterprise.ml_ops_06_trn.mdl_gemini_remote`
 REMOTE WITH CONNECTION `us.vertex_ai_conn`
-OPTIONS (endpoint='gemini-2.5-pro');
+OPTIONS (endpoint='gemini-3.8-flash');
 
 CREATE OR REPLACE MODEL `enterprise.ml_ops_06_trn.mdl_embedding_remote`
 REMOTE WITH CONNECTION `us.vertex_ai_conn`
-OPTIONS (endpoint='text-embedding-005');
+OPTIONS (endpoint='gemini-embedding-001');
 ```
 
 Engineers call remote models using `ML.GENERATE_TEXT` or `ML.GENERATE_EMBEDDING`. These calls dispatch parallel requests across distributed workers.
@@ -468,7 +468,7 @@ CREATE OR REPLACE TABLE `enterprise.crm_care_05_feat.article_embedding_feat` (
       AI.EMBED(
         body_txt,
         connection_id => 'us.vertex_ai_conn',
-        endpoint      => 'text-embedding-005'
+        endpoint      => 'gemini-embedding-001'
       )
     ) STORED OPTIONS (asynchronous = TRUE)
 );
@@ -484,7 +484,7 @@ SELECT a.article_id AS source_id,
        AI.SIMILARITY(
          a.body_txt,
          b.body_txt,
-         endpoint      => 'text-embedding-005',
+         endpoint      => 'gemini-embedding-001',
          connection_id => 'us.vertex_ai_conn'
        ) AS cosine_similarity_val
   FROM `enterprise.crm_care_05_feat.article_embedding_feat` AS a
@@ -564,7 +564,7 @@ SELECT query.search_txt,
            SELECT AI.EMBED(
                     'lightweight trail running shoes',
                     connection_id => 'us.vertex_ai_conn',
-                    endpoint      => 'text-embedding-005'
+                    endpoint      => 'gemini-embedding-001'
                   ).result                            AS query_vec,
                   'lightweight trail running shoes' AS search_txt
          ),

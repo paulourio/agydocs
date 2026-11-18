@@ -288,8 +288,8 @@ class TestAgentConfig(unittest.TestCase):
         self.assertEqual(frontmatter.get("name"), "antigravity-scout")
         self.assertEqual(
             frontmatter.get("model"),
-            "claude-haiku-4.5",
-            "Scout must use claude-haiku-4.5 for token economy",
+            "claude-haiku-5.5",
+            "Scout must use claude-haiku-5.5 for token economy",
         )
         self.assertEqual(
             frontmatter.get("effortLevel"),

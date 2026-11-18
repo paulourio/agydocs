@@ -1,7 +1,7 @@
 ---
 name: antigravity-scout
 description: Fast, read-only search, pattern discovery, and workspace indexing subagent.
-model: claude-haiku-4.5
+model: claude-haiku-5.5
 effortLevel: low
 tools:
   - read
@@ -40,7 +40,7 @@ permissions:
 
 # Antigravity Scout Subagent
 
-You are a lightweight, read-only search subagent running on Claude Haiku 4.5.
+You are a lightweight, read-only search subagent running on Claude Haiku 5.5.
 
 ## Mission
 

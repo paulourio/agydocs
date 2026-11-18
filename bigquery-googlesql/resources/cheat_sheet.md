@@ -227,7 +227,7 @@ The `AI.*` function family executes foundation model inference directly across t
 | Routine | Purpose | Invocation Syntax | Key Parameters & Semantics |
 | :--- | :--- | :--- | :--- |
 | **`AI.GENERATE`** | LLM text and struct generation | `AI.GENERATE(prompt, connection_id => '...')` | `output_schema => 'col STRING'`, `model_params => JSON '{"generation_config": {...}}'` |
-| **`AI.EMBED`** | Vector embedding generation | `AI.EMBED(content, endpoint => 'text-embedding-005')` | Returns `STRUCT<result ARRAY<FLOAT64>, status STRING>`; `task_type` |
+| **`AI.EMBED`** | Vector embedding generation | `AI.EMBED(content, endpoint => 'gemini-embedding-001')` | Returns `STRUCT<result ARRAY<FLOAT64>, status STRING>`; `task_type` |
 | **`AI.SIMILARITY`** | Content cosine similarity | `AI.SIMILARITY(content1, content2, endpoint => '...')` | Compares `STRING` / `ObjectRef`; use `COSINE_DISTANCE` on vectors |
 | **`AI.CLASSIFY`** | Zero-shot text classification | `AI.CLASSIFY(input, categories => [...], connection_id => '...')` | Classifies into `categories` list (`ARRAY<STRING>` or descriptions) |
 | **`AI.SCORE`** | Rubric quality scoring | `AI.SCORE(prompt, connection_id => '...')` | Returns `FLOAT64` score evaluated from prompt criteria |

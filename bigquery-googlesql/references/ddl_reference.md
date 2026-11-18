@@ -428,7 +428,7 @@ AS (
 -- Remote Vertex AI Model Binding
 CREATE OR REPLACE MODEL `enterprise.ml_ops_06_trn.mdl_text_embedding_remote`
 REMOTE WITH CONNECTION `us-east4.vertex-connection`
-OPTIONS (endpoint='//aiplatform.googleapis.com/projects/corp-prod/locations/us-east4/publishers/google/models/text-embedding-005');
+OPTIONS (endpoint='//aiplatform.googleapis.com/projects/corp-prod/locations/us-east4/publishers/google/models/gemini-embedding-001');
 ```
 
 ---

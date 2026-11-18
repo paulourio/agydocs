@@ -55,7 +55,7 @@ class TestBigQueryEvalRunner(unittest.TestCase):
             "CREATE SCHEMA IF NOT EXISTS `enterprise.ecom_sales_04_anl`;\n"
             "CREATE OR REPLACE MODEL `enterprise.ml_ops_06_trn.mdl_embed`\n"
             "REMOTE WITH CONNECTION `us.vertex_ai_conn`\n"
-            "OPTIONS (endpoint='text-embedding-005');\n"
+            "OPTIONS (endpoint='gemini-embedding-001');\n"
             "SELECT order_id FROM `enterprise.ecom_sales_04_anl.order_fact` WHERE order_dt = CURRENT_DATE();\n"
             "DROP SCHEMA IF EXISTS `enterprise.ecom_sales_02_str` CASCADE;\n"
         )

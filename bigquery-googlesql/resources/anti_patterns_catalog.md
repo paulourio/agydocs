@@ -566,7 +566,7 @@ WITH
            AI.EMBED(
              item_desc,
              connection_id => 'us.vertex_conn',
-             endpoint      => 'text-embedding-005'
+             endpoint      => 'gemini-embedding-001'
            ).result AS embedding_vec
       FROM `ecom_catalog_04_anl.item_dim`
   )
@@ -585,7 +585,7 @@ AS (
          AI.EMBED(
            item_desc,
            connection_id => 'us.vertex_conn',
-           endpoint      => 'text-embedding-005'
+           endpoint      => 'gemini-embedding-001'
          ).result AS embedding_vec
     FROM `ecom_catalog_04_anl.item_dim`
 );

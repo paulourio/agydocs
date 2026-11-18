@@ -97,7 +97,7 @@ bash kiro-agent/install.sh --no-workflows
 bash kiro-agent/install.sh --format json
 
 # Override the model identifier for your corporate environment
-bash kiro-agent/install.sh --model claude-sonnet-5
+bash kiro-agent/install.sh --model claude-sonnet-5.5
 
 # Perform a dry-run check without filesystem modifications
 bash kiro-agent/install.sh --dry-run
