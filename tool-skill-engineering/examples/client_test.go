@@ -34,6 +34,11 @@ func TestValidateColumnNaming(t *testing.T) {
 			wantErr: false,
 		},
 		{
+			name:    "valid account_bk",
+			col:     ColumnMetadata{Name: "account_bk", DataType: "STRING"},
+			wantErr: false,
+		},
+		{
 			name:    "valid total_amt",
 			col:     ColumnMetadata{Name: "total_amt", DataType: "NUMERIC"},
 			wantErr: false,
@@ -85,6 +90,32 @@ func TestExecuteQuery(t *testing.T) {
 		}
 		if res.RowsScanned != 42 {
 			t.Errorf("expected 42 rows, got %d", res.RowsScanned)
+		}
+	})
+
+	t.Run("default timeout enforcement", func(t *testing.T) {
+		shortCli, err := NewClient(Config{
+			Endpoint: "mock://localhost:9000",
+			Timeout:  1 * time.Nanosecond,
+		})
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		_, err = shortCli.ExecuteQuery(context.Background(), "SELECT user_id FROM events_fact")
+		if !errors.Is(err, ErrQueryTimeout) {
+			t.Fatalf("expected ErrQueryTimeout, got %v", err)
+		}
+	})
+
+	t.Run("caller cancellation preserved", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		_, err := cli.ExecuteQuery(ctx, "SELECT user_id FROM events_fact")
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("expected context.Canceled, got %v", err)
+		}
+		if errors.Is(err, ErrQueryTimeout) {
+			t.Fatalf("canceled context should not wrap ErrQueryTimeout: %v", err)
 		}
 	})
 }

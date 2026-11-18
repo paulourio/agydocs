@@ -22,6 +22,7 @@ var (
 // AllowedClassWords specifies standard ISO 11179 class words.
 var AllowedClassWords = map[string]bool{
 	"id":  true,
+	"bk":  true,
 	"nm":  true,
 	"dt":  true,
 	"ts":  true,
@@ -83,9 +84,8 @@ type QueryResult struct {
 	ExecutionMs int64
 }
 
-// ExecuteQuery executes a query string against the engine with dialect checks.
+// ExecuteQuery executes a query string against the engine with dialect and deadline checks.
 func (c *Client) ExecuteQuery(ctx context.Context, query string) (*QueryResult, error) {
-	// Enforce dialect purity
 	prohibited := []string{"AS MATERIALIZED", "SELECT AS VALUE"}
 	upper := strings.ToUpper(query)
 	for _, p := range prohibited {
@@ -94,8 +94,17 @@ func (c *Client) ExecuteQuery(ctx context.Context, query string) (*QueryResult, 
 		}
 	}
 
+	if _, hasDeadline := ctx.Deadline(); !hasDeadline && c.config.Timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, c.config.Timeout)
+		defer cancel()
+	}
+
 	select {
 	case <-ctx.Done():
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return nil, fmt.Errorf("%w: %w", ErrQueryTimeout, ctx.Err())
+		}
 		return nil, ctx.Err()
 	case <-time.After(5 * time.Millisecond):
 		return &QueryResult{

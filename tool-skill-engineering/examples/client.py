@@ -4,10 +4,8 @@ naming validation, and deterministic dialect error classification.
 
 from __future__ import annotations
 
-import re
 import time
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Set
 
 
 class EngineError(Exception):
@@ -22,8 +20,19 @@ class InvalidNamingError(EngineError):
     """Raised when an identifier violates ISO 11179 naming conventions."""
 
 
-ALLOWED_CLASS_WORDS: Set[str] = {
-    "id", "nm", "dt", "ts", "amt", "qty", "val", "rt", "p", "ind", "cd"
+ALLOWED_CLASS_WORDS: set[str] = {
+    "id",
+    "bk",
+    "nm",
+    "dt",
+    "ts",
+    "amt",
+    "qty",
+    "val",
+    "rt",
+    "p",
+    "ind",
+    "cd",
 }
 
 
@@ -64,6 +73,8 @@ class Client:
     def __init__(self, endpoint: str, timeout_seconds: float = 30.0) -> None:
         if not endpoint:
             raise ValueError("Endpoint must not be empty")
+        if timeout_seconds <= 0:
+            raise ValueError("Timeout must be positive")
         self.endpoint = endpoint
         self.timeout_seconds = timeout_seconds
 
@@ -73,7 +84,9 @@ class Client:
         upper = query.upper()
         for p in prohibited:
             if p in upper:
-                raise ProhibitedDialectError(f"Query contains prohibited dialect construct: '{p}'")
+                raise ProhibitedDialectError(
+                    f"Query contains prohibited dialect construct: '{p}'"
+                )
 
         # Simulate execution
         time.sleep(0.005)

@@ -1,7 +1,9 @@
-#!/usr/bin/env python3
 """Unit tests for the reference Python client implementation."""
 
+from __future__ import annotations
+
 import unittest
+
 from client import Client, ColumnMetadata, InvalidNamingError, ProhibitedDialectError
 
 
@@ -11,6 +13,8 @@ class TestClient(unittest.TestCase):
     def test_client_init_validation(self) -> None:
         with self.assertRaises(ValueError):
             Client("")
+        with self.assertRaises(ValueError):
+            Client("mock://localhost:9000", timeout_seconds=0)
 
         cli = Client("mock://localhost:9000")
         self.assertEqual(cli.endpoint, "mock://localhost:9000")
@@ -19,6 +23,7 @@ class TestClient(unittest.TestCase):
     def test_column_naming_validation(self) -> None:
         valid_cols = [
             ColumnMetadata("user_id", "INT64"),
+            ColumnMetadata("account_bk", "STRING"),
             ColumnMetadata("total_amt", "NUMERIC"),
             ColumnMetadata("event_ts", "TIMESTAMP"),
         ]
@@ -28,7 +33,7 @@ class TestClient(unittest.TestCase):
         invalid_cols = [
             ColumnMetadata("user", "STRING"),
             ColumnMetadata("user_name", "STRING"),  # Should be user_nm
-            ColumnMetadata("amount", "NUMERIC"),     # Should be amount_amt or total_amt
+            ColumnMetadata("amount", "NUMERIC"),  # Should be amount_amt or total_amt
         ]
         for col in invalid_cols:
             with self.assertRaises(InvalidNamingError):

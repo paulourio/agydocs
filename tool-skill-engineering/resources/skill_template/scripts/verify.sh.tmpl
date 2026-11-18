@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # {{TOOL_DISPLAY_NAME}} Skill Verification Smoke Test
-# Validates shell syntax, SDK example implementations, and naming invariants.
+# Validates shell syntax, formatting, static analysis, SDK example implementations, and naming invariants.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -12,75 +12,96 @@ PASS=0
 FAIL=0
 
 run_check() {
-  local label="$1"
-  shift
-  printf "  %-45s" "$label"
-  if "$@" >/dev/null 2>&1; then
-    echo "✅ PASS"
-    PASS=$((PASS + 1))
-  else
-    echo "❌ FAIL"
-    FAIL=$((FAIL + 1))
-  fi
+	local label="$1"
+	shift
+	printf "  %-45s" "$label"
+	if "$@" >/dev/null 2>&1; then
+		echo "✅ PASS"
+		PASS=$((PASS + 1))
+	else
+		echo "❌ FAIL"
+		FAIL=$((FAIL + 1))
+	fi
 }
 
 echo "=== {{TOOL_DISPLAY_NAME}} Skill Verification ==="
 echo ""
 
-# Shell syntax checks
+# Shell syntax and formatting checks
 echo "[Shell Scripts]"
+sh_files=()
+for script_file in "$SCRIPT_DIR"/*.sh; do
+	if [[ -f "$script_file" ]]; then
+		sh_files+=("$script_file")
+	fi
+done
 if command -v bash >/dev/null 2>&1; then
-  for script_file in "$SCRIPT_DIR"/*.sh; do
-    if [[ -f "$script_file" ]]; then
-      run_check "bash syntax check ($(basename "$script_file"))" bash -n "$script_file"
-    fi
-  done
+	for script_file in "${sh_files[@]}"; do
+		run_check "bash syntax check ($(basename "$script_file"))" bash -n "$script_file"
+	done
+fi
+if command -v shfmt >/dev/null 2>&1 && [[ "${#sh_files[@]}" -gt 0 ]]; then
+	run_check "shfmt formatting check" shfmt -d "${sh_files[@]}"
 fi
 
 # Formatter configuration checks
 echo ""
 echo "[Formatter Configuration]"
 if [[ -f "$EXAMPLES_DIR/dot_formatter.toml" ]]; then
-  run_check "formatter configuration present" test -s "$EXAMPLES_DIR/dot_formatter.toml"
+	run_check "formatter configuration present" test -s "$EXAMPLES_DIR/dot_formatter.toml"
 else
-  echo "  SKIP: no dot_formatter.toml found in examples/"
+	echo "  SKIP: no dot_formatter.toml found in examples/"
 fi
 
 # Go example verification
 echo ""
 echo "[Go SDK Client]"
 if command -v go >/dev/null 2>&1 && [[ -f "$EXAMPLES_DIR/go.mod" ]]; then
-  run_check "go vet" go -C "$EXAMPLES_DIR" vet ./...
-  run_check "go test" go -C "$EXAMPLES_DIR" test ./... -count=1 -short
+	run_check "go vet" go -C "$EXAMPLES_DIR" vet ./...
+	run_check "go test" go -C "$EXAMPLES_DIR" test ./... -count=1 -short
+	if command -v golangci-lint >/dev/null 2>&1; then
+		run_check "golangci-lint" bash -c "cd \"$EXAMPLES_DIR\" && golangci-lint run ./..."
+	fi
 else
-  echo "  SKIP: Go runtime not available or no go.mod in examples/"
+	echo "  SKIP: Go runtime not available or no go.mod in examples/"
 fi
 
-# Python example verification
+# Python example and tooling verification
 echo ""
-echo "[Python SDK Client]"
-if command -v python3 >/dev/null 2>&1 && [[ -d "$EXAMPLES_DIR" ]]; then
-  py_files=$(find "$EXAMPLES_DIR" -maxdepth 1 -name "*.py" 2>/dev/null || true)
-  if [[ -n "$py_files" ]]; then
-    run_check "python3 syntax check" python3 -m py_compile $py_files
-    run_check "python3 unit tests" python3 -m unittest discover -s "$EXAMPLES_DIR" -p "test_*.py"
-  else
-    echo "  SKIP: no Python files found in examples/"
-  fi
+echo "[Python SDK Client & Tooling]"
+if command -v python3 >/dev/null 2>&1; then
+	mapfile -t py_files < <(find "$SKILL_ROOT" -name "*.py" -not -path "*/.*/*" -not -path "*/__pycache__/*" | sort)
+	if [[ "${#py_files[@]}" -gt 0 ]]; then
+		run_check "python3 syntax check" python3 -m py_compile "${py_files[@]}"
+		if command -v ruff >/dev/null 2>&1; then
+			run_check "ruff linter check" ruff check "$SKILL_ROOT"
+			run_check "ruff format check" ruff format --check "$SKILL_ROOT"
+		fi
+		if command -v pyright >/dev/null 2>&1; then
+			for py_dir in "$EXAMPLES_DIR" "$RESOURCES_DIR" "$SCRIPT_DIR"; do
+				if compgen -G "$py_dir/*.py" >/dev/null; then
+					run_check "pyright ($(basename "$py_dir"))" bash -c "cd \"$py_dir\" && pyright ."
+				fi
+			done
+		fi
+	fi
+	if [[ -d "$EXAMPLES_DIR" ]]; then
+		run_check "python3 unit tests (examples)" python3 -m unittest discover -s "$EXAMPLES_DIR" -p "test_*.py"
+	fi
 else
-  echo "  SKIP: Python3 runtime not available"
+	echo "  SKIP: Python3 runtime not available"
 fi
 
 # Eval runner verification
 echo ""
 echo "[Automated Evaluation Runner]"
 if [[ -f "$RESOURCES_DIR/eval_runner.py" ]] && [[ -f "$RESOURCES_DIR/test_eval_runner.py" ]]; then
-  run_check "eval runner unit tests" python3 -m unittest discover -s "$RESOURCES_DIR" -p "test_*.py"
+	run_check "eval runner unit tests" python3 -m unittest discover -s "$RESOURCES_DIR" -p "test_*.py"
 fi
 
 echo ""
 echo "=== Results: $PASS passed, $FAIL failed ==="
 
 if [[ "$FAIL" -gt 0 ]]; then
-  exit 1
+	exit 1
 fi

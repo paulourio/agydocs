@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Set
 
 
 class EngineError(Exception):
@@ -15,8 +14,19 @@ class InvalidNamingError(EngineError):
     """Raised when an identifier violates ISO 11179 naming conventions."""
 
 
-ALLOWED_CLASS_WORDS: Set[str] = {
-    "id", "nm", "dt", "ts", "amt", "qty", "val", "rt", "p", "ind", "cd"
+ALLOWED_CLASS_WORDS: set[str] = {
+    "id",
+    "bk",
+    "nm",
+    "dt",
+    "ts",
+    "amt",
+    "qty",
+    "val",
+    "rt",
+    "p",
+    "ind",
+    "cd",
 }
 
 
@@ -32,10 +42,14 @@ class ColumnMetadata:
         """Verifies column identifier terminates with a valid ISO 11179 class word."""
         parts = self.name.split("_")
         if len(parts) < 2:
-            raise InvalidNamingError(f"Column '{self.name}' lacks domain prefix and class word suffix")
+            raise InvalidNamingError(
+                f"Column '{self.name}' lacks domain prefix and class word suffix"
+            )
         suffix = parts[-1]
         if suffix not in ALLOWED_CLASS_WORDS:
-            raise InvalidNamingError(f"Column '{self.name}' has non-standard suffix '{suffix}'")
+            raise InvalidNamingError(
+                f"Column '{self.name}' has non-standard suffix '{suffix}'"
+            )
 
 
 @dataclass
@@ -53,11 +67,15 @@ class Client:
     def __init__(self, endpoint: str, timeout_seconds: float = 30.0) -> None:
         if not endpoint:
             raise ValueError("Endpoint must not be empty")
+        if timeout_seconds <= 0:
+            raise ValueError("Timeout must be positive")
         self.endpoint = endpoint
         self.timeout_seconds = timeout_seconds
 
     def execute_query(self, query: str) -> QueryResult:
         """Executes a query against {{TOOL_DISPLAY_NAME}}."""
+        if not query.strip():
+            raise ValueError("Query must not be empty")
         time.sleep(0.005)
         return QueryResult(
             query_id="py-{{TOOL_NAME}}-001",
