@@ -2,123 +2,127 @@
 
 ## NAME
 
-    gcloud compute instance-groups managed list-instances - list instances
-        present in the managed instance group
+gcloud compute instance-groups managed list-instances - list instances present in the managed instance group
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups managed list-instances NAME
-        [--region=REGION | --zone=ZONE] [--filter=EXPRESSION] [--limit=LIMIT]
-        [--page-size=PAGE_SIZE] [--sort-by=[FIELD,...]] [--uri]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups managed list-instances NAME [--region=REGION | --zone=ZONE] [--no-color] [--filter=EXPRESSION] [--limit=LIMIT] [--page-size=PAGE_SIZE] [--sort-by=[FIELD,...]] [--uri] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instance-groups managed list-instances lists instances in a
-    managed instance group.
+*gcloud compute instance-groups managed list-instances* lists instances in a managed instance group.
 
-### The required permission to execute this command is
+The required permission to execute this command is
+`compute.instanceGroupManagers.list`. If needed, you can include this
+permission, or choose any of the following preexisting IAM roles
+that contain this particular permission:
 
-    compute.instanceGroupManagers.list. If needed, you can include this
-    permission, or choose any of the following preexisting IAM roles that
-    contain this particular permission:
+*   Compute Admin
+*   Compute Viewer
+*   Compute Instance Admin (v1)
+*   Compute Instance Admin (beta)
+*   Compute Network Admin
+*   Editor
+*   Owner
+*   Security Reviewer
+*   Viewer
 
-      o Compute Admin
-      o Compute Viewer
-      o Compute Instance Admin (v1)
-      o Compute Instance Admin (beta)
-      o Compute Network Admin
-      o Editor
-      o Owner
-      o Security Reviewer
-      o Viewer
-
-### For more information regarding permissions required by managed instance
-
-    groups, refer to Compute Engine's access control guide :
-    https://cloud.google.com/compute/docs/access/iam#managed-instance-groups-and-iam.
+For more information regarding permissions required by managed
+instance groups, refer to Compute Engine's access control guide :
+https://cloud.google.com/compute/docs/access/iam#managed-instance-groups-and-iam.
 
 ## EXAMPLES
 
-### To see additional details about the instances in a managed instance group
+To see additional details about the instances in a managed instance
+group `my-group`, including per-instance overrides, run:
 
-    my-group, including per-instance overrides, run:
-
-        $ gcloud compute instance-groups managed list-instances my-group \
-          --format=yaml
+```bash
+gcloud compute instance-groups managed list-instances my-group \
+  --format=yaml
+```
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the managed instance group to operate on.
+- `NAME`
+
+Name of the managed instance group to operate on.
 
 ## FLAGS
 
-     At most one of these can be specified:
+> **Argument Group:** At most one of these can be specified:
 
-       --region=REGION
-          Region of the managed instance group to operate on. If not specified,
-          you might be prompted to select a region (interactive mode only).
+- `--region=REGION`
 
-          A list of regions can be fetched by running:
+Region of the managed instance group to operate on. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-              $ gcloud compute regions list
+A list of regions can be fetched by running:
 
-          Overrides the default compute/region property value for this command
-          invocation.
+```bash
+gcloud compute regions list
+```
 
-       --zone=ZONE
-          Zone of the managed instance group to operate on. If not specified,
-          you might be prompted to select a zone (interactive mode only).
+Overrides the default *compute/region* property value for this command invocation.
 
-          A list of zones can be fetched by running:
+- `--zone=ZONE`
 
-              $ gcloud compute zones list
+Zone of the managed instance group to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only).
 
-          Overrides the default compute/zone property value for this command
-          invocation.
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+Overrides the default *compute/zone* property value for this command invocation.
 
 ## LIST COMMAND FLAGS
 
-     --filter=EXPRESSION
-        Apply a Boolean filter EXPRESSION to each resource item to be listed.
-        If the expression evaluates True, then that item is listed. For more
-        details and examples of filter expressions, run [`gcloud topic filters`](../topic/topic-filters.md).
-        This flag interacts with other flags that are applied in this order:
-        --flatten, --sort-by, --filter, --limit.
+- `--no-color`
 
-     --limit=LIMIT
-        Maximum number of resources to list. The default is unlimited. This
-        flag interacts with other flags that are applied in this order:
-        --flatten, --sort-by, --filter, --limit.
+Disable colorization of the table output. Overrides the default *core/disable_color* property value for this command invocation.
 
-     --page-size=PAGE_SIZE
-        Some services group resource list output into pages. This flag
-        specifies the maximum number of resources per page. The default is
-        determined by the service if it supports paging, otherwise it is
-        unlimited (no paging). Paging may be applied before or after --filter
-        and --limit depending on the service.
+- `--filter=EXPRESSION`
 
-     --sort-by=[FIELD,...]
-        Comma-separated list of resource field key names to sort by. The
-        default order is ascending. Prefix a field with ``~'' for descending
-        order on that field. This flag interacts with other flags that are
-        applied in this order: --flatten, --sort-by, --filter, --limit.
+Apply a Boolean filter _EXPRESSION_ to each resource item to be listed.
+If the expression evaluates `True`, then that item is listed. For more
+details and examples of filter expressions, run [`gcloud topic filters`](../topic/topic-filters.md). This
+flag interacts with other flags that are applied in this order: *--flatten*,
+*--sort-by*, *--filter*, *--limit*.
 
-     --uri
-        Print a list of resource URIs instead of the default output, and change
-        the command output to a list of URIs. If this flag is used with
-        --format, the formatting is applied on this URI list. To display URIs
-        alongside other keys instead, use the uri() transform.
+- `--limit=LIMIT`
+
+Maximum number of resources to list. The default is *unlimited*.
+This flag interacts with other flags that are applied in this order:
+*--flatten*, *--sort-by*, *--filter*, *--limit*.
+
+- `--page-size=PAGE_SIZE`
+
+Some services group resource list output into pages. This flag specifies
+the maximum number of resources per page. The default is determined by the
+service if it supports paging, otherwise it is *unlimited* (no paging).
+Paging may be applied before or after *--filter* and *--limit* depending
+on the service.
+
+- `--sort-by=[FIELD,...]`
+
+Comma-separated list of resource field key names to sort by. The
+default order is ascending. Prefix a field with ``~'' for descending
+order on that field. This flag interacts with other flags that are applied
+in this order: *--flatten*, *--sort-by*, *--filter*, *--limit*.
+
+- `--uri`
+
+Print a list of resource URIs instead of the default output, and change the
+command output to a list of URIs. If this flag is used with *--format*,
+the formatting is applied on this URI list. To display URIs alongside other
+keys instead, use the *uri()* transform.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

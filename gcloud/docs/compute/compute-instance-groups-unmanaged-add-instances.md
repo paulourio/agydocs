@@ -2,65 +2,68 @@
 
 ## NAME
 
-    gcloud compute instance-groups unmanaged add-instances - adds instances to
-        an unmanaged instance group by name
+gcloud compute instance-groups unmanaged add-instances - adds instances to an unmanaged instance group by name
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups unmanaged add-instances NAME
-        --instances=INSTANCE,[INSTANCE,...] [--zone=ZONE]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups unmanaged add-instances NAME --instances=INSTANCE,[INSTANCE,...] [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instance-groups unmanaged add-instances adds existing
-    instances to an unmanaged instance group by name. For example:
+*gcloud compute instance-groups unmanaged add-instances* adds existing instances to an unmanaged instance group
+by name.
+For example:
 
-        $ gcloud compute instance-groups unmanaged add-instances my-group \
-            --instances my-instance-1,my-instance-2 --zone us-central1-a
+```bash
+gcloud compute instance-groups unmanaged add-instances my-group \
+    --instances my-instance-1,my-instance-2 --zone us-central1-a
+```
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the instance group to operate on.
+- `NAME`
+
+Name of the instance group to operate on.
 
 ## REQUIRED FLAGS
 
-     --instances=INSTANCE,[INSTANCE,...]
-        A list of names of instances to add to the instance group. These must
-        exist beforehand and must live in the same zone as the instance group.
+- `--instances=INSTANCE,[INSTANCE,...]`
+
+A list of names of instances to add to the instance group. These must exist beforehand and must live in the same zone as the instance group.
 
 ## OPTIONAL FLAGS
 
-     --zone=ZONE
-        Zone of the instance group to operate on. If not specified and the
-        compute/zone property isn't set, you might be prompted to select a zone
-        (interactive mode only).
+- `--zone=ZONE`
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/zone property:
+Zone of the instance group to operate on. If not specified and the `_compute/zone_` property isn't set, you
+might be prompted to select a zone (interactive mode only).
 
-            $ gcloud config set compute/zone ZONE
+To avoid prompting when this flag is omitted, you can set the
+`_compute/zone_` property:
 
-        A list of zones can be fetched by running:
+```bash
+gcloud config set compute/zone ZONE
+```
 
-            $ gcloud compute zones list
+A list of zones can be fetched by running:
 
-        To unset the property, run:
+```bash
+gcloud compute zones list
+```
 
-            $ gcloud config unset compute/zone
+To unset the property, run:
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

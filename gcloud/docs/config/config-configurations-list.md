@@ -2,53 +2,54 @@
 
 ## NAME
 
-    gcloud config configurations list - lists existing named configurations
+gcloud config configurations list - lists existing named configurations
 
 ## SYNOPSIS
 
 ```bash
-    gcloud config configurations list [--filter=EXPRESSION] [--limit=LIMIT]
-        [--sort-by=[FIELD,...]] [GCLOUD_WIDE_FLAG ...]
-
+gcloud config configurations list [--filter=EXPRESSION] [--limit=LIMIT] [--sort-by=[FIELD,...]] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Lists existing named configurations.
+Lists existing named configurations.
 
-    Run [`gcloud topic configurations`](../topic/topic-configurations.md) for an overview of named configurations.
+Run `[`gcloud topic configurations`](../topic/topic-configurations.md)` for an overview of named
+configurations.
 
 ## EXAMPLES
 
-    To list all available configurations, run:
+To list all available configurations, run:
 
-        $ gcloud config configurations list
+```bash
+gcloud config configurations list
+```
 
 ## LIST COMMAND FLAGS
 
-     --filter=EXPRESSION
-        Apply a Boolean filter EXPRESSION to each resource item to be listed.
-        If the expression evaluates True, then that item is listed. For more
-        details and examples of filter expressions, run [`gcloud topic filters`](../topic/topic-filters.md).
-        This flag interacts with other flags that are applied in this order:
-        --flatten, --sort-by, --filter, --limit.
+- `--filter=EXPRESSION`
 
-     --limit=LIMIT
-        Maximum number of resources to list. The default is unlimited. This
-        flag interacts with other flags that are applied in this order:
-        --flatten, --sort-by, --filter, --limit.
+Apply a Boolean filter _EXPRESSION_ to each resource item to be listed.
+If the expression evaluates `True`, then that item is listed. For more
+details and examples of filter expressions, run [`gcloud topic filters`](../topic/topic-filters.md). This
+flag interacts with other flags that are applied in this order: *--flatten*,
+*--sort-by*, *--filter*, *--limit*.
 
-     --sort-by=[FIELD,...]
-        Comma-separated list of resource field key names to sort by. The
-        default order is ascending. Prefix a field with ``~'' for descending
-        order on that field. This flag interacts with other flags that are
-        applied in this order: --flatten, --sort-by, --filter, --limit.
+- `--limit=LIMIT`
+
+Maximum number of resources to list. The default is *unlimited*.
+This flag interacts with other flags that are applied in this order:
+*--flatten*, *--sort-by*, *--filter*, *--limit*.
+
+- `--sort-by=[FIELD,...]`
+
+Comma-separated list of resource field key names to sort by. The
+default order is ascending. Prefix a field with ``~'' for descending
+order on that field. This flag interacts with other flags that are applied
+in this order: *--flatten*, *--sort-by*, *--filter*, *--limit*.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

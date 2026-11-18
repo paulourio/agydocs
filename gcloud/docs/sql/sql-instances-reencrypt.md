@@ -1,0 +1,40 @@
+# gcloud sql instances reencrypt
+
+## NAME
+
+gcloud sql instances reencrypt - reencrypts a Cloud SQL CMEK instance
+
+## SYNOPSIS
+
+```bash
+gcloud sql instances reencrypt INSTANCE [--async] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Reencrypt a Cloud SQL CMEK instance with the primary key version.
+
+## EXAMPLES
+
+To reencrypt a Cloud SQL CMEK instance with the primary key version:
+
+$ gcloud sql instances reencrypt instance-foo
+
+## POSITIONAL ARGUMENTS
+
+- `INSTANCE`
+
+Cloud SQL instance ID.
+
+## FLAGS
+
+- `--async`
+
+Return immediately, without waiting for the operation in progress to
+complete.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

@@ -2,80 +2,79 @@
 
 ## NAME
 
-    gcloud compute instances simulate-maintenance-event - simulate host
-        maintenance of VM instances
+gcloud compute instances simulate-maintenance-event - simulate host maintenance of VM instances
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instances simulate-maintenance-event INSTANCE_NAMES
-        [INSTANCE_NAMES ...] [--async]
-        [--with-extended-notifications=WITH_EXTENDED_NOTIFICATIONS]
-        [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instances simulate-maintenance-event INSTANCE_NAMES [INSTANCE_NAMES ...] [--async] [--with-extended-notifications=WITH_EXTENDED_NOTIFICATIONS] [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instances simulate-maintenance-event simulates a host
-    maintenance event on a Compute Engine VM. For more information, see
-    https://cloud.google.com/compute/docs/instances/simulating-host-maintenance.
+*gcloud compute instances simulate-maintenance-event* simulates a host maintenance event on a
+Compute Engine VM. For more information, see
+https://cloud.google.com/compute/docs/instances/simulating-host-maintenance.
 
 ## EXAMPLES
 
-### To simulate a maintenance event on an instance named test-instance located
+To simulate a maintenance event on an instance named `_test-instance_`
+located in zone `_us-east1-d_`, run:
 
-    in zone us-east1-d, run:
-
-        $ gcloud compute instances simulate-maintenance-event \
-            test-instance --zone=us-east1-d
+```bash
+gcloud compute instances simulate-maintenance-event \
+    test-instance --zone=us-east1-d
+```
 
 ## POSITIONAL ARGUMENTS
 
-     INSTANCE_NAMES [INSTANCE_NAMES ...]
-        Names of the instances to operate on. For details on valid instance
-        names, refer to the criteria documented under the field 'name' at:
-        https://cloud.google.com/compute/docs/reference/rest/v1/instances
+- _INSTANCE_NAMES_ [_INSTANCE_NAMES_ ...]
+
+Names of the instances to operate on. For details on valid instance names, refer to the criteria documented under the field 'name' at: https://cloud.google.com/compute/docs/reference/rest/v1/instances
 
 ## FLAGS
 
-     --async
-        Return immediately, without waiting for the operation in progress to
-        complete.
+- `--async`
 
-     --with-extended-notifications=WITH_EXTENDED_NOTIFICATIONS
-        Send an extended notification before simulating a host maintenance
-        event on a Compute Engine VM.
+Return immediately, without waiting for the operation in progress to
+complete.
 
-     --zone=ZONE
-        Zone of the instances to operate on. If not specified, you might be
-        prompted to select a zone (interactive mode only). gcloud attempts to
-        identify the appropriate zone by searching for resources in your
-        currently active project. If the zone cannot be determined, gcloud
-        prompts you for a selection with all available Google Cloud Platform
-        zones.
+- `--with-extended-notifications=WITH_EXTENDED_NOTIFICATIONS`
 
-        To avoid prompting when this flag is omitted, the user can set the
-        compute/zone property:
+Send an extended notification before simulating a host maintenance event on a Compute Engine VM.
 
-            $ gcloud config set compute/zone ZONE
+- `--zone=ZONE`
 
-        A list of zones can be fetched by running:
+Zone of the instances to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only). ``gcloud`` attempts to identify the appropriate zone by searching for
+resources in your currently active project. If the zone cannot be determined,
+``gcloud`` prompts you for a selection with all available Google Cloud Platform
+zones.
 
-            $ gcloud compute zones list
+To avoid prompting when this flag is omitted, the user can set the
+`_compute/zone_` property:
 
-        To unset the property, run:
+```bash
+gcloud config set compute/zone ZONE
+```
 
-            $ gcloud config unset compute/zone
+A list of zones can be fetched by running:
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+```bash
+gcloud compute zones list
+```
+
+To unset the property, run:
+
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

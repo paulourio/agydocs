@@ -1,0 +1,70 @@
+# gcloud services api-keys delete
+
+## NAME
+
+gcloud services api-keys delete - delete an API key
+
+## SYNOPSIS
+
+```bash
+gcloud services api-keys delete (KEY : --location=LOCATION) [--async] [--[no-]check-existing-usage] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Delete an API key.
+
+## EXAMPLES
+
+Delete an API Key :
+
+$ gcloud services api-keys delete \
+      projects/myproject/locations/global/keys/1234
+
+$ gcloud services api-keys delete 1234
+
+## POSITIONAL ARGUMENTS
+
+> **Argument Group:** Key resource - The name of the key to delete. The arguments in this group can be used to specify the attributes of this resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
+
+To set the `project` attribute:
+* provide the argument `key` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
+
+This must be specified.
+
+- `KEY`
+
+ID of the key or fully qualified identifier for the key.
+
+To set the `key` attribute:
+* provide the argument `key` on the command line.
+
+This positional argument must be specified if any of the other arguments in this group are specified.
+
+- `--location=LOCATION`
+
+Location of the key.
+
+To set the `location` attribute:
+* provide the argument `key` on the command line with a fully specified name;
+* provide the argument `--location` on the command line;
+* location will default to global.
+
+## FLAGS
+
+- `--async`
+
+Return immediately, without waiting for the operation in progress to
+complete.
+
+- `--[no-]check-existing-usage`
+
+If true, existing usage will be checked before the key is deleted. If the key has traffic in the last 7 days that is incompatible with the requested change, the request fails with an error. Defaults to true. Set to false (--no-check-existing-usage) to skip the check. Use *--check-existing-usage* to enable and *--no-check-existing-usage* to disable.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

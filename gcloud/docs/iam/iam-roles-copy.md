@@ -2,64 +2,66 @@
 
 ## NAME
 
-    gcloud iam roles copy - create a role from an existing role
+gcloud iam roles copy - create a role from an existing role
 
 ## SYNOPSIS
 
 ```bash
-    gcloud iam roles copy [--dest-organization=DEST_ORGANIZATION]
-        [--dest-project=DEST_PROJECT] [--destination=DESTINATION]
-        [--source=SOURCE] [--source-organization=SOURCE_ORGANIZATION]
-        [--source-project=SOURCE_PROJECT] [GCLOUD_WIDE_FLAG ...]
-
+gcloud iam roles copy [--dest-organization=DEST_ORGANIZATION] [--dest-project=DEST_PROJECT] [--destination=DESTINATION] [--source=SOURCE] [--source-organization=SOURCE_ORGANIZATION] [--source-project=SOURCE_PROJECT] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    This command creates a role from an existing role.
+This command creates a role from an existing role.
 
 ## EXAMPLES
 
-    To create a copy of an existing role spanner.databaseAdmin into an
-    organization with 1234567, run:
+To create a copy of an existing role `_spanner.databaseAdmin_` into an organization
+with `_1234567_`, run:
 
-        $ gcloud iam roles copy --source="roles/spanner.databaseAdmin" \
-            --destination=CustomViewer --dest-organization=1234567
+```bash
+gcloud iam roles copy --source="roles/spanner.databaseAdmin" \
+    --destination=CustomViewer --dest-organization=1234567
+```
 
-    To create a copy of an existing role spanner.databaseAdmin into a project
-    with PROJECT_ID, run:
+To create a copy of an existing role `_spanner.databaseAdmin_` into a project with
+`_PROJECT_ID_`, run:
 
-        $ gcloud iam roles copy --source="roles/spanner.databaseAdmin" \
-            --destination=CustomSpannerDbAdmin --dest-project=PROJECT_ID
+```bash
+gcloud iam roles copy --source="roles/spanner.databaseAdmin" \
+    --destination=CustomSpannerDbAdmin --dest-project=PROJECT_ID
+```
 
-    To modify the newly created role see the roles update command.
+To modify the newly created role see the roles update command.
 
 ## FLAGS
 
-     --dest-organization=DEST_ORGANIZATION
-        The organization of the destination role.
+- `--dest-organization=DEST_ORGANIZATION`
 
-     --dest-project=DEST_PROJECT
-        The project of the destination role.
+The organization of the destination role.
 
-     --destination=DESTINATION
-        The destination role ID for the new custom role. For example: viewer.
+- `--dest-project=DEST_PROJECT`
 
-     --source=SOURCE
-        The source role ID. For predefined roles, for example: roles/viewer.
-        For custom roles, for example: myCompanyAdmin.
+The project of the destination role.
 
-     --source-organization=SOURCE_ORGANIZATION
-        The organization of the source role if it is an custom role.
+- `--destination=DESTINATION`
 
-     --source-project=SOURCE_PROJECT
-        The project of the source role if it is an custom role.
+The destination role ID for the new custom role. For example: viewer.
+
+- `--source=SOURCE`
+
+The source role ID. For predefined roles, for example: roles/viewer. For custom roles, for example: myCompanyAdmin.
+
+- `--source-organization=SOURCE_ORGANIZATION`
+
+The organization of the source role if it is an custom role.
+
+- `--source-project=SOURCE_PROJECT`
+
+The project of the source role if it is an custom role.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

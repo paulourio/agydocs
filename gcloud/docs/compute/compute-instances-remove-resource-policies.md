@@ -2,75 +2,74 @@
 
 ## NAME
 
-    gcloud compute instances remove-resource-policies - remove resource
-        policies from Compute Engine VM instances
+gcloud compute instances remove-resource-policies - remove resource policies from Compute Engine VM instances
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instances remove-resource-policies INSTANCE_NAME
-        --resource-policies=[RESOURCE_POLICY,...] [--zone=ZONE]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instances remove-resource-policies INSTANCE_NAME --resource-policies=[RESOURCE_POLICY,...] [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instances remove-resource-policies removes resource policies
-    from Compute Engine virtual instances.
+*gcloud compute instances remove-resource-policies* removes resource policies from Compute Engine
+virtual instances.
 
 ## EXAMPLES
 
-    To remove resource policy pol1 from instance inst1, run this:
+To remove resource policy `_pol1_` from instance `_inst1_`, run this:
 
-        $ gcloud compute instances remove-resource-policies inst1 \
-            --resource-policies=pol1
+```bash
+gcloud compute instances remove-resource-policies inst1 \
+    --resource-policies=pol1
+```
 
 ## POSITIONAL ARGUMENTS
 
-     INSTANCE_NAME
-        Name of the instance to remove resource policies from. For details on
-        valid instance names, refer to the criteria documented under the field
-        'name' at:
-        https://cloud.google.com/compute/docs/reference/rest/v1/instances
+- `INSTANCE_NAME`
+
+Name of the instance to remove resource policies from. For details on valid instance names, refer to the criteria documented under the field 'name' at: https://cloud.google.com/compute/docs/reference/rest/v1/instances
 
 ## REQUIRED FLAGS
 
-     --resource-policies=[RESOURCE_POLICY,...]
-        A list of resource policy names to be removed from the instance. The
-        policies must exist in the same region as the instance.
+- `--resource-policies=[RESOURCE_POLICY,...]`
+
+A list of resource policy names to be removed from the instance. The policies must exist in the same region as the instance.
 
 ## OPTIONAL FLAGS
 
-     --zone=ZONE
-        Zone of the instance to remove resource policies from. If not
-        specified, you might be prompted to select a zone (interactive mode
-        only). gcloud attempts to identify the appropriate zone by searching
-        for resources in your currently active project. If the zone cannot be
-        determined, gcloud prompts you for a selection with all available
-        Google Cloud Platform zones.
+- `--zone=ZONE`
 
-        To avoid prompting when this flag is omitted, the user can set the
-        compute/zone property:
+Zone of the instance to remove resource policies from. If not specified, you might be prompted to select a zone (interactive mode
+only). ``gcloud`` attempts to identify the appropriate zone by searching for
+resources in your currently active project. If the zone cannot be determined,
+``gcloud`` prompts you for a selection with all available Google Cloud Platform
+zones.
 
-            $ gcloud config set compute/zone ZONE
+To avoid prompting when this flag is omitted, the user can set the
+`_compute/zone_` property:
 
-        A list of zones can be fetched by running:
+```bash
+gcloud config set compute/zone ZONE
+```
 
-            $ gcloud compute zones list
+A list of zones can be fetched by running:
 
-        To unset the property, run:
+```bash
+gcloud compute zones list
+```
 
-            $ gcloud config unset compute/zone
+To unset the property, run:
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

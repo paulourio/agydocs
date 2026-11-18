@@ -2,73 +2,75 @@
 
 ## NAME
 
-    gcloud compute routers remove-route-policy-term - remove a route policy
-        term of a Compute Engine router
+gcloud compute routers remove-route-policy-term - remove a route policy term of a Compute Engine router
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute routers remove-route-policy-term NAME
-        --policy-name=POLICY_NAME --priority=PRIORITY [--region=REGION]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute routers remove-route-policy-term NAME --policy-name=POLICY_NAME --priority=PRIORITY [--region=REGION] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute routers remove-route-policy-term removes a term of a route
-    policy.
+*gcloud compute routers remove-route-policy-term* removes a term of a route policy.
 
 ## EXAMPLES
 
-### To remove a route policy term with priority 0 from a route policy my-policy
+To remove a route policy term with priority 0 from a route policy `my-policy` from a router `my-router` in region `us-central1`, run:
 
-    from a router my-router in region us-central1, run:
+```bash
+gcloud compute routers remove-route-policy-term my-router \
+```
 
-        $ gcloud compute routers remove-route-policy-term my-router \
-         --region=us-central1 --policy-name=my-policy --priority=0
+      --region=us-central1 --policy-name=my-policy --priority=0
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the router to remove a route policy term from.
+- `NAME`
+
+Name of the router to remove a route policy term from.
 
 ## REQUIRED FLAGS
 
-     --policy-name=POLICY_NAME
-        Name of the route policy from which the term should be removed.
+- `--policy-name=POLICY_NAME`
 
-     --priority=PRIORITY
-        Order of the term within the policy.
+Name of the route policy from which the term should be removed.
+
+- `--priority=PRIORITY`
+
+Order of the term within the policy.
 
 ## OPTIONAL FLAGS
 
-     --region=REGION
-        Region of the router to remove a route policy term from. If not
-        specified, you might be prompted to select a region (interactive mode
-        only).
+- `--region=REGION`
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/region property:
+Region of the router to remove a route policy term from. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-            $ gcloud config set compute/region REGION
+To avoid prompting when this flag is omitted, you can set the
+`_compute/region_` property:
 
-        A list of regions can be fetched by running:
+```bash
+gcloud config set compute/region REGION
+```
 
-            $ gcloud compute regions list
+A list of regions can be fetched by running:
 
-        To unset the property, run:
+```bash
+gcloud compute regions list
+```
 
-            $ gcloud config unset compute/region
+To unset the property, run:
 
-        Alternatively, the region can be stored in the environment variable
-        CLOUDSDK_COMPUTE_REGION.
+```bash
+gcloud config unset compute/region
+```
+
+Alternatively, the region can be stored in the environment
+variable `_CLOUDSDK_COMPUTE_REGION_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

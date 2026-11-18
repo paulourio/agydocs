@@ -2,64 +2,64 @@
 
 ## NAME
 
-    gcloud services disable - disable a service for consumption for a project
+gcloud services disable - disable a service for consumption for a project
 
 ## SYNOPSIS
 
 ```bash
-    gcloud services disable [SERVICE ...] [--async] [--force]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud services disable SERVICE [SERVICE ...] [--async] [--force] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-### This command disables one or more previously-enabled services for
+This command disables one or more previously-enabled services for
+consumption.
 
-    consumption.
+To see a list of the enabled services for a project, run:
 
-    To see a list of the enabled services for a project, run:
+```bash
+gcloud services list
+```
 
-        $ gcloud services list
-
-    More information on listing services can be found at:
-    https://cloud.google.com/service-usage/docs/list-services and on disabling
-    a service at: https://cloud.google.com/service-usage/docs/enable-disable
+More information on listing services can be found at:
+https://cloud.google.com/service-usage/docs/list-services and on
+disabling a service at:
+https://cloud.google.com/service-usage/docs/enable-disable
 
 ## EXAMPLES
 
-    To disable a service called my-consumed-service for the active project,
-    run:
+To disable a service called `my-consumed-service` for the active
+project, run:
 
-        $ gcloud services disable my-consumed-service
+```bash
+gcloud services disable my-consumed-service
+```
 
-    To run the same command asynchronously (non-blocking), run:
+To run the same command asynchronously (non-blocking), run:
 
-        $ gcloud services disable my-consumed-service --async
+```bash
+gcloud services disable my-consumed-service --async
+```
 
 ## POSITIONAL ARGUMENTS
 
-     [SERVICE ...]
-        The name of the service(s) to disable.
+- _SERVICE_ [_SERVICE_ ...]
+
+The name of the service(s) to disable.
 
 ## FLAGS
 
-     --async
-        Return immediately, without waiting for the operation in progress to
-        complete.
+- `--async`
 
-     --force
-        If specified, the disable call will proceed even if there are enabled
-        services which depend on the service to be disabled or disable the
-        service used in last 30 days or was enabled in recent 3 days. Forcing
-        the call means that the services which depend on the service to be
-        disabled will also be disabled.
+Return immediately, without waiting for the operation in progress to
+complete.
+
+- `--force`
+
+If specified, the disable call will proceed even if there are enabled services which depend on the service to be disabled or disable the service used in last 30 days or was enabled in recent 3 days. Forcing the call means that the services which depend on the service to be disabled will also be disabled.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

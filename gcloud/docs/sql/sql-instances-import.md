@@ -1,0 +1,52 @@
+# gcloud sql instances import
+
+## NAME
+
+gcloud sql instances import - imports data into a Cloud SQL instance from Google Cloud Storage
+
+## SYNOPSIS
+
+```bash
+gcloud sql instances import INSTANCE_ _URI [--async] [--database=DATABASE, -d DATABASE] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+*(DEPRECATED)*  Imports data into a Cloud SQL instance from Google Cloud Storage.
+
+This command is deprecated and will be removed in version 205.0.0. Use ``gcloud sql import sql`` instead.
+
+Note: authorization is required. For more information on importing data
+into Google Cloud SQL see
+<https://cloud.google.com/sql/docs/import-export/importing>.
+
+Cloud SQL supports importing CSV files and SQL dump files from both MySQL and
+PostgreSQL. For more information on how to create these export formats, see
+<https://cloud.google.com/sql/docs/mysql/import-export/creating-sqldump-csv>
+
+## POSITIONAL ARGUMENTS
+
+- `INSTANCE`
+
+Cloud SQL instance ID.
+
+- `URI`
+
+Path to the MySQL dump file in Google Cloud Storage from which the import is made. The URI is in the form gs://bucketName/fileName. Compressed gzip files (.gz) are also supported.
+
+## FLAGS
+
+- `--async`
+
+Return immediately, without waiting for the operation in progress to
+complete.
+
+- **--database**=_DATABASE_, **-d** _DATABASE_
+
+Database to which the import is made. The database needs to be created before importing. If not set, it is assumed that the database is specified in the file to be imported. If your SQL dump file includes a database statement, it will override the database set in this flag.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

@@ -2,263 +2,232 @@
 
 ## NAME
 
-    gcloud compute routers add-bgp-peer - add a BGP peer to a Compute Engine
-        router
+gcloud compute routers add-bgp-peer - add a BGP peer to a Compute Engine router
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute routers add-bgp-peer NAME --interface=INTERFACE
-        --peer-asn=PEER_ASN --peer-name=PEER_NAME
-        [--advertised-route-priority=ADVERTISED_ROUTE_PRIORITY]
-        [--advertisement-mode=MODE] [--async]
-        [--custom-learned-route-priority=PRIORITY] [--[no-]enable-ipv4]
-        [--[no-]enable-ipv6] [--[no-]enabled]
-        [--export-policies=[EXPORT_POLICY,...]]
-        [--import-policies=[IMPORT_POLICY,...]] [--instance=INSTANCE]
-        [--instance-zone=INSTANCE_ZONE]
-        [--ipv4-nexthop-address=IPV4_NEXTHOP_ADDRESS]
-        [--ipv6-nexthop-address=IPV6_NEXTHOP_ADDRESS]
-        [--md5-authentication-key=MD5_AUTHENTICATION_KEY]
-        [--peer-ip-address=PEER_IP_ADDRESS]
-        [--peer-ipv4-nexthop-address=PEER_IPV4_NEXTHOP_ADDRESS]
-        [--peer-ipv6-nexthop-address=PEER_IPV6_NEXTHOP_ADDRESS]
-        [--region=REGION] [--set-advertisement-groups=[GROUP,...]]
-        [--set-advertisement-ranges=[CIDR_RANGE=DESC,...]]
-        [--set-custom-learned-route-ranges=[CIDR_RANGE,...]]
-        [--bfd-min-receive-interval=BFD_MIN_RECEIVE_INTERVAL
-          --bfd-min-transmit-interval=BFD_MIN_TRANSMIT_INTERVAL
-          --bfd-multiplier=BFD_MULTIPLIER
-          --bfd-session-initialization-mode=BFD_SESSION_INITIALIZATION_MODE]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute routers add-bgp-peer NAME --interface=INTERFACE --peer-asn=PEER_ASN --peer-name=PEER_NAME [--advertised-route-priority=ADVERTISED_ROUTE_PRIORITY] [--advertisement-mode=MODE] [--async] [--custom-learned-route-priority=PRIORITY] [--[no-]enable-ipv4] [--[no-]enable-ipv6] [--[no-]enabled] [--export-policies=[EXPORT_POLICY,...]] [--import-policies=[IMPORT_POLICY,...]] [--instance=INSTANCE] [--instance-zone=INSTANCE_ZONE] [--ipv4-nexthop-address=IPV4_NEXTHOP_ADDRESS] [--ipv6-nexthop-address=IPV6_NEXTHOP_ADDRESS] [--md5-authentication-key=MD5_AUTHENTICATION_KEY] [--peer-ip-address=PEER_IP_ADDRESS] [--peer-ipv4-nexthop-address=PEER_IPV4_NEXTHOP_ADDRESS] [--peer-ipv6-nexthop-address=PEER_IPV6_NEXTHOP_ADDRESS] [--region=REGION] [--set-advertisement-groups=[GROUP,...]] [--set-advertisement-ranges=[CIDR_RANGE=DESC,...]] [--set-custom-learned-route-ranges=[CIDR_RANGE,...]] [--bfd-min-receive-interval=BFD_MIN_RECEIVE_INTERVAL --bfd-min-transmit-interval=BFD_MIN_TRANSMIT_INTERVAL --bfd-multiplier=BFD_MULTIPLIER --bfd-session-initialization-mode=BFD_SESSION_INITIALIZATION_MODE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Add a BGP peer to a Compute Engine router.
+Add a BGP peer to a Compute Engine router.
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the router to operate on.
+- `NAME`
+
+Name of the router to operate on.
 
 ## REQUIRED FLAGS
 
-     --interface=INTERFACE
-        The name of the interface for this BGP peer.
+- `--interface=INTERFACE`
 
-     --peer-asn=PEER_ASN
-        The BGP autonomous system number (ASN) for this BGP peer. Must be a
-        16-bit or 32-bit private ASN as defined in
-        https://tools.ietf.org/html/rfc6996, for example --asn=64512.
+The name of the interface for this BGP peer.
 
-     --peer-name=PEER_NAME
-        The name of the new BGP peer being added.
+- `--peer-asn=PEER_ASN`
+
+The BGP autonomous system number (ASN) for this BGP peer. Must be a 16-bit or 32-bit private ASN as defined in https://tools.ietf.org/html/rfc6996, for example `--asn=64512`.
+
+- `--peer-name=PEER_NAME`
+
+The name of the new BGP peer being added.
 
 ## OPTIONAL FLAGS
 
-     --advertised-route-priority=ADVERTISED_ROUTE_PRIORITY
-        The priority of routes advertised to this BGP peer. In the case where
-        there is more than one matching route of maximum length, the routes
-        with lowest priority value win. 0 <= priority <= 65535. If not
-        specified, will use Google-managed priorities.
+- `--advertised-route-priority=ADVERTISED_ROUTE_PRIORITY`
 
-     --advertisement-mode=MODE
-        The new advertisement mode for this peer. MODE must be one of:
+The priority of routes advertised to this BGP peer. In the case where there is more than one matching route of maximum length, the routes with lowest priority value win. 0 <= priority <= 65535. If not specified, will use Google-managed priorities.
 
-         CUSTOM
-            Custom (user-configured) BGP advertisements.
-         DEFAULT
-            Default (Google-managed) BGP advertisements.
+- `--advertisement-mode=MODE`
 
-     --async
-        Return immediately, without waiting for the operation in progress to
-        complete.
+The new advertisement mode for this peer. _MODE_ must be one of:
 
-     --custom-learned-route-priority=PRIORITY
-        An integral value 0 <= priority <= 65535, to be applied to all custom
-        learned route IP address ranges for this peer. If not specified, a
-        Google-managed priority value of 100 is used. The routes with the
-        lowest priority value win.
+- **CUSTOM**: Custom (user-configured) BGP advertisements.
+- **DEFAULT**: Default (Google-managed) BGP advertisements.
+:::
 
-     --[no-]enable-ipv4
-        If IPv4 is enabled, the peer connection can be established with IPv4
-        route exchange. If disabled, no IPv4 route exchange is allowed on any
-        active session. By default enabled for IPv4-based BGP sessions. Use
-        --enable-ipv4 to enable and --no-enable-ipv4 to disable.
+- `--async`
 
-     --[no-]enable-ipv6
-        If IPv6 is enabled, the peer connection can be established with IPv6
-        route exchange. If disabled, no IPv6 route exchange is allowed on any
-        active session. Disabled by default. Use --enable-ipv6 to enable and
-        --no-enable-ipv6 to disable.
+Return immediately, without waiting for the operation in progress to
+complete.
 
-     --[no-]enabled
-        If enabled, the peer connection can be established with routing
-        information. If disabled, any active session with the peer is
-        terminated and all associated routing information is removed. Enabled
-        by default. Use --enabled to enable and --no-enabled to disable.
+- `--custom-learned-route-priority=PRIORITY`
 
-     --export-policies=[EXPORT_POLICY,...]
-        Comma-separated list of export policies. Passing an empty string
-        removes all export policies.
+An integral value `0` <= priority <= `65535`, to be applied to all
+              custom learned route IP address ranges for this peer. If not
+              specified, a Google-managed priority value of 100 is used. The
+              routes with the lowest priority value win.
 
-     --import-policies=[IMPORT_POLICY,...]
-        Comma-separated list of import policies. Passing an empty string
-        removes all import policies.
+- `--[no-]enable-ipv4`
 
-     --instance=INSTANCE
-        Router appliance instance of the BGP peer being added.
+If IPv4 is enabled, the peer connection can be established with IPv4 route exchange. If disabled, no IPv4 route exchange is allowed on any active session. By default enabled for IPv4-based BGP sessions. Use *--enable-ipv4* to enable and *--no-enable-ipv4* to disable.
 
-     --instance-zone=INSTANCE_ZONE
-        Zone of the instance to operate on. If not specified, you might be
-        prompted to select a zone (interactive mode only). gcloud attempts to
-        identify the appropriate zone by searching for resources in your
-        currently active project. If the zone cannot be determined, gcloud
-        prompts you for a selection with all available Google Cloud Platform
-        zones.
+- `--[no-]enable-ipv6`
 
-        To avoid prompting when this flag is omitted, the user can set the
-        compute/zone property:
+If IPv6 is enabled, the peer connection can be established with IPv6 route exchange. If disabled, no IPv6 route exchange is allowed on any active session. Disabled by default. Use *--enable-ipv6* to enable and *--no-enable-ipv6* to disable.
 
-            $ gcloud config set compute/zone ZONE
+- `--[no-]enabled`
 
-        A list of zones can be fetched by running:
+If enabled, the peer connection can be established with routing information. If disabled, any active session with the peer is terminated and all associated routing information is removed. Enabled by default. Use *--enabled* to enable and *--no-enabled* to disable.
 
-            $ gcloud compute zones list
+- `--export-policies=[EXPORT_POLICY,...]`
 
-        To unset the property, run:
+Comma-separated list of export policies. Passing an empty string removes all export policies.
 
-            $ gcloud config unset compute/zone
+- `--import-policies=[IMPORT_POLICY,...]`
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+Comma-separated list of import policies. Passing an empty string removes all import policies.
 
-     --ipv4-nexthop-address=IPV4_NEXTHOP_ADDRESS
-        If IPv4 route exchange is enabled for IPv6-based BGP, the IPv4 next hop
-        address of the Cloud Router interface for this BGP peer. Ignored
-        otherwise. Must be a Google owned link-local IPv4 address in the range
-        169.254.0.0/16 and must belong to the same subnet as the interface
-        address of the peer router.
+- `--instance=INSTANCE`
 
-     --ipv6-nexthop-address=IPV6_NEXTHOP_ADDRESS
-        If IPv6 route exchange is enabled for IPv4-based BGP, the IPv6 next hop
-        address of the Cloud Router interface for this BGP peer. Ignored
-        otherwise. Must be a Google owned global unicast IPv6 address belonging
-        to the range 2600:2d00:0:2:0:0:0:0/64 or 2600:2d00:0:3:0:0:0:0/64 and
-        must belong to same subnet as the interface address of the peer router.
+Router appliance instance of the BGP peer being added.
 
-     --md5-authentication-key=MD5_AUTHENTICATION_KEY
-        The MD5 authentication key for this BGP peer. Maximum length is 80
-        characters. Can contain only printable ASCII characters.
+- `--instance-zone=INSTANCE_ZONE`
 
-     --peer-ip-address=PEER_IP_ADDRESS
-        The address of the peer router. Must be a link-local IPv4 address in
-        the range 169.254.0.0/16 or an ULA IPv6 address in the range
-        fdff:1::/64.
+Zone of the instance to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only). ``gcloud`` attempts to identify the appropriate zone by searching for
+resources in your currently active project. If the zone cannot be determined,
+``gcloud`` prompts you for a selection with all available Google Cloud Platform
+zones.
 
-     --peer-ipv4-nexthop-address=PEER_IPV4_NEXTHOP_ADDRESS
-        If IPv4 route exchange is enabled for IPv6-based BGP, the IPv4 next hop
-        address of the peer router. Ignored otherwise. Must be a Google owned
-        link-local IPv4 address in the range 169.254.0.0/16.
+To avoid prompting when this flag is omitted, the user can set the
+`_compute/zone_` property:
 
-     --peer-ipv6-nexthop-address=PEER_IPV6_NEXTHOP_ADDRESS
-        If IPv6 route exchange is enabled for IPv4-based BGP, the IPv6 next hop
-        address of the peer router. Ignored otherwise. Must be a Google owned
-        global unicast IPv6 address belonging to the range
-        2600:2d00:0:2:0:0:0:0/64 or 2600:2d00:0:3:0:0:0:0/64.
+```bash
+gcloud config set compute/zone ZONE
+```
 
-     --region=REGION
-        Region of the router to operate on. If not specified, you might be
-        prompted to select a region (interactive mode only).
+A list of zones can be fetched by running:
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/region property:
+```bash
+gcloud compute zones list
+```
 
-            $ gcloud config set compute/region REGION
+To unset the property, run:
 
-        A list of regions can be fetched by running:
+```bash
+gcloud config unset compute/zone
+```
 
-            $ gcloud compute regions list
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
-        To unset the property, run:
+- `--ipv4-nexthop-address=IPV4_NEXTHOP_ADDRESS`
 
-            $ gcloud config unset compute/region
+If IPv4 route exchange is enabled for IPv6-based BGP, the IPv4 next hop address of the Cloud Router interface for this BGP peer. Ignored otherwise. Must be a Google owned link-local IPv4 address in the range 169.254.0.0/16 and must belong to the same subnet as the interface address of the peer router.
 
-        Alternatively, the region can be stored in the environment variable
-        CLOUDSDK_COMPUTE_REGION.
+- `--ipv6-nexthop-address=IPV6_NEXTHOP_ADDRESS`
 
-     --set-advertisement-groups=[GROUP,...]
-        The list of pre-defined groups of IP ranges to dynamically advertise on
-        this peer. This list can only be specified in custom advertisement
-        mode.
+If IPv6 route exchange is enabled for IPv4-based BGP, the IPv6 next hop address of the Cloud Router interface for this BGP peer. Ignored otherwise. Must be a Google owned global unicast IPv6 address belonging to the range 2600:2d00:0:2:0:0:0:0/64 or 2600:2d00:0:3:0:0:0:0/64 and must belong to same subnet as the interface address of the peer router.
 
-        GROUP must be (only one value is supported):
+- `--md5-authentication-key=MD5_AUTHENTICATION_KEY`
 
-         ALL_SUBNETS
-            Automatically advertise all available subnets. This excludes any
-            routes learned for subnets that use VPC Network Peering.
+The MD5 authentication key for this BGP peer. Maximum length is 80 characters. Can contain only printable ASCII characters.
 
-     --set-advertisement-ranges=[CIDR_RANGE=DESC,...]
-        The list of individual IP ranges, in CIDR format, to dynamically
-        advertise on this peer. Each IP range can (optionally) be given a text
-        description DESC. For example, to advertise a specific range, use
-        --set-advertisement-ranges=192.168.10.0/24. To store a description with
-        the range, use --set-advertisement-ranges=192.168.10.0/24=my-networks.
-        This list can only be specified in custom advertisement mode.
+- `--peer-ip-address=PEER_IP_ADDRESS`
 
-     --set-custom-learned-route-ranges=[CIDR_RANGE,...]
-        The list of user-defined custom learned route IP address ranges for
-        this peer. This list is a comma separated IP address ranges such as
-        1.2.3.4,6.7.0.0/16,2001:db8:abcd:12::/64 where each IP address range
-        must be a valid CIDR-formatted prefix. If an IP address is provided
-        without a subnet mask, it is interpreted as a /32 singular IP address
-        range for IPv4, and /128 for IPv6.
+The address of the peer router. Must be a link-local IPv4 address in the range 169.254.0.0/16 or an ULA IPv6 address in the range fdff:1::/64.
 
-     Arguments to configure BFD (Bidirectional Forwarding Detection) settings:
+- `--peer-ipv4-nexthop-address=PEER_IPV4_NEXTHOP_ADDRESS`
 
-       --bfd-min-receive-interval=BFD_MIN_RECEIVE_INTERVAL
-          The minimum receive interval between BFD control packets. The default
-          is 1000 milliseconds. See [`gcloud topic datetimes`](../topic/topic-datetimes.md) for information on
-          duration formats.
+If IPv4 route exchange is enabled for IPv6-based BGP, the IPv4 next hop address of the peer router. Ignored otherwise. Must be a Google owned link-local IPv4 address in the range 169.254.0.0/16.
 
-       --bfd-min-transmit-interval=BFD_MIN_TRANSMIT_INTERVAL
-          The minimum transmit interval between BFD control packets. The
-          default is 1000 milliseconds. See [`gcloud topic datetimes`](../topic/topic-datetimes.md) for
-          information on duration formats.
+- `--peer-ipv6-nexthop-address=PEER_IPV6_NEXTHOP_ADDRESS`
 
-       --bfd-multiplier=BFD_MULTIPLIER
-          The number of consecutive BFD control packets that must be missed
-          before BFD declares that a peer is unavailable.
+If IPv6 route exchange is enabled for IPv4-based BGP, the IPv6 next hop address of the peer router. Ignored otherwise. Must be a Google owned global unicast IPv6 address belonging to the range 2600:2d00:0:2:0:0:0:0/64 or 2600:2d00:0:3:0:0:0:0/64.
 
-       --bfd-session-initialization-mode=BFD_SESSION_INITIALIZATION_MODE
-          The BFD session initialization mode for this BGP peer. Must be one
-          of:
+- `--region=REGION`
 
-          ACTIVE - The Cloud Router will initiate the BFD session for this BGP
-          peer.
+Region of the router to operate on. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-          PASSIVE - The Cloud Router will wait for the peer router to initiate
-          the BFD session for this BGP peer.
+To avoid prompting when this flag is omitted, you can set the
+`_compute/region_` property:
 
-          DISABLED - BFD is disabled for this BGP peer.
+```bash
+gcloud config set compute/region REGION
+```
 
-          BFD_SESSION_INITIALIZATION_MODE must be one of:
+A list of regions can be fetched by running:
 
-           ACTIVE
-              The Cloud Router will initiate the BFD session for this BGP peer.
-           DISABLED
-              BFD is disabled for this BGP peer.
-           PASSIVE
-              The Cloud Router will wait for the peer router to initiate the
-              BFD session for this BGP peer.
+```bash
+gcloud compute regions list
+```
+
+To unset the property, run:
+
+```bash
+gcloud config unset compute/region
+```
+
+Alternatively, the region can be stored in the environment
+variable `_CLOUDSDK_COMPUTE_REGION_`.
+
+- `--set-advertisement-groups=[GROUP,...]`
+
+The list of pre-defined groups of IP ranges to dynamically
+              advertise on this peer. This list can only be specified in
+              custom advertisement mode.
+
+_GROUP_ must be (only one value is supported):
+
+- **ALL_SUBNETS**: Automatically advertise all available subnets. This excludes any routes learned for subnets that use VPC Network Peering.
+:::
+
+- `--set-advertisement-ranges=[CIDR_RANGE=DESC,...]`
+
+The list of individual IP ranges, in CIDR format, to dynamically
+              advertise on this peer. Each IP range can (optionally) be given a
+              text description DESC. For example, to advertise a specific range,
+              use `--set-advertisement-ranges=192.168.10.0/24`.  To store a
+              description with the range, use
+              `--set-advertisement-ranges=192.168.10.0/24=my-networks`. This
+              list can only be specified in custom advertisement mode.
+
+- `--set-custom-learned-route-ranges=[CIDR_RANGE,...]`
+
+The list of user-defined custom learned route IP address ranges
+              for this peer. This list is a comma separated IP address ranges
+              such as `1.2.3.4`,`6.7.0.0/16`,`2001:db8:abcd:12::/64` where each
+              IP address range must be a valid CIDR-formatted prefix. If an IP
+              address is provided without a subnet mask, it is interpreted as a
+              /32 singular IP address range for IPv4, and /128 for IPv6.
+
+> **Argument Group:** Arguments to configure BFD (Bidirectional Forwarding Detection) settings:
+
+- `--bfd-min-receive-interval=BFD_MIN_RECEIVE_INTERVAL`
+
+The minimum receive interval between BFD control packets. The default is 1000 milliseconds. See [`gcloud topic datetimes`](../topic/topic-datetimes.md) for information on duration formats.
+
+- `--bfd-min-transmit-interval=BFD_MIN_TRANSMIT_INTERVAL`
+
+The minimum transmit interval between BFD control packets. The default is 1000 milliseconds. See [`gcloud topic datetimes`](../topic/topic-datetimes.md) for information on duration formats.
+
+- `--bfd-multiplier=BFD_MULTIPLIER`
+
+The number of consecutive BFD control packets that must be missed before BFD declares that a peer is unavailable.
+
+- `--bfd-session-initialization-mode=BFD_SESSION_INITIALIZATION_MODE`
+
+The BFD session initialization mode for this BGP peer. Must be one of:
+
+ACTIVE - The Cloud Router will initiate the BFD session for this BGP peer.
+
+PASSIVE - The Cloud Router will wait for the peer router to initiate the BFD session for this BGP peer.
+
+DISABLED - BFD is disabled for this BGP peer.
+
+_BFD_SESSION_INITIALIZATION_MODE_ must be one of:
+
+- **ACTIVE**: The Cloud Router will initiate the BFD session for this BGP peer.
+- **DISABLED**: BFD is disabled for this BGP peer.
+- **PASSIVE**: The Cloud Router will wait for the peer router to initiate the BFD session for this BGP peer.
+:::
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

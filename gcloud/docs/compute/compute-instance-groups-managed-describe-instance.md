@@ -2,75 +2,73 @@
 
 ## NAME
 
-    gcloud compute instance-groups managed describe-instance - describe an
-        instance in a managed instance group
+gcloud compute instance-groups managed describe-instance - describe an instance in a managed instance group
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups managed describe-instance NAME
-        --instance=INSTANCE [--region=REGION | --zone=ZONE]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups managed describe-instance NAME --instance=INSTANCE [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instance-groups managed describe-instance describes an
-    instance in a managed instance group, listing all its attributes in YAML
-    format.
+*gcloud compute instance-groups managed describe-instance* describes an instance in a managed instance group, listing
+all its attributes in YAML format.
 
 ## EXAMPLES
 
-    To describe an instance instance-1 in my-group (in region europe-west4),
-    run:
+To describe an instance `instance-1` in `my-group`
+(in region europe-west4), run:
 
-        $ gcloud compute instance-groups managed describe-instance \
-          my-group --instance=instance-1 --region=europe-west4
+```bash
+gcloud compute instance-groups managed describe-instance \
+  my-group --instance=instance-1 --region=europe-west4
+```
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the managed instance group to describe an instance in.
+- `NAME`
+
+Name of the managed instance group to describe an instance in.
 
 ## REQUIRED FLAGS
 
-     --instance=INSTANCE
-        Name of the managed instance to describe.
+- `--instance=INSTANCE`
+
+Name of the managed instance to describe.
 
 ## OPTIONAL FLAGS
 
-     At most one of these can be specified:
+> **Argument Group:** At most one of these can be specified:
 
-       --region=REGION
-          Region of the managed instance group to describe an instance in. If
-          not specified, you might be prompted to select a region (interactive
-          mode only).
+- `--region=REGION`
 
-          A list of regions can be fetched by running:
+Region of the managed instance group to describe an instance in. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-              $ gcloud compute regions list
+A list of regions can be fetched by running:
 
-          Overrides the default compute/region property value for this command
-          invocation.
+```bash
+gcloud compute regions list
+```
 
-       --zone=ZONE
-          Zone of the managed instance group to describe an instance in. If not
-          specified, you might be prompted to select a zone (interactive mode
-          only).
+Overrides the default *compute/region* property value for this command invocation.
 
-          A list of zones can be fetched by running:
+- `--zone=ZONE`
 
-              $ gcloud compute zones list
+Zone of the managed instance group to describe an instance in. If not specified, you might be prompted to select a zone (interactive mode
+only).
 
-          Overrides the default compute/zone property value for this command
-          invocation.
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+Overrides the default *compute/zone* property value for this command invocation.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

@@ -2,55 +2,56 @@
 
 ## NAME
 
-    gcloud compute instance-groups unmanaged describe - describe an instance
-        group
+gcloud compute instance-groups unmanaged describe - describe an instance group
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups unmanaged describe NAME [--zone=ZONE]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups unmanaged describe NAME [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instance-groups unmanaged describe displays detailed
-    information about a Google Compute Engine instance group.
+*gcloud compute instance-groups unmanaged describe* displays detailed information about a Google Compute
+Engine instance group.
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the instance group to describe.
+- `NAME`
+
+Name of the instance group to describe.
 
 ## FLAGS
 
-     --zone=ZONE
-        Zone of the instance group to describe. If not specified and the
-        compute/zone property isn't set, you might be prompted to select a zone
-        (interactive mode only).
+- `--zone=ZONE`
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/zone property:
+Zone of the instance group to describe. If not specified and the `_compute/zone_` property isn't set, you
+might be prompted to select a zone (interactive mode only).
 
-            $ gcloud config set compute/zone ZONE
+To avoid prompting when this flag is omitted, you can set the
+`_compute/zone_` property:
 
-        A list of zones can be fetched by running:
+```bash
+gcloud config set compute/zone ZONE
+```
 
-            $ gcloud compute zones list
+A list of zones can be fetched by running:
 
-        To unset the property, run:
+```bash
+gcloud compute zones list
+```
 
-            $ gcloud config unset compute/zone
+To unset the property, run:
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

@@ -2,68 +2,70 @@
 
 ## NAME
 
-    gcloud compute routers get-route-policy - get a route policy from a Compute
-        Engine router
+gcloud compute routers get-route-policy - get a route policy from a Compute Engine router
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute routers get-route-policy NAME --policy-name=POLICY_NAME
-        [--region=REGION] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute routers get-route-policy NAME --policy-name=POLICY_NAME [--region=REGION] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute routers get-route-policy gets a route policy from a Compute
-    Engine router.
+*gcloud compute routers get-route-policy* gets a route policy from a Compute Engine router.
 
 ## EXAMPLES
 
-### To get a route policy my-policy from a router my-router in region
+To get a route policy `my-policy` from a router `my-router` in region `us-central1`, run:
 
-    us-central1, run:
-
-        $ gcloud compute routers get-route-policy my-router \
-            --region=us-central1 --policy-name=my-policy
+```bash
+gcloud compute routers get-route-policy my-router \
+    --region=us-central1 --policy-name=my-policy
+```
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the router to get.
+- `NAME`
+
+Name of the router to get.
 
 ## REQUIRED FLAGS
 
-     --policy-name=POLICY_NAME
-        Name of the route policy to get.
+- `--policy-name=POLICY_NAME`
+
+Name of the route policy to get.
 
 ## OPTIONAL FLAGS
 
-     --region=REGION
-        Region of the router to get. If not specified, you might be prompted to
-        select a region (interactive mode only).
+- `--region=REGION`
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/region property:
+Region of the router to get. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-            $ gcloud config set compute/region REGION
+To avoid prompting when this flag is omitted, you can set the
+`_compute/region_` property:
 
-        A list of regions can be fetched by running:
+```bash
+gcloud config set compute/region REGION
+```
 
-            $ gcloud compute regions list
+A list of regions can be fetched by running:
 
-        To unset the property, run:
+```bash
+gcloud compute regions list
+```
 
-            $ gcloud config unset compute/region
+To unset the property, run:
 
-        Alternatively, the region can be stored in the environment variable
-        CLOUDSDK_COMPUTE_REGION.
+```bash
+gcloud config unset compute/region
+```
+
+Alternatively, the region can be stored in the environment
+variable `_CLOUDSDK_COMPUTE_REGION_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

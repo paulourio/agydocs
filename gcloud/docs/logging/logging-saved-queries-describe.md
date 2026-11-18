@@ -1,0 +1,73 @@
+# gcloud logging saved-queries describe
+
+## NAME
+
+gcloud logging saved-queries describe - a command that describes a Logging saved query
+
+## SYNOPSIS
+
+```bash
+gcloud logging saved-queries describe ID --location=LOCATION [--billing-account=BILLING_ACCOUNT_ID | --folder=FOLDER_ID | --organization=ORGANIZATION_ID | --project=PROJECT_ID] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Describe a saved query.
+
+## EXAMPLES
+
+To describe a saved query in a project, run:
+
+```bash
+gcloud logging saved-queries describe ID --project=PROJECT_ID \
+    --location=LOCATION
+```
+
+## POSITIONAL ARGUMENTS
+
+- `ID`
+
+ID of the saved query to describe.
+
+## REQUIRED FLAGS
+
+- `--location=LOCATION`
+
+Location of the saved query to describe.
+
+## OPTIONAL FLAGS
+
+> **Argument Group:** At most one of these can be specified:
+
+- `--billing-account=BILLING_ACCOUNT_ID`
+
+Billing account of the saved query to describe.
+
+- `--folder=FOLDER_ID`
+
+Folder of the saved query to describe.
+
+- `--organization=ORGANIZATION_ID`
+
+Organization of the saved query to describe.
+
+- `--project=PROJECT_ID`
+
+Project of the saved query to describe.
+
+The Google Cloud project ID to use for this invocation. If
+omitted, then the current project is assumed; the current project can
+be listed using `gcloud config list --format='text(core.project)'`
+and can be set using `gcloud config set project PROJECTID`.
+
+`--project` and its fallback `core/project` property play two roles
+in the invocation: they specify both the project of the resource to
+operate on, and the project for API enablement checks, quota, and
+billing. To specify a different project for quota and billing, use
+the `--billing-project` flag or the `billing/quota_project` property.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

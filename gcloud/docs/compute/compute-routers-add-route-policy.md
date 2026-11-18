@@ -2,77 +2,79 @@
 
 ## NAME
 
-    gcloud compute routers add-route-policy - add an empty route policy to a
-        Compute Engine router
+gcloud compute routers add-route-policy - add an empty route policy to a Compute Engine router
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute routers add-route-policy NAME --policy-name=POLICY_NAME
-        --policy-type=POLICY_TYPE [--region=REGION] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute routers add-route-policy NAME --policy-name=POLICY_NAME --policy-type=POLICY_TYPE [--region=REGION] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute routers add-route-policy adds an empty route policy to a
-    Compute Engine router.
+*gcloud compute routers add-route-policy* adds an empty route policy to a Compute Engine router.
 
 ## EXAMPLES
 
-### To add an import route policy my-policy to a router my-router in region
+To add an import route policy `my-policy`  to a router `my-router` in region `us-central1`, run:
 
-    us-central1, run:
-
-        $ gcloud compute routers add-route-policy my-router \
-          --region=us-central1 --policy-name=my-policy \
-          --policy-type=IMPORT
+```bash
+gcloud compute routers add-route-policy my-router \
+  --region=us-central1 --policy-name=my-policy \
+  --policy-type=IMPORT
+```
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the router to update.
+- `NAME`
+
+Name of the router to update.
 
 ## REQUIRED FLAGS
 
-     --policy-name=POLICY_NAME
-        Name of the route policy to add.
+- `--policy-name=POLICY_NAME`
 
-     --policy-type=POLICY_TYPE
-        Type of the route policy to add. POLICY_TYPE must be one of:
+Name of the route policy to add.
 
-         EXPORT
-            The route policy is an export policy.
-         IMPORT
-            The route policy is an import policy.
+- `--policy-type=POLICY_TYPE`
+
+Type of the route policy to add. _POLICY_TYPE_ must be one of:
+
+- **EXPORT**: The route policy is an export policy.
+- **IMPORT**: The route policy is an import policy.
+:::
 
 ## OPTIONAL FLAGS
 
-     --region=REGION
-        Region of the router to update. If not specified, you might be prompted
-        to select a region (interactive mode only).
+- `--region=REGION`
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/region property:
+Region of the router to update. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-            $ gcloud config set compute/region REGION
+To avoid prompting when this flag is omitted, you can set the
+`_compute/region_` property:
 
-        A list of regions can be fetched by running:
+```bash
+gcloud config set compute/region REGION
+```
 
-            $ gcloud compute regions list
+A list of regions can be fetched by running:
 
-        To unset the property, run:
+```bash
+gcloud compute regions list
+```
 
-            $ gcloud config unset compute/region
+To unset the property, run:
 
-        Alternatively, the region can be stored in the environment variable
-        CLOUDSDK_COMPUTE_REGION.
+```bash
+gcloud config unset compute/region
+```
+
+Alternatively, the region can be stored in the environment
+variable `_CLOUDSDK_COMPUTE_REGION_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

@@ -2,89 +2,89 @@
 
 ## NAME
 
-    gcloud compute instances update-from-file - update a Compute Engine virtual
-        machine instance using a configuration file
+gcloud compute instances update-from-file - update a Compute Engine virtual machine instance using a configuration file
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instances update-from-file INSTANCE_NAME
-        [--minimal-action=MINIMAL_ACTION]
-        [--most-disruptive-allowed-action=MOST_DISRUPTIVE_ALLOWED_ACTION]
-        [--source=SOURCE] [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instances update-from-file INSTANCE_NAME [--discard-local-ssd] [--minimal-action=MINIMAL_ACTION] [--most-disruptive-allowed-action=MOST_DISRUPTIVE_ALLOWED_ACTION] [--source=SOURCE] [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-### Update a Compute Engine virtual machine instance using a configuration
-
-    file. For more information, see
-    https://cloud.google.com/compute/docs/instances/update-instance-properties.
+Update a Compute Engine virtual machine instance using a configuration
+file. For more information, see
+https://cloud.google.com/compute/docs/instances/update-instance-properties.
 
 ## EXAMPLES
 
-    A virtual machine instance can be updated by running:
+A virtual machine instance can be updated by running:
 
-        $ gcloud compute instances update-from-file my-instance \
-            --source=<path-to-file>
+```bash
+gcloud compute instances update-from-file my-instance \
+    --source=<path-to-file>
+```
 
 ## POSITIONAL ARGUMENTS
 
-     INSTANCE_NAME
-        Name of the instance to update. For details on valid instance names,
-        refer to the criteria documented under the field 'name' at:
-        https://cloud.google.com/compute/docs/reference/rest/v1/instances
+- `INSTANCE_NAME`
+
+Name of the instance to update. For details on valid instance names, refer to the criteria documented under the field 'name' at: https://cloud.google.com/compute/docs/reference/rest/v1/instances
 
 ## FLAGS
 
-     --minimal-action=MINIMAL_ACTION
-        If specified, this action or higher level action is performed on the
-        instance irrespective of what action is required for the update to take
-        effect. If not specified, then Compute Engine acts based on the minimum
-        action required.
+- `--discard-local-ssd`
 
-     --most-disruptive-allowed-action=MOST_DISRUPTIVE_ALLOWED_ACTION
-        If specified, Compute Engine returns an error if the update requires a
-        higher action to be applied to the instance. If not specified, the
-        default will be REFRESH.
+If specified, all local SSDs data attached to this instance will be discarded. This is only used with most-disruptive-allowed-action set to RESTART.
 
-     --source=SOURCE
-        Path to a YAML file containing configuration export data.
-        Alternatively, you may omit this flag to read from standard input.For a
-        schema describing the export/import format, see:
-        $CLOUDSDKROOT/lib/googlecloudsdk/schemas/compute/v1/Instance.yaml.
+- `--minimal-action=MINIMAL_ACTION`
 
-            Note: $CLOUDSDKROOT represents the Google Cloud CLI's installation directory.
+If specified, this action or higher level action is performed on the instance irrespective of what action is required for the update to take effect. If not specified, then Compute Engine acts based on the minimum action required.
 
-     --zone=ZONE
-        Zone of the instance to update. If not specified, you might be prompted
-        to select a zone (interactive mode only). gcloud attempts to identify
-        the appropriate zone by searching for resources in your currently
-        active project. If the zone cannot be determined, gcloud prompts you
-        for a selection with all available Google Cloud Platform zones.
+- `--most-disruptive-allowed-action=MOST_DISRUPTIVE_ALLOWED_ACTION`
 
-        To avoid prompting when this flag is omitted, the user can set the
-        compute/zone property:
+If specified, Compute Engine returns an error if the update requires a higher action to be applied to the instance. If not specified, the default will be REFRESH.
 
-            $ gcloud config set compute/zone ZONE
+- `--source=SOURCE`
 
-        A list of zones can be fetched by running:
+Path to a YAML file containing configuration export data.
+          Alternatively, you may omit this flag to read from standard input. For a schema describing the export/import format, see:
+          $CLOUDSDKROOT/lib/googlecloudsdk/schemas/compute/v1/Instance.yaml.
 
-            $ gcloud compute zones list
+      Note: $CLOUDSDKROOT represents the Google Cloud CLI's installation directory.
 
-        To unset the property, run:
+- `--zone=ZONE`
 
-            $ gcloud config unset compute/zone
+Zone of the instance to update. If not specified, you might be prompted to select a zone (interactive mode
+only). ``gcloud`` attempts to identify the appropriate zone by searching for
+resources in your currently active project. If the zone cannot be determined,
+``gcloud`` prompts you for a selection with all available Google Cloud Platform
+zones.
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+To avoid prompting when this flag is omitted, the user can set the
+`_compute/zone_` property:
+
+```bash
+gcloud config set compute/zone ZONE
+```
+
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+To unset the property, run:
+
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

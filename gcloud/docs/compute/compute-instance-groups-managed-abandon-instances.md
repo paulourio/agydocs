@@ -2,83 +2,78 @@
 
 ## NAME
 
-    gcloud compute instance-groups managed abandon-instances - abandon
-        instances owned by a managed instance group
+gcloud compute instance-groups managed abandon-instances - abandon instances owned by a managed instance group
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups managed abandon-instances NAME
-        --instances=INSTANCE,[INSTANCE,...] [--region=REGION | --zone=ZONE]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups managed abandon-instances NAME --instances=INSTANCE,[INSTANCE,...] [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instance-groups managed abandon-instances abandons one or
-    more instances from a managed instance group, thereby reducing the
-    targetSize of the group. Once instances have been abandoned, the
-    currentSize of the group is automatically reduced as well to reflect the
-    change.
+*gcloud compute instance-groups managed abandon-instances* abandons one or more instances from a managed instance
+group, thereby reducing the targetSize of the group. Once instances have been
+abandoned, the currentSize of the group is automatically reduced as well to
+reflect the change.
 
-### Abandoning an instance does not reboot or delete the underlying virtual
+Abandoning an instance does not reboot or delete the underlying virtual machine
+instances, but just removes the instances from the instance group. If you would
+like to delete the underlying instances, use the `delete-instances` command
+instead.
 
-    machine instances, but just removes the instances from the instance group.
-    If you would like to delete the underlying instances, use the
-    delete-instances command instead.
+The command returns the operation status per instance, which might be `_FAIL_`,
+`_SUCCESS_`, or `_MEMBER_NOT_FOUND_`. `_MEMBER_NOT_FOUND_` is returned only for
+regional groups when the gcloud command-line tool wasn't able to resolve the
+zone from the instance name.
 
-    The command returns the operation status per instance, which might be FAIL,
-    SUCCESS, or MEMBER_NOT_FOUND. MEMBER_NOT_FOUND is returned only for
-    regional groups when the gcloud command-line tool wasn't able to resolve
-    the zone from the instance name.
-
-### For a more detailed overview of how abandoning instances from a managed
-
-    instance group works, see Abandoning instances from a MIG
-    (https://cloud.google.com/compute/docs/instance-groups/add-remove-vms-in-mig#abandoning_instances).
+For a more detailed overview of how abandoning instances from a managed instance
+group works, see [Abandoning instances from a MIG](https://cloud.google.com/compute/docs/instance-groups/add-remove-vms-in-mig#abandoning_instances).
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the managed instance group to operate on.
+- `NAME`
+
+Name of the managed instance group to operate on.
 
 ## REQUIRED FLAGS
 
-     --instances=INSTANCE,[INSTANCE,...]
-        Names of instances to abandon.
+- `--instances=INSTANCE,[INSTANCE,...]`
+
+Names of instances to abandon.
 
 ## OPTIONAL FLAGS
 
-     At most one of these can be specified:
+> **Argument Group:** At most one of these can be specified:
 
-       --region=REGION
-          Region of the managed instance group to operate on. If not specified,
-          you might be prompted to select a region (interactive mode only).
+- `--region=REGION`
 
-          A list of regions can be fetched by running:
+Region of the managed instance group to operate on. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-              $ gcloud compute regions list
+A list of regions can be fetched by running:
 
-          Overrides the default compute/region property value for this command
-          invocation.
+```bash
+gcloud compute regions list
+```
 
-       --zone=ZONE
-          Zone of the managed instance group to operate on. If not specified,
-          you might be prompted to select a zone (interactive mode only).
+Overrides the default *compute/region* property value for this command invocation.
 
-          A list of zones can be fetched by running:
+- `--zone=ZONE`
 
-              $ gcloud compute zones list
+Zone of the managed instance group to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only).
 
-          Overrides the default compute/zone property value for this command
-          invocation.
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+Overrides the default *compute/zone* property value for this command invocation.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

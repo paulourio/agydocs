@@ -1,0 +1,133 @@
+# gcloud iam workload-identity-pools create
+
+## NAME
+
+gcloud iam workload-identity-pools create - create a new workload identity pool
+
+## SYNOPSIS
+
+```bash
+gcloud iam workload-identity-pools create (WORKLOAD_IDENTITY_POOL : --location=LOCATION) [--description=DESCRIPTION] [--disabled] [--display-name=DISPLAY_NAME] [--inline-trust-config-file=INLINE_TRUST_CONFIG_FILE] [--mode=MODE] [--inline-certificate-issuance-config-file=INLINE_CERTIFICATE_ISSUANCE_CONFIG_FILE | --[no-]use-default-shared-ca] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Create a new workload identity pool.
+
+## EXAMPLES
+
+The following command creates a disabled workload identity pool in the default project with the
+ID `_my-workload-identity-pool_`. Explicit values for all required and optional parameters are
+provided.
+
+```bash
+gcloud iam workload-identity-pools create \
+    my-workload-identity-pool --location="global" \
+    --display-name="My workload pool" \
+    --description="My workload pool description" --disabled
+```
+
+## POSITIONAL ARGUMENTS
+
+> **Argument Group:** Workload identity pool resource - The workload identity pool to create. The arguments in this group can be used to specify the attributes of this resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
+
+To set the `project` attribute:
+* provide the argument `workload_identity_pool` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
+
+This must be specified.
+
+- `WORKLOAD_IDENTITY_POOL`
+
+ID of the workload identity pool or fully qualified identifier for the workload identity pool.
+
+To set the `workload_identity_pool` attribute:
+* provide the argument `workload_identity_pool` on the command line.
+
+This positional argument must be specified if any of the other arguments in this group are specified.
+
+- `--location=LOCATION`
+
+The location name.
+
+To set the `location` attribute:
+* provide the argument `workload_identity_pool` on the command line with a fully specified name;
+* provide the argument `--location` on the command line.
+
+## FLAGS
+
+- `--description=DESCRIPTION`
+
+A description of the pool. Cannot exceed 256 characters.
+
+- `--disabled`
+
+Whether the pool is disabled. You cannot use a disabled pool to exchange tokens, or use
+existing tokens to access resources. If the pool is re-enabled, existing tokens grant access
+again.
+
+- `--display-name=DISPLAY_NAME`
+
+A display name for the pool. Cannot exceed 32 characters.
+
+- `--inline-trust-config-file=INLINE_TRUST_CONFIG_FILE`
+
+YAML file with configuration for providing additional trust bundles.
+Example file format:
+```yaml
+inlineTrustConfig:
+  additionalTrustBundles:
+    example.com:
+      trustAnchors:
+      - pemCertificate: "-----BEGIN CERTIFICATE-----
+        <certificate>
+        -----END CERTIFICATE-----"
+      - pemCertificate: "-----BEGIN CERTIFICATE-----
+        <certificate>
+        -----END CERTIFICATE-----"
+    myorg.com:
+      trustAnchors:
+      - pemCertificate: "-----BEGIN CERTIFICATE-----
+        <certificate>
+        -----END CERTIFICATE-----"
+      - pemCertificate: "-----BEGIN CERTIFICATE-----
+        <certificate>
+        -----END CERTIFICATE-----"
+```
+
+- `--mode=MODE`
+
+The mode of the pool. _MODE_ must be one of: *federation-only*, *mode-unspecified*, *system-trust-domain*, *trust-domain*.
+
+> **Argument Group:** At most one of these can be specified:
+
+- `--inline-certificate-issuance-config-file=INLINE_CERTIFICATE_ISSUANCE_CONFIG_FILE`
+
+YAML file with configuration for certificate issuance.
+Example file format:
+```yaml
+inlineCertificateIssuanceConfig:
+  caPools:
+    us-east1: projects/1234/locations/us-east1/caPools/capoolname
+    us-west1: projects/1234/locations/us-west1/caPools/capoolname
+  keyAlgorithm: ECDSA_P256
+  lifetime: 86400s
+  rotationWindowPercentage: 50
+```
+
+- `--[no-]use-default-shared-ca`
+
+Use the default shared certificate authorities (CAs) to issue certificates. If enabled,
+Google Cloud automatically provisions certificates from a default shared CA in the same region
+as the workload. Enabling this flag clears any existing CA pools configuration. Use *--use-default-shared-ca* to enable and *--no-use-default-shared-ca* to disable.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.
+
+## API REFERENCE
+
+This command uses the *iam/v1* API. The full documentation for this API can be found at: https://cloud.google.com/iam/

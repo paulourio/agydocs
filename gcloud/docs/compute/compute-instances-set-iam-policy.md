@@ -2,83 +2,74 @@
 
 ## NAME
 
-    gcloud compute instances set-iam-policy - set IAM policy for a Compute
-        Engine instance
+gcloud compute instances set-iam-policy - set IAM policy for a Compute Engine instance
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instances set-iam-policy (INSTANCE : --zone=ZONE)
-        POLICY_FILE [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instances set-iam-policy (INSTANCE : --zone=ZONE) POLICY_FILE [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Set IAM policy for a Compute Engine instance.
+Set IAM policy for a Compute Engine instance.
 
 ## EXAMPLES
 
-### The following command reads an IAM policy defined in a JSON file
+The following command reads an IAM policy defined in a JSON file `policy.json` and sets it for
+the instance 'my-instance' and zone 'ZONE':
 
-    policy.json and sets it for the instance 'my-instance' and zone 'ZONE':
+```bash
+gcloud compute instances set-iam-policy my-instance --zone=ZONE \
+    policy.json
+```
 
-        $ gcloud compute instances set-iam-policy my-instance --zone=ZONE \
-            policy.json
-
-    See https://cloud.google.com/iam/docs/managing-policies for details of
-    policy role and member types.
+See https://cloud.google.com/iam/docs/managing-policies for details of
+policy role and member types.
 
 ## POSITIONAL ARGUMENTS
 
-     Instance resource - The instance to set the IAM policy of. The arguments
-     in this group can be used to specify the attributes of this resource.
-     (NOTE) Some attributes are not given arguments in this group but can be
-     set in other ways.
+> **Argument Group:** Instance resource - The instance to set the IAM policy of. The arguments in this group can be used to specify the attributes of this resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
 
-     To set the project attribute:
-      * provide the argument instance on the command line with a fully
-        specified name;
-      * provide the argument --project on the command line;
-      * set the property core/project.
+To set the `project` attribute:
+* provide the argument `instance` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
 
-     This must be specified.
+This must be specified.
 
-       INSTANCE
-          ID of the instance or fully qualified identifier for the instance.
+- `INSTANCE`
 
-          To set the instance attribute:
-          + provide the argument instance on the command line.
+ID of the instance or fully qualified identifier for the instance.
 
-          This positional argument must be specified if any of the other
-          arguments in this group are specified.
+To set the `instance` attribute:
+* provide the argument `instance` on the command line.
 
-       --zone=ZONE
-          The name of the Google Compute Engine zone.
+This positional argument must be specified if any of the other arguments in this group are specified.
 
-          To set the zone attribute:
-          + provide the argument instance on the command line with a fully
-            specified name;
-          + provide the argument --zone on the command line;
-          + set the property compute/zone.
+- `--zone=ZONE`
 
-     POLICY_FILE
-        Path to a local JSON or YAML formatted file containing a valid policy.
+The name of the Google Compute Engine zone.
 
-        The output of the get-iam-policy command is a valid file, as is any
-        JSON or YAML file conforming to the structure of a Policy
-        (https://cloud.google.com/iam/reference/rest/v1/Policy).
+To set the `zone` attribute:
+* provide the argument `instance` on the command line with a fully specified name;
+* provide the argument `--zone` on the command line;
+* set the property `compute/zone`.
+
+- `POLICY_FILE`
+
+Path to a local JSON or YAML formatted file containing a valid policy.
+
+The output of the `get-iam-policy` command is a valid file, as is any
+JSON or YAML file conforming to the structure of a
+[Policy](https://cloud.google.com/iam/reference/rest/v1/Policy).
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.
 
 ## API REFERENCE
 
-    This command uses the compute/v1 API. The full documentation for this API
-    can be found at: https://cloud.google.com/compute/
+This command uses the *compute/v1* API. The full documentation for this API can be found at: https://cloud.google.com/compute/

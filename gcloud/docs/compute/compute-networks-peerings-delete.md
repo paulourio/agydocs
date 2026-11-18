@@ -2,45 +2,42 @@
 
 ## NAME
 
-    gcloud compute networks peerings delete - delete a Compute Engine network
-        peering
+gcloud compute networks peerings delete - delete a Compute Engine network peering
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute networks peerings delete NAME --network=NETWORK
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute networks peerings delete NAME --network=NETWORK [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute networks peerings delete deletes a Compute Engine network
-    peering.
+*gcloud compute networks peerings delete* deletes a Compute Engine network peering.
 
 ## EXAMPLES
 
-    To delete a network peering with the name 'peering-name' on the network
-    'local-network', run:
+To delete a network peering with the name 'peering-name' on the network
+'local-network', run:
 
-        $ gcloud compute networks peerings delete peering-name \
-            --network=local-network
+```bash
+gcloud compute networks peerings delete peering-name \
+    --network=local-network
+```
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        The name of the peering to delete.
+- `NAME`
+
+The name of the peering to delete.
 
 ## REQUIRED FLAGS
 
-     --network=NETWORK
-        The name of the network in the current project containing the peering.
+- `--network=NETWORK`
+
+The name of the network in the current project containing the peering.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

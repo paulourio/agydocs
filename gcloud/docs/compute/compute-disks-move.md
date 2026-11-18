@@ -2,79 +2,77 @@
 
 ## NAME
 
-    gcloud compute disks move - move a disk between zones
+gcloud compute disks move - move a disk between zones
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute disks move DISK_NAME --destination-zone=DESTINATION_ZONE
-        [--async] [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute disks move DISK_NAME --destination-zone=DESTINATION_ZONE [--async] [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute disks move facilitates moving a Compute Engine disk volume
-    from one zone to another. You cannot move a disk if it is attached to a
-    running or stopped instance; use the gcloud compute instances move command
-    instead.
+*gcloud compute disks move* facilitates moving a Compute Engine disk volume from one zone to another. You cannot move a disk if it is attached to a running or stopped instance; use the gcloud compute instances move command instead.
 
-### The gcloud compute disks move command does not support regional persistent
-
-    disks. See
-    https://cloud.google.com/compute/docs/disks/regional-persistent-disk for
-    more details.
+The `gcloud compute disks move` command does not support regional persistent disks. See https://cloud.google.com/compute/docs/disks/regional-persistent-disk for more details.
 
 ## EXAMPLES
 
-    To move the disk called example-disk-1 from us-central1-b to us-central1-f,
-    run:
+To move the disk called example-disk-1 from us-central1-b to us-central1-f, run:
 
-        $ gcloud compute disks move example-disk-1 --zone=us-central1-b \
-            --destination-zone=us-central1-f
+```bash
+gcloud compute disks move example-disk-1 --zone=us-central1-b \
+    --destination-zone=us-central1-f
+```
 
 ## POSITIONAL ARGUMENTS
 
-     DISK_NAME
-        Name of the disk to operate on.
+- `DISK_NAME`
+
+Name of the disk to operate on.
 
 ## REQUIRED FLAGS
 
-     --destination-zone=DESTINATION_ZONE
-        The zone to move the disk to.
+- `--destination-zone=DESTINATION_ZONE`
+
+The zone to move the disk to.
 
 ## OPTIONAL FLAGS
 
-     --async
-        Return immediately, without waiting for the operation in progress to
-        complete.
+- `--async`
 
-     --zone=ZONE
-        Zone of the disk to operate on. If not specified and the compute/zone
-        property isn't set, you might be prompted to select a zone (interactive
-        mode only).
+Return immediately, without waiting for the operation in progress to
+complete.
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/zone property:
+- `--zone=ZONE`
 
-            $ gcloud config set compute/zone ZONE
+Zone of the disk to operate on. If not specified and the `_compute/zone_` property isn't set, you
+might be prompted to select a zone (interactive mode only).
 
-        A list of zones can be fetched by running:
+To avoid prompting when this flag is omitted, you can set the
+`_compute/zone_` property:
 
-            $ gcloud compute zones list
+```bash
+gcloud config set compute/zone ZONE
+```
 
-        To unset the property, run:
+A list of zones can be fetched by running:
 
-            $ gcloud config unset compute/zone
+```bash
+gcloud compute zones list
+```
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+To unset the property, run:
+
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

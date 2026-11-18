@@ -2,48 +2,62 @@
 
 ## NAME
 
-    gcloud run jobs replace - create or replace a job from a YAML job
-        specification
+gcloud run jobs replace - create or replace a job from a YAML job specification
 
 ## SYNOPSIS
 
 ```bash
-    gcloud run jobs replace FILE [--async] [--region=REGION]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud run jobs replace [FILE] [--async] [--endpoint-mode=ENDPOINT_MODE] [--region=REGION] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Creates or replaces a job from a YAML job specification.
+Creates or replaces a job from a YAML job specification.
 
 ## EXAMPLES
 
-    To replace the specification for a job defined in myjob.yaml
+To replace the specification for a job defined in myjob.yaml
 
-        $ gcloud run jobs replace myjob.yaml
+```bash
+gcloud run jobs replace myjob.yaml
+```
 
 ## POSITIONAL ARGUMENTS
 
-     FILE
-        The absolute path to the YAML file with a Cloud Run job definition for
-        the job to update or create.
+- [_FILE_]
+
+The absolute path to the YAML file with a Cloud Run job definition for the job to update or create. Defaults to `job.yaml` if not specified.
 
 ## FLAGS
 
-     --async
-        Return immediately, without waiting for the operation in progress to
-        complete.
+- `--async`
 
-     --region=REGION
-        Region in which the resource can be found. Alternatively, set the
-        property [run/region].
+Return immediately, without waiting for the operation in progress to
+complete.
+
+- `--endpoint-mode=ENDPOINT_MODE`
+
+Specifies endpoint mode for a given command. Regional endpoints
+provide enhanced data residency and reliability by ensuring your
+request is handled entirely within the specified Google Cloud region.
+This differs from global endpoints, which may process parts of the
+request outside the target region. Overrides the default *regional/endpoint_mode* property value for this command invocation. _ENDPOINT_MODE_ must be one of:
+
+- **global**: (Default) Use global rather than regional endpoints.
+- **regional**: Only use regional endpoints. An error will be raised if a regional endpoint is not available for a given command.
+- **regional-preferred**: Use regional endpoints when available, otherwise use global endpoints. Recommended for most users.
+:::
+
+- `--region=REGION`
+
+Region in which the resource can be found. Alternatively, set the property [run/region].
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.
+
+## REGIONAL ENDPOINTS
+
+This command supports regional endpoints. To use regional endpoints for this command, use the `--endpoint-mode=regional-preferred` flag. To use regional endpoints by default, run `[`gcloud config set`](../config/config-set.md)  regional/endpoint_mode regional-preferred`.

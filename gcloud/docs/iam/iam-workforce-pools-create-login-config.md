@@ -1,0 +1,59 @@
+# gcloud iam workforce-pools create-login-config
+
+## NAME
+
+gcloud iam workforce-pools create-login-config - create a login configuration file to enable sign-in via a web-based authorization flow using Workforce Identity Federation
+
+## SYNOPSIS
+
+```bash
+gcloud iam workforce-pools create-login-config AUDIENCE --output-file=OUTPUT_FILE [--activate] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+This command creates a configuration file to enable browser based
+third-party sign in with Workforce Identity Federation through
+`gcloud auth login --login-config=/path/to/config.json`.
+
+## EXAMPLES
+
+To create a login configuration by using the short-format audience, run:
+
+```bash
+gcloud iam workforce-pools create-login-config \
+    $WORKFORCE_POOL_ID/$PROVIDER_ID --output-file=login-config.json
+```
+
+To create a login configuration by using the full resource name audience, run:
+
+```bash
+gcloud iam workforce-pools create-login-config \
+    locations/global/workforcePools/$WORKFORCE_POOL_ID/providers/\
+```
+
+  $PROVIDER_ID --output-file=login-config.json
+
+## POSITIONAL ARGUMENTS
+
+- `AUDIENCE`
+
+The workforce pool provider resource name in the format "<pool>/<provider>" or "locations/<location>/workforcePools/<pool>/providers/<provider>".
+
+## REQUIRED FLAGS
+
+- `--output-file=OUTPUT_FILE`
+
+Location to store the generated login configuration file.
+
+## OPTIONAL FLAGS
+
+- `--activate`
+
+Sets the property `auth/login_config_file` to the created login configuration file. Calling `[`gcloud auth login`](../auth/auth-login.md)` will automatically use this login configuration unless it is explicitly unset.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

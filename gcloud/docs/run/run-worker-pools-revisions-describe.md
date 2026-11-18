@@ -1,0 +1,71 @@
+# gcloud run worker-pools revisions describe
+
+## NAME
+
+gcloud run worker-pools revisions describe - obtain details about a given worker pool revision
+
+## SYNOPSIS
+
+```bash
+gcloud run worker-pools revisions describe WORKER_POOL_REVISION [--endpoint-mode=ENDPOINT_MODE] [--region=REGION] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Obtain details about a given worker pool revision.
+
+## EXAMPLES
+
+To describe a revision `rev.1` in us-central1:
+
+```bash
+gcloud run worker-pools revisions describe rev.1 \
+  --region=us-central1
+```
+
+## POSITIONAL ARGUMENTS
+
+> **Argument Group:** Revision resource - Worker pool revision to describe. This represents a Cloud resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
+
+To set the `project` attribute:
+* provide the argument `WORKER_POOL_REVISION` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
+
+This must be specified.
+
+- `WORKER_POOL_REVISION`
+
+ID of the revision or fully qualified identifier for the revision.
+
+To set the `revision` attribute:
+* provide the argument `WORKER_POOL_REVISION` on the command line.
+
+## FLAGS
+
+- `--endpoint-mode=ENDPOINT_MODE`
+
+Specifies endpoint mode for a given command. Regional endpoints
+provide enhanced data residency and reliability by ensuring your
+request is handled entirely within the specified Google Cloud region.
+This differs from global endpoints, which may process parts of the
+request outside the target region. Overrides the default *regional/endpoint_mode* property value for this command invocation. _ENDPOINT_MODE_ must be one of:
+
+- **global**: (Default) Use global rather than regional endpoints.
+- **regional**: Only use regional endpoints. An error will be raised if a regional endpoint is not available for a given command.
+- **regional-preferred**: Use regional endpoints when available, otherwise use global endpoints. Recommended for most users.
+:::
+
+- `--region=REGION`
+
+Region in which the resource can be found. Alternatively, set the property [run/region].
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.
+
+## REGIONAL ENDPOINTS
+
+This command supports regional endpoints. To use regional endpoints for this command, use the `--endpoint-mode=regional-preferred` flag. To use regional endpoints by default, run `[`gcloud config set`](../config/config-set.md)  regional/endpoint_mode regional-preferred`.

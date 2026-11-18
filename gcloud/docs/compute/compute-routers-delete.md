@@ -2,54 +2,57 @@
 
 ## NAME
 
-    gcloud compute routers delete - delete Compute Engine routers
+gcloud compute routers delete - delete Compute Engine routers
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute routers delete NAME [NAME ...] [--region=REGION]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute routers delete NAME [NAME ...] [--region=REGION] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute routers delete deletes one or more Compute Engine routers.
-    Routers can only be deleted when no other resources (e.g., virtual machine
-    instances) refer to them.
+*gcloud compute routers delete* deletes one or more Compute Engine
+routers. Routers can only be deleted when no other resources
+(e.g., virtual machine instances) refer to them.
 
 ## POSITIONAL ARGUMENTS
 
-     NAME [NAME ...]
-        Names of the routers to delete.
+- _NAME_ [_NAME_ ...]
+
+Names of the routers to delete.
 
 ## FLAGS
 
-     --region=REGION
-        Region of the routers to delete. If not specified, you might be
-        prompted to select a region (interactive mode only).
+- `--region=REGION`
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/region property:
+Region of the routers to delete. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-            $ gcloud config set compute/region REGION
+To avoid prompting when this flag is omitted, you can set the
+`_compute/region_` property:
 
-        A list of regions can be fetched by running:
+```bash
+gcloud config set compute/region REGION
+```
 
-            $ gcloud compute regions list
+A list of regions can be fetched by running:
 
-        To unset the property, run:
+```bash
+gcloud compute regions list
+```
 
-            $ gcloud config unset compute/region
+To unset the property, run:
 
-        Alternatively, the region can be stored in the environment variable
-        CLOUDSDK_COMPUTE_REGION.
+```bash
+gcloud config unset compute/region
+```
+
+Alternatively, the region can be stored in the environment
+variable `_CLOUDSDK_COMPUTE_REGION_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

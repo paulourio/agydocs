@@ -2,50 +2,53 @@
 
 ## NAME
 
-    gcloud config configurations describe - describes a named configuration by
-        listing its properties
+gcloud config configurations describe - describes a named configuration by listing its properties
 
 ## SYNOPSIS
 
 ```bash
-    gcloud config configurations describe CONFIGURATION_NAME [--all]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud config configurations describe CONFIGURATION_NAME [--all] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Describes a named configuration by listing its properties.
+Describes a named configuration by listing its properties.
 
-    See [`gcloud topic configurations`](../topic/topic-configurations.md) for an overview of named configurations.
+See `[`gcloud topic configurations`](../topic/topic-configurations.md)` for an overview of named
+configurations.
 
 ## EXAMPLES
 
-    To describe an existing configuration named my-config, run:
+To describe an existing configuration named `my-config`, run:
 
-        $ gcloud config configurations describe my-config
+```bash
+gcloud config configurations describe my-config
+```
 
-    This is similar to:
+This is similar to:
 
-        $ gcloud config configurations activate my-config
+```bash
+gcloud config configurations activate my-config
+```
 
-        $ gcloud config list
+```bash
+gcloud config list
+```
 
 ## POSITIONAL ARGUMENTS
 
-     CONFIGURATION_NAME
-        Name of the configuration to describe
+- `CONFIGURATION_NAME`
+
+Name of the configuration to describe
 
 ## FLAGS
 
-     --all
-        Include unset properties in output.
+- `--all`
+
+Include unset properties in output.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

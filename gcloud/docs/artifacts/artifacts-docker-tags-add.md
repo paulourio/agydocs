@@ -1,0 +1,70 @@
+# gcloud artifacts docker tags add
+
+## NAME
+
+gcloud artifacts docker tags add - add a tag to a container image in Artifact Registry
+
+## SYNOPSIS
+
+```bash
+gcloud artifacts docker tags add DOCKER_IMAGE_ _DOCKER_TAG [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Create or update a tag for a container image in Artifact Registry.
+
+A valid Docker tag has the format of
+
+  LOCATION-docker.pkg.dev/PROJECT-ID/REPOSITORY-ID/IMAGE:tag
+
+A valid container image that can be referenced by tag or digest, has the
+format of
+
+  LOCATION-docker.pkg.dev/PROJECT-ID/REPOSITORY-ID/IMAGE:tag
+  LOCATION-docker.pkg.dev/PROJECT-ID/REPOSITORY-ID/IMAGE@sha256:digest
+
+## EXAMPLES
+
+To add tag `my-tag` to image `busy-box` referenced by digest `abcxyz` in `us-west1`:
+
+```bash
+gcloud artifacts docker tags add \
+    us-west1-docker.pkg.dev/my-project/my-repository/\
+```
+
+  busy-box@sha256:abcxyz \
+      us-west1-docker.pkg.dev/my-project/my-repository/busy-box:my-tag
+
+To add tag `my-tag` to image `busy-box` referenced by tag `latest` in `us-west1`:
+
+```bash
+gcloud artifacts docker tags add \
+    us-west1-docker.pkg.dev/my-project/my-repository/\
+```
+
+  busy-box:latest \
+      us-west1-docker.pkg.dev/my-project/my-repository/busy-box:my-tag
+
+## POSITIONAL ARGUMENTS
+
+- `DOCKER_IMAGE`
+
+Docker image - The container image that you want to tag.
+
+A valid container image can be referenced by tag or digest, has the format of
+  LOCATION-docker.pkg.dev/PROJECT-ID/REPOSITORY-ID/IMAGE:tag
+  LOCATION-docker.pkg.dev/PROJECT-ID/REPOSITORY-ID/IMAGE@sha256:digest
+
+- `DOCKER_TAG`
+
+Image tag - The container image tag.
+
+A valid Docker tag has the format of
+  LOCATION-docker.pkg.dev/PROJECT-ID/REPOSITORY-ID/IMAGE:tag
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

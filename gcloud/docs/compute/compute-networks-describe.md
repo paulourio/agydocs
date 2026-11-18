@@ -2,36 +2,35 @@
 
 ## NAME
 
-    gcloud compute networks describe - describe a Compute Engine network
+gcloud compute networks describe - describe a Compute Engine network
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute networks describe NAME [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute networks describe NAME [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute networks describe displays all data associated with Compute
-    Engine network in a project.
+*gcloud compute networks describe* displays all data associated with Compute Engine
+network in a project.
 
 ## EXAMPLES
 
-    To describe a network with the name 'network-name', run:
+To describe a network with the name 'network-name', run:
 
-        $ gcloud compute networks describe network-name
+```bash
+gcloud compute networks describe network-name
+```
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the network to describe.
+- `NAME`
+
+Name of the network to describe.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

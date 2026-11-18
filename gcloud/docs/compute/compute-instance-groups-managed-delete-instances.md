@@ -2,87 +2,88 @@
 
 ## NAME
 
-    gcloud compute instance-groups managed delete-instances - delete instances
-        that are managed by a managed instance group
+gcloud compute instance-groups managed delete-instances - delete instances that are managed by a managed instance group
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups managed delete-instances NAME
-        --instances=INSTANCE,[INSTANCE,...]
-        [--skip-instances-on-validation-error] [--region=REGION | --zone=ZONE]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups managed delete-instances NAME --instances=INSTANCE,[INSTANCE,...] [--no-graceful-shutdown] [--skip-instances-on-validation-error] [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instance-groups managed delete-instances is used to delete
-    one or more instances from a managed instance group. Once the instances are
-    deleted, the size of the group is automatically reduced to reflect the
-    changes.
+*gcloud compute instance-groups managed delete-instances* is used to delete one or more instances from a managed
+instance group. Once the instances are deleted, the size of the group is
+automatically reduced to reflect the changes.
 
-    The command returns the operation status per instance, which might be FAIL,
-    SUCCESS, SKIPPED, or MEMBER_NOT_FOUND. MEMBER_NOT_FOUND is returned only
-    for regional groups when the gcloud command-line tool wasn't able to
-    resolve the zone from the instance name. SKIPPED is returned only when the
-    --skip-instances-on-validation-error flag is used and the instance is not a
-    member of the group or is already being deleted or abandoned.
+The command returns the operation status per instance, which might be `_FAIL_`,
+`_SUCCESS_`, `_SKIPPED_`, or `_MEMBER_NOT_FOUND_`. `_MEMBER_NOT_FOUND_` is
+returned only for regional groups when the gcloud command-line tool wasn't able
+to resolve the zone from the instance name. `_SKIPPED_` is returned only when
+the `--skip-instances-on-validation-error` flag is used and the instance is not
+a member of the group or is already being deleted or abandoned.
 
-### If you want to keep the underlying virtual machines but still remove them
-
-    from the managed instance group, use the abandon-instances command instead.
+If you want to keep the underlying virtual machines but still remove them
+from the managed instance group, use the abandon-instances command instead.
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the managed instance group to operate on.
+- `NAME`
+
+Name of the managed instance group to operate on.
 
 ## REQUIRED FLAGS
 
-     --instances=INSTANCE,[INSTANCE,...]
-        Names of instances to delete.
+- `--instances=INSTANCE,[INSTANCE,...]`
+
+Names of instances to delete.
 
 ## OPTIONAL FLAGS
 
-     --skip-instances-on-validation-error
-        Specifies whether the request should proceed even if the request
-        includes instances that are not members of the group or that are
-        already being deleted or abandoned. By default, if you omit this flag
-        and such an instance is specified in the request, the operation fails.
-        The operation always fails if the request contains a badly formatted
-        instance name or a reference to an instance that exists in a zone or
-        region other than the group's zone or region.
+- `--no-graceful-shutdown`
 
-     At most one of these can be specified:
+End an ongoing graceful shutdown, or delete the specified instances without graceful shutdown.
 
-       --region=REGION
-          Region of the managed instance group to operate on. If not specified,
-          you might be prompted to select a region (interactive mode only).
+- `--skip-instances-on-validation-error`
 
-          A list of regions can be fetched by running:
+Specifies whether the request should proceed even if the
+    request includes instances that are not members of the group or that are
+    already being deleted or abandoned. By default, if you omit this flag and
+    such an instance is specified in the request, the operation fails. The
+    operation always fails if the request contains a badly formatted instance
+    name or a reference to an instance that exists in a zone or region other
+    than the group's zone or region.
 
-              $ gcloud compute regions list
+> **Argument Group:** At most one of these can be specified:
 
-          Overrides the default compute/region property value for this command
-          invocation.
+- `--region=REGION`
 
-       --zone=ZONE
-          Zone of the managed instance group to operate on. If not specified,
-          you might be prompted to select a zone (interactive mode only).
+Region of the managed instance group to operate on. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-          A list of zones can be fetched by running:
+A list of regions can be fetched by running:
 
-              $ gcloud compute zones list
+```bash
+gcloud compute regions list
+```
 
-          Overrides the default compute/zone property value for this command
-          invocation.
+Overrides the default *compute/region* property value for this command invocation.
+
+- `--zone=ZONE`
+
+Zone of the managed instance group to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only).
+
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+Overrides the default *compute/zone* property value for this command invocation.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

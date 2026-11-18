@@ -2,51 +2,48 @@
 
 ## NAME
 
-    gcloud iam policies get - get a policy on the given attachment point with
-        the given name
+gcloud iam policies get - get a policy on the given attachment point with the given name
 
 ## SYNOPSIS
 
 ```bash
-    gcloud iam policies get POLICY_ID --attachment-point=ATTACHMENT_POINT
-        --kind=KIND [GCLOUD_WIDE_FLAG ...]
-
+gcloud iam policies get POLICY_ID --attachment-point=ATTACHMENT_POINT --kind=KIND [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Get a policy on the given attachment point with the given name.
+Get a policy on the given attachment point with the given name.
 
 ## EXAMPLES
 
-### The following command gets the IAM policy defined at the resource project
+The following command gets the IAM policy defined at the resource
+project `_123_` of kind `_denypolicies_` and id `_my-deny-policy_`:
 
-    123 of kind denypolicies and id my-deny-policy:
+```bash
+gcloud iam policies get my-deny-policy \
+    --attachment-point=cloudresourcemanager.googleapis.com/\
+```
 
-        $ gcloud iam policies get my-deny-policy \
-            --attachment-point=cloudresourcemanager.googleapis.com/\
-        projects/123 --kind=denypolicies
+  projects/123 --kind=denypolicies
 
 ## POSITIONAL ARGUMENTS
 
-     POLICY_ID
-        Policy ID that is unique for the resource to which the policy is
-        attached.
+- `POLICY_ID`
+
+Policy ID that is unique for the resource to which the policy is attached.
 
 ## REQUIRED FLAGS
 
-     --attachment-point=ATTACHMENT_POINT
-        Resource to which the policy is attached. For valid formats, see
-        https://cloud.google.com/iam/help/deny/attachment-point.
+- `--attachment-point=ATTACHMENT_POINT`
 
-     --kind=KIND
-        Policy type. Use denypolicies for deny policies.
+Resource to which the policy is attached. For valid formats, see https://cloud.google.com/iam/help/deny/attachment-point.
+
+- `--kind=KIND`
+
+Policy type. Use `denypolicies` for deny policies.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

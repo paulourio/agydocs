@@ -1,0 +1,35 @@
+# gcloud logging metrics delete
+
+## NAME
+
+gcloud logging metrics delete - delete a logs-based metric
+
+## SYNOPSIS
+
+```bash
+gcloud logging metrics delete METRIC_NAME [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Delete a logs-based metric called high_severity_count.
+
+## EXAMPLES
+
+To delete a metric called high_severity_count, run:
+
+```bash
+gcloud logging metrics delete high_severity_count
+```
+
+## POSITIONAL ARGUMENTS
+
+- `METRIC_NAME`
+
+The name of the metric to delete.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

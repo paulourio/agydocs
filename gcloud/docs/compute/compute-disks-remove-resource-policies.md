@@ -2,96 +2,101 @@
 
 ## NAME
 
-    gcloud compute disks remove-resource-policies - remove resource policies
-        from a Compute Engine disk
+gcloud compute disks remove-resource-policies - remove resource policies from a Compute Engine disk
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute disks remove-resource-policies DISK_NAME
-        --resource-policies=[RESOURCE_POLICY,...]
-        [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute disks remove-resource-policies DISK_NAME --resource-policies=[RESOURCE_POLICY,...] [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Remove resource policies from a Compute Engine disk.
+Remove resource policies from a Compute Engine disk.
 
-    gcloud compute disks remove-resource-policies removes resource policies
-    from a Compute Engine disk.
+*gcloud compute disks remove-resource-policies* removes resource policies from a Compute Engine disk.
 
 ## EXAMPLES
 
-### The following command removes one resource policy from a Compute Engine
+The following command removes one resource policy from a Compute Engine disk.
 
-    disk.
-
-        $ gcloud compute disks remove-resource-policies my-disk \
-            --zone=ZONE --resource-policies=POLICY
+```bash
+gcloud compute disks remove-resource-policies my-disk \
+    --zone=ZONE --resource-policies=POLICY
+```
 
 ## POSITIONAL ARGUMENTS
 
-     DISK_NAME
-        Name of the disk to remove resource policies from.
+- `DISK_NAME`
+
+Name of the disk to remove resource policies from.
 
 ## REQUIRED FLAGS
 
-     --resource-policies=[RESOURCE_POLICY,...]
-        A list of resource policy names to be removed from the disk. The
-        policies must exist in the same region as the disk.
+- `--resource-policies=[RESOURCE_POLICY,...]`
+
+A list of resource policy names to be removed from the disk. The policies must exist in the same region as the disk.
 
 ## OPTIONAL FLAGS
 
-     At most one of these can be specified:
+> **Argument Group:** At most one of these can be specified:
 
-       --region=REGION
-          Region of the disk to remove resource policies from. If not
-          specified, you might be prompted to select a region (interactive mode
-          only).
+- `--region=REGION`
 
-          To avoid prompting when this flag is omitted, you can set the
-          compute/region property:
+Region of the disk to remove resource policies from. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-              $ gcloud config set compute/region REGION
+To avoid prompting when this flag is omitted, you can set the
+`_compute/region_` property:
 
-          A list of regions can be fetched by running:
+```bash
+gcloud config set compute/region REGION
+```
 
-              $ gcloud compute regions list
+A list of regions can be fetched by running:
 
-          To unset the property, run:
+```bash
+gcloud compute regions list
+```
 
-              $ gcloud config unset compute/region
+To unset the property, run:
 
-          Alternatively, the region can be stored in the environment variable
-          CLOUDSDK_COMPUTE_REGION.
+```bash
+gcloud config unset compute/region
+```
 
-       --zone=ZONE
-          Zone of the disk to remove resource policies from. If not specified
-          and the compute/zone property isn't set, you might be prompted to
-          select a zone (interactive mode only).
+Alternatively, the region can be stored in the environment
+variable `_CLOUDSDK_COMPUTE_REGION_`.
 
-          To avoid prompting when this flag is omitted, you can set the
-          compute/zone property:
+- `--zone=ZONE`
 
-              $ gcloud config set compute/zone ZONE
+Zone of the disk to remove resource policies from. If not specified and the `_compute/zone_` property isn't set, you
+might be prompted to select a zone (interactive mode only).
 
-          A list of zones can be fetched by running:
+To avoid prompting when this flag is omitted, you can set the
+`_compute/zone_` property:
 
-              $ gcloud compute zones list
+```bash
+gcloud config set compute/zone ZONE
+```
 
-          To unset the property, run:
+A list of zones can be fetched by running:
 
-              $ gcloud config unset compute/zone
+```bash
+gcloud compute zones list
+```
 
-          Alternatively, the zone can be stored in the environment variable
-          CLOUDSDK_COMPUTE_ZONE.
+To unset the property, run:
+
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

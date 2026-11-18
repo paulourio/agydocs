@@ -2,88 +2,94 @@
 
 ## NAME
 
-    gcloud compute instances add-tags - add tags to Compute Engine virtual
-        machine instances
+gcloud compute instances add-tags - add tags to Compute Engine virtual machine instances
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instances add-tags INSTANCE_NAME --tags=TAG,[TAG,...]
-        [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instances add-tags INSTANCE_NAME --tags=TAG,[TAG,...] [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instances add-tags is used to add tags to Compute Engine
-    virtual machine instances.
+*gcloud compute instances add-tags* is used to add tags to Compute Engine virtual
+machine instances.
 
-### Tags can be used to identify the instances when adding network firewall
+Tags can be used to identify the instances when adding network
+firewall rules. Tags can also be used to get firewall rules that
+already exist to be applied to the instance. See
+[`gcloud compute firewall-rules create`](compute-firewall-rules-create.md) for more details.
 
-    rules. Tags can also be used to get firewall rules that already exist to be
-    applied to the instance. See gcloud compute firewall-rules create(1) for
-    more details.
+To list instances with their respective status and tags, run:
 
-    To list instances with their respective status and tags, run:
+```bash
+gcloud compute instances list \
+    --format="table(name,status,tags.list())"
+```
 
-        $ gcloud compute instances list \
-            --format="table(name,status,tags.list())"
+To list instances tagged with a specific tag, `tag1`, run:
 
-    To list instances tagged with a specific tag, tag1, run:
-
-        $ gcloud compute instances list --filter='tags:tag1'
+```bash
+gcloud compute instances list --filter='tags:tag1'
+```
 
 ## EXAMPLES
 
-    To add tags tag-1 and tag-2 to an instance named test-instance, run:
+To add tags `_tag-1_` and `_tag-2_` to an instance named
+`_test-instance_`, run:
 
-        $ gcloud compute instances add-tags test-instance --tags=tag-1,tag-2
+```bash
+gcloud compute instances add-tags test-instance --tags=tag-1,tag-2
+```
 
 ## POSITIONAL ARGUMENTS
 
-     INSTANCE_NAME
-        Name of the instance to set tags on. For details on valid instance
-        names, refer to the criteria documented under the field 'name' at:
-        https://cloud.google.com/compute/docs/reference/rest/v1/instances
+- `INSTANCE_NAME`
+
+Name of the instance to set tags on. For details on valid instance names, refer to the criteria documented under the field 'name' at: https://cloud.google.com/compute/docs/reference/rest/v1/instances
 
 ## REQUIRED FLAGS
 
-     --tags=TAG,[TAG,...]
-        Specifies strings to be attached to the instance for later identifying
-        the instance when adding network firewall rules. Multiple tags can be
-        attached by repeating this flag.
+- `--tags=TAG,[TAG,...]`
+
+Specifies strings to be attached to the instance for later
+identifying the instance when adding network firewall rules.
+Multiple tags can be attached by repeating this flag.
 
 ## OPTIONAL FLAGS
 
-     --zone=ZONE
-        Zone of the instance to set tags on. If not specified, you might be
-        prompted to select a zone (interactive mode only). gcloud attempts to
-        identify the appropriate zone by searching for resources in your
-        currently active project. If the zone cannot be determined, gcloud
-        prompts you for a selection with all available Google Cloud Platform
-        zones.
+- `--zone=ZONE`
 
-        To avoid prompting when this flag is omitted, the user can set the
-        compute/zone property:
+Zone of the instance to set tags on. If not specified, you might be prompted to select a zone (interactive mode
+only). ``gcloud`` attempts to identify the appropriate zone by searching for
+resources in your currently active project. If the zone cannot be determined,
+``gcloud`` prompts you for a selection with all available Google Cloud Platform
+zones.
 
-            $ gcloud config set compute/zone ZONE
+To avoid prompting when this flag is omitted, the user can set the
+`_compute/zone_` property:
 
-        A list of zones can be fetched by running:
+```bash
+gcloud config set compute/zone ZONE
+```
 
-            $ gcloud compute zones list
+A list of zones can be fetched by running:
 
-        To unset the property, run:
+```bash
+gcloud compute zones list
+```
 
-            $ gcloud config unset compute/zone
+To unset the property, run:
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

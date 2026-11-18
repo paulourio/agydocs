@@ -2,97 +2,103 @@
 
 ## NAME
 
-    gcloud compute instance-groups unmanaged set-named-ports - sets the list of
-        named ports for an instance group
+gcloud compute instance-groups unmanaged set-named-ports - sets the list of named ports for an instance group
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups unmanaged set-named-ports NAME
-        --named-ports=[NAME:PORT,...] [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups unmanaged set-named-ports NAME --named-ports=[NAME:PORT,...] [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Named ports are key:value pairs metadata representing the service name and
-    the port that it's running on. Named ports can be assigned to an instance
-    group, which indicates that the service is available on all instances in
-    the group. This information is used by Application Load Balancers and proxy
-    Network Load Balancers.
+Named ports are key:value pairs metadata representing
+the service name and the port that it's running on. Named ports
+can be assigned to an instance group, which
+indicates that the service is available on all instances in the
+group. This information is used by Application Load Balancers
+and proxy Network Load Balancers.
 
-    gcloud compute instance-groups unmanaged set-named-ports sets the list of
-    named ports for all instances in an instance group.
+*gcloud compute instance-groups unmanaged set-named-ports* sets the list of named ports for all instances
+in an instance group.
 
-    Note: Running this command will clear all existing named ports.
+Note: Running this command will clear all existing named ports.
 
 ## EXAMPLES
 
-    For example, to apply the named ports to an entire instance group:
+For example, to apply the named ports to an entire instance group:
 
-        $ gcloud compute instance-groups unmanaged set-named-ports \
-            example-instance-group --named-ports=example-service:1111 \
-            --zone=us-central1-a
+```bash
+gcloud compute instance-groups unmanaged set-named-ports \
+    example-instance-group --named-ports=example-service:1111 \
+    --zone=us-central1-a
+```
 
-    The above example will assign a name 'example-service' for port 1111 to the
-    instance group called 'example-instance-group' in the us-central1-a zone.
+The above example will assign a name 'example-service' for port 1111
+to the instance group called 'example-instance-group' in the
+`_us-central1-a_` zone. The command removes any named ports that are
+already set for this instance group.
 
-### The command removes any named ports that are already set for this instance
+To clear named ports from instance group provide empty named ports
+list as parameter:
 
-    group.
-
-### To clear named ports from instance group provide empty named ports list as
-
-    parameter:
-
-        $ gcloud compute instance-groups unmanaged set-named-ports \
-            example-instance-group --named-ports="" --zone=us-central1-a
+```bash
+gcloud compute instance-groups unmanaged set-named-ports \
+    example-instance-group --named-ports="" --zone=us-central1-a
+```
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the instance group to operate on.
+- `NAME`
+
+Name of the instance group to operate on.
 
 ## REQUIRED FLAGS
 
-     --named-ports=[NAME:PORT,...]
-        The comma-separated list of key:value pairs representing the service
-        name and the port that it is running on.
+*--named-ports*=[_NAME_:_PORT_,...]::
 
-        To clear the list of named ports pass empty list as flag value. For
-        example:
+The comma-separated list of key:value pairs representing
+the service name and the port that it is running on.
 
-            $ gcloud compute instance-groups unmanaged set-named-ports \
-                example-instance-group --named-ports ""
+To clear the list of named ports pass empty list as flag value.
+For example:
+
+```bash
+gcloud compute instance-groups unmanaged set-named-ports \
+    example-instance-group --named-ports ""
+```
 
 ## OPTIONAL FLAGS
 
-     --zone=ZONE
-        Zone of the instance group to operate on. If not specified and the
-        compute/zone property isn't set, you might be prompted to select a zone
-        (interactive mode only).
+- `--zone=ZONE`
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/zone property:
+Zone of the instance group to operate on. If not specified and the `_compute/zone_` property isn't set, you
+might be prompted to select a zone (interactive mode only).
 
-            $ gcloud config set compute/zone ZONE
+To avoid prompting when this flag is omitted, you can set the
+`_compute/zone_` property:
 
-        A list of zones can be fetched by running:
+```bash
+gcloud config set compute/zone ZONE
+```
 
-            $ gcloud compute zones list
+A list of zones can be fetched by running:
 
-        To unset the property, run:
+```bash
+gcloud compute zones list
+```
 
-            $ gcloud config unset compute/zone
+To unset the property, run:
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

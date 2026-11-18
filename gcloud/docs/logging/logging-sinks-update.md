@@ -2,173 +2,142 @@
 
 ## NAME
 
-    gcloud logging sinks update - update a sink
+gcloud logging sinks update - update a sink
 
 ## SYNOPSIS
 
 ```bash
-    gcloud logging sinks update SINK_NAME [DESTINATION]
-        [--add-exclusion=[description=DESCRIPTION],
-          [disabled=DISABLED],[filter=FILTER],[name=NAME]] [--clear-exclusions]
-        [--custom-writer-identity=SERVICE_ACCOUNT_EMAIL]
-        [--description=DESCRIPTION] [--disabled] [--include-children]
-        [--intercept-children] [--log-filter=LOG_FILTER]
-        [--remove-exclusions=[EXCLUSION ID,...]]
-        [--update-exclusion=[description=DESCRIPTION],
-          [disabled=DISABLED],[filter=FILTER],[name=NAME]]
-        [--use-partitioned-tables]
-        [--billing-account=BILLING_ACCOUNT_ID | --folder=FOLDER_ID
-          | --organization=ORGANIZATION_ID | --project=PROJECT_ID]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud logging sinks update SINK_NAME [DESTINATION] [--add-exclusion=[_description_=DESCRIPTION],[_disabled_=DISABLED],[_filter_=FILTER],[_name_=NAME]] [--clear-exclusions] [--custom-writer-identity=SERVICE_ACCOUNT_EMAIL] [--description=DESCRIPTION] [--disabled] [--include-children] [--intercept-children] [--log-filter=LOG_FILTER] [--remove-exclusions=[EXCLUSION_ _ID,...]] [--update-exclusion=[_description_=DESCRIPTION],[_disabled_=DISABLED],[_filter_=FILTER],[_name_=NAME]] [--use-partitioned-tables] [--billing-account=BILLING_ACCOUNT_ID | --folder=FOLDER_ID | --organization=ORGANIZATION_ID | --project=PROJECT_ID] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Change the [DESTINATION] or --log-filter associated with a sink. The new
-    destination must already exist and Cloud Logging must have permission to
-    write to it.
+Change the *[DESTINATION]* or *--log-filter* associated with a sink.
+The new destination must already exist and Cloud Logging must have
+permission to write to it.
 
-    Log entries are exported to the new destination immediately.
+Log entries are exported to the new destination immediately.
 
 ## EXAMPLES
 
-    To only update a sink filter, run:
+To only update a sink filter, run:
 
-        $ gcloud logging sinks update my-sink --log-filter='severity>=ERROR'
+```bash
+gcloud logging sinks update my-sink --log-filter='severity>=ERROR'
+```
 
-    Detailed information about filters can be found at:
-    https://cloud.google.com/logging/docs/view/logging-query-language
+Detailed information about filters can be found at:
+<https://cloud.google.com/logging/docs/view/logging-query-language>
 
 ## POSITIONAL ARGUMENTS
 
-     SINK_NAME
-        The name of the sink to update.
+- `SINK_NAME`
 
-     [DESTINATION]
-        A new destination for the sink. If omitted, the sink's existing
-        destination is unchanged.
+The name of the sink to update.
+
+- [_DESTINATION_]
+
+A new destination for the sink. If omitted, the sink's existing destination is unchanged.
 
 ## FLAGS
 
-     --add-exclusion=[description=DESCRIPTION],[disabled=DISABLED],[filter=FILTER],[name=NAME]
-        Add an exclusion filter for log entries that are not to be routed to
-        the sink' destination. This flag can be repeated.
+- `--add-exclusion=[description=DESCRIPTION],[disabled=DISABLED],[filter=FILTER],[name=NAME]`
 
-        The name and filter attributes are required. The following keys are
-        accepted:
+Add an exclusion filter for log entries that are not to be routed to the sink' destination. This flag can be repeated.
 
-         name
-            Required. An identifier, such as load-balancer-exclusion.
-            Identifiers are limited to 100 characters and can include only
-            letters, digits, underscores, hyphens, and periods.
+The `_name_` and `_filter_` attributes are required. The following keys are accepted:
 
-         description
-            Optional. A description of this exclusion.
+- **name**: Required. An identifier, such as `_load-balancer-exclusion_`. Identifiers are limited to 100 characters and can include only letters, digits, underscores, hyphens, and periods.
 
-         filter
-            Required. Entries that match this advanced log filter will be
-            excluded. Filter cannot be empty.
+- **description**: Optional. A description of this exclusion.
 
-         disabled
-            Optional. By default, an exclusion is not disabled. To disable an
-            exclusion, include this key and specify any value.
+- **filter**: Required. Entries that match this advanced log filter will be excluded. Filter cannot be empty.
 
-     --clear-exclusions
-        Remove all logging exclusions from the sink.
+- **disabled**: Optional. By default, an exclusion is not disabled. To disable an exclusion, include this key and specify any value.
 
-     --custom-writer-identity=SERVICE_ACCOUNT_EMAIL
-        Writer identity for the sink. This flag can only be used if the
-        destination is a log bucket in a different project. The writer identity
-        is automatically generated when it is not provided for a sink.
+- `--clear-exclusions`
 
-     --description=DESCRIPTION
-        Description of the sink.
+Remove all logging exclusions from the sink.
 
-     --disabled
-        Disable the sink. Disabled sinks do not route logs to the sink
-        destination. Specify --no-disabled to enable a disabled sink. If this
-        flag is not specified, the value will not be updated.
+- `--custom-writer-identity=SERVICE_ACCOUNT_EMAIL`
 
-     --include-children
-        Whether to export logs from all child projects and folders. Only
-        applies to sinks for organizations and folders.
+Writer identity for the sink. This flag can only be used if the destination is a log bucket in a different project. The writer identity is automatically generated when it is not provided for a sink.
 
-     --intercept-children
-        Whether to intercept logs from all child projects and folders. Only
-        applies to sinks for organizations and folders.
+- `--description=DESCRIPTION`
 
-     --log-filter=LOG_FILTER
-        A new filter expression for the sink. If omitted, the sink's existing
-        filter (if any) is unchanged.
+Description of the sink.
 
-     --remove-exclusions=[EXCLUSION ID,...]
-        Specify the name of the Logging exclusion(s) to delete.
+- `--disabled`
 
-     --update-exclusion=[description=DESCRIPTION],[disabled=DISABLED],[filter=FILTER],[name=NAME]
-        Update an exclusion filter for a log entry that is not to be exported.
-        This flag can be repeated.
+Disable the sink. Disabled sinks do not route logs to the sink destination. Specify --no-disabled to enable a disabled sink. If this flag is not specified, the value will not be updated.
 
-        The name attribute is required. The following keys are accepted:
+- `--include-children`
 
-         name
-            Required. An identifier, such as load-balancer-exclusion.
-            Identifiers are limited to 100 characters and can include only
-            letters, digits, underscores, hyphens, and periods.
+Whether to export logs from all child projects and folders. Only applies to sinks for organizations and folders.
 
-         description
-            Optional. A description of this exclusion.
+- `--intercept-children`
 
-         filter
-            Optional. Entries that match this advanced log filter will be
-            excluded. Filter cannot be empty.
+Whether to intercept logs from all child projects and folders. Only applies to sinks for organizations and folders.
 
-         disabled
-            Optional. To disable an exclusion, include this key and specify any
-            value. To enable a disabled exclusion, include this key, but do not
-            specify any value. Do not include this key unless you want to
-            change its value.
+- `--log-filter=LOG_FILTER`
 
-     Settings for sink exporting data to BigQuery.
+A new filter expression for the sink. If omitted, the sink's existing filter (if any) is unchanged.
 
-       --use-partitioned-tables
-          If specified, use BigQuery's partitioned tables. By default, Logging
-          creates dated tables based on the log entries' timestamps, e.g.
-          'syslog_20170523'. Partitioned tables remove the suffix and special
-          query syntax
-          (https://cloud.google.com/bigquery/docs/querying-partitioned-tables)
-          must be used.
+- **--remove-exclusions**=[_EXCLUSION_ _ID_,...]
 
-     At most one of these can be specified:
+Specify the name of the Logging exclusion(s) to delete.
 
-       --billing-account=BILLING_ACCOUNT_ID
-          Billing account of the sink to update.
+- `--update-exclusion=[description=DESCRIPTION],[disabled=DISABLED],[filter=FILTER],[name=NAME]`
 
-       --folder=FOLDER_ID
-          Folder of the sink to update.
+Update an exclusion filter for a log entry that is not to be exported. This flag can be repeated.
 
-       --organization=ORGANIZATION_ID
-          Organization of the sink to update.
+The `_name_` attribute is required. The following keys are accepted:
 
-       --project=PROJECT_ID
-          Project of the sink to update.
+- **name**: Required. An identifier, such as `_load-balancer-exclusion_`. Identifiers are limited to 100 characters and can include only letters, digits, underscores, hyphens, and periods.
 
-          The Google Cloud project ID to use for this invocation. If omitted,
-          then the current project is assumed; the current project can be
-          listed using gcloud config list --format='text(core.project)' and can
-          be set using gcloud config set project PROJECTID.
+- **description**: Optional. A description of this exclusion.
 
-          --project and its fallback core/project property play two roles in
-          the invocation. It specifies the project of the resource to operate
-          on. It also specifies the project for API enablement check, quota,
-          and billing. To specify a different project for quota and billing,
-          use --billing-project or billing/quota_project property.
+- **filter**: Optional. Entries that match this advanced log filter will be excluded. Filter cannot be empty.
+
+- **disabled**: Optional. To disable an exclusion, include this key and specify any value. To enable a disabled exclusion, include this key, but do not specify any value. Do not include this key unless you want to change its value.
+
+> **Argument Group:** Settings for sink exporting data to BigQuery.
+
+- `--use-partitioned-tables`
+
+If specified, use BigQuery's partitioned tables. By default, Logging creates dated tables based on the log entries' timestamps, e.g. 'syslog_20170523'. Partitioned tables remove the suffix and special query syntax (https://cloud.google.com/bigquery/docs/querying-partitioned-tables) must be used.
+
+> **Argument Group:** At most one of these can be specified:
+
+- `--billing-account=BILLING_ACCOUNT_ID`
+
+Billing account of the sink to update.
+
+- `--folder=FOLDER_ID`
+
+Folder of the sink to update.
+
+- `--organization=ORGANIZATION_ID`
+
+Organization of the sink to update.
+
+- `--project=PROJECT_ID`
+
+Project of the sink to update.
+
+The Google Cloud project ID to use for this invocation. If
+omitted, then the current project is assumed; the current project can
+be listed using `gcloud config list --format='text(core.project)'`
+and can be set using `gcloud config set project PROJECTID`.
+
+`--project` and its fallback `core/project` property play two roles
+in the invocation: they specify both the project of the resource to
+operate on, and the project for API enablement checks, quota, and
+billing. To specify a different project for quota and billing, use
+the `--billing-project` flag or the `billing/quota_project` property.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

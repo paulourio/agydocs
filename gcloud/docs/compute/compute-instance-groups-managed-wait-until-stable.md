@@ -2,67 +2,62 @@
 
 ## NAME
 
-    gcloud compute instance-groups managed wait-until-stable - waits until
-        state of managed instance group is stable
+gcloud compute instance-groups managed wait-until-stable - waits until state of managed instance group is stable
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups managed wait-until-stable NAME
-        [--timeout=TIMEOUT] [--region=REGION | --zone=ZONE]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups managed wait-until-stable NAME [--timeout=TIMEOUT] [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    (DEPRECATED) Waits until state of managed instance group is stable.
+*(DEPRECATED)*  Waits until state of managed instance group is stable.
 
-    gcloud compute instance-groups managed wait-until-stable is deprecated.
-
-### Please use gcloud compute instance-groups managed wait-until --stable
-
-    instead.
+`gcloud compute instance-groups managed wait-until-stable` is deprecated. Please use `gcloud compute instance-groups managed wait-until --stable` instead.
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the managed instance group to operate on.
+- `NAME`
+
+Name of the managed instance group to operate on.
 
 ## FLAGS
 
-     --timeout=TIMEOUT
-        Timeout in seconds for waiting for group becoming stable.
+- `--timeout=TIMEOUT`
 
-     At most one of these can be specified:
+Timeout in seconds for waiting for group becoming stable.
 
-       --region=REGION
-          Region of the managed instance group to operate on. If not specified,
-          you might be prompted to select a region (interactive mode only).
+> **Argument Group:** At most one of these can be specified:
 
-          A list of regions can be fetched by running:
+- `--region=REGION`
 
-              $ gcloud compute regions list
+Region of the managed instance group to operate on. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-          Overrides the default compute/region property value for this command
-          invocation.
+A list of regions can be fetched by running:
 
-       --zone=ZONE
-          Zone of the managed instance group to operate on. If not specified,
-          you might be prompted to select a zone (interactive mode only).
+```bash
+gcloud compute regions list
+```
 
-          A list of zones can be fetched by running:
+Overrides the default *compute/region* property value for this command invocation.
 
-              $ gcloud compute zones list
+- `--zone=ZONE`
 
-          Overrides the default compute/zone property value for this command
-          invocation.
+Zone of the managed instance group to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only).
+
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+Overrides the default *compute/zone* property value for this command invocation.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

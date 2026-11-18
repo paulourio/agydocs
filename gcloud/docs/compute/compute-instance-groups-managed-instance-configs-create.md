@@ -2,286 +2,268 @@
 
 ## NAME
 
-    gcloud compute instance-groups managed instance-configs create - create a
-        per-instance config for an instance in a managed instance group
+gcloud compute instance-groups managed instance-configs create - create a per-instance config for an instance in a managed instance group
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups managed instance-configs create NAME
-        --instance=INSTANCE
-        [--instance-update-minimal-action=INSTANCE_UPDATE_MINIMAL_ACTION;
-          default="none"]
-        [--stateful-disk=[auto-delete=AUTO-DELETE],
-          [device-name=DEVICE-NAME],[mode=MODE],[source=SOURCE]]
-        [--stateful-external-ip=[address=ADDRESS],
-          [auto-delete=AUTO-DELETE],[interface-name=INTERFACE-NAME]]
-        [--stateful-internal-ip=[address=ADDRESS],
-          [auto-delete=AUTO-DELETE],[interface-name=INTERFACE-NAME]]
-        [--stateful-metadata=KEY=VALUE,[KEY=VALUE,...]] [--no-update-instance]
-        [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups managed instance-configs create NAME --instance=INSTANCE [--instance-update-minimal-action=INSTANCE_UPDATE_MINIMAL_ACTION; default="none"] [--stateful-disk=[_auto-delete_=AUTO-DELETE],[_device-name_=DEVICE-NAME],[_mode_=MODE],[_source_=SOURCE]] [--stateful-external-ip=[_address_=ADDRESS],[_auto-delete_=AUTO-DELETE],[_interface-name_=INTERFACE-NAME]] [--stateful-internal-ip=[_address_=ADDRESS],[_auto-delete_=AUTO-DELETE],[_interface-name_=INTERFACE-NAME]] [--stateful-metadata=KEY=VALUE,[KEY=VALUE,...]] [--no-update-instance] [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instance-groups managed instance-configs create creates a
-    per-instance config for an instance controlled by a Compute Engine managed
-    instance group. An instance with a per-instance config preserves the
-    specified metadata and/or disks during instance recreation and deletion.
+*gcloud compute instance-groups managed instance-configs create* creates a per-instance config for an instance controlled by
+a Compute Engine managed instance group. An instance with a per-instance
+config preserves the specified metadata and/or disks during
+instance recreation and deletion.
 
-    Once created, the config is applied immediately to the corresponding
-    instance, by performing the necessary action (for example, REFRESH), unless
-    overridden by providing the --no-update-instance flag.
+Once created, the config is applied immediately to the corresponding
+instance, by performing the necessary action (for example, REFRESH),
+unless overridden by providing the `_--no-update-instance_` flag.
 
 ## EXAMPLES
 
-### To create a per-instance config with a stateful disk my-disk and to add
+To create a per-instance config with a stateful disk `_my-disk_` and to
+add stateful metadata `_my-key:my-value_`, on instance
+`_my-instance_`, run:
 
-    stateful metadata my-key:my-value, on instance my-instance, run:
+```bash
+gcloud compute instance-groups managed instance-configs create \
+    my-group --region=europe-west4 --instance=my-instance \
+    --stateful-disk=device-name=my-disk,source=projects/my-project/\
+```
 
-        $ gcloud compute instance-groups managed instance-configs create \
-            my-group --region=europe-west4 --instance=my-instance \
-            --stateful-disk=device-name=my-disk,source=projects/my-project/\
-        zones/us-central1-a/disks/my-disk-3 \
-            --stateful-metadata="my-key=my-value"
+  zones/us-central1-a/disks/my-disk-3 \
+      --stateful-metadata="my-key=my-value"
 
-    If my-disk did not exist previously in the per-instance config, and if it
-    does not exist in the group's instance template, then the command adds
-    my-disk to my-instance.
+If `_my-disk_` did not exist previously in the per-instance config,
+and if it does not exist in the group's instance template, then the
+command adds `_my-disk_` to my-instance.
 
-    To create a per-instance config with a stateful internal IP 192.168.0.10
-    and a stateful external IP reserved in address my-address, on instance
-    my-instance, run:
+To create a per-instance config with a stateful internal IP
+`_192.168.0.10_` and a stateful external IP reserved in address
+`_my-address_`, on instance `_my-instance_`, run:
 
-        $ gcloud compute instance-groups managed instance-configs create \
-            my-group --region=europe-west4 --instance=my-instance \
-            --stateful-internal-ip=address=192.168.0.10,\
-        interface-name=nic0 \
-            --stateful-external-ip=address=/projects/example-project/\
-        regions/europe-west4/addresses/my-address,interface-name=nic0
+```bash
+gcloud compute instance-groups managed instance-configs create \
+    my-group --region=europe-west4 --instance=my-instance \
+    --stateful-internal-ip=address=192.168.0.10,\
+```
 
-    If the provided IP address is not yet reserved, the MIG automatically
-    creates a corresponding IP address reservation.
+  interface-name=nic0 \
+      --stateful-external-ip=address=/projects/example-project/\
+  regions/europe-west4/addresses/my-address,interface-name=nic0
+
+If the provided IP address is not yet reserved, the MIG automatically
+creates a corresponding IP address reservation.
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the managed instance group to create a per-instance config for.
+- `NAME`
+
+Name of the managed instance group to create a per-instance config for.
 
 ## REQUIRED FLAGS
 
-     --instance=INSTANCE
-        URI/name of an existing instance in the managed instance group.
+- `--instance=INSTANCE`
+
+URI/name of an existing instance in the managed instance group.
 
 ## OPTIONAL FLAGS
 
-     --instance-update-minimal-action=INSTANCE_UPDATE_MINIMAL_ACTION; default="none"
-        Perform at least this action on the instance while updating, if
-        --update-instance is set to true. INSTANCE_UPDATE_MINIMAL_ACTION must
-        be one of:
+- **--instance-update-minimal-action**=_INSTANCE_UPDATE_MINIMAL_ACTION_; default="none"
 
-         none
-            No action
-         refresh
-            Apply the new configuration without stopping VMs, if possible. For
-            example, use ``refresh`` to apply changes that only affect metadata
-            or additional disks.
-         restart
-            Apply the new configuration without replacing VMs, if possible. For
-            example, stopping VMs and starting them again is sufficient to
-            apply changes to machine type.
-         replace
-            Replace old VMs according to the --replacement-method flag.
+Perform at least this action on the instance while updating, if
+`--update-instance` is set to `true`. _INSTANCE_UPDATE_MINIMAL_ACTION_ must be one of:
 
-     --stateful-disk=[auto-delete=AUTO-DELETE],[device-name=DEVICE-NAME],[mode=MODE],[source=SOURCE]
-        Disks considered stateful by the instance group. Managed instance
-        groups preserve and reattach stateful disks on VM autohealing, update,
-        and recreate events.
+- **none**: No action
+- **refresh**: Apply the new configuration without stopping VMs, if possible. For example, use ``refresh`` to apply changes that only affect metadata or additional disks.
+- **restart**: Apply the new configuration without replacing VMs, if possible. For example, stopping VMs and starting them again is sufficient to apply changes to machine type.
+- **replace**: Replace old VMs according to the --replacement-method flag.
+:::
 
-        You can also attach and preserve disks, not defined in the group's
-        instance template, to a given instance.
+- `--stateful-disk=[auto-delete=AUTO-DELETE],[device-name=DEVICE-NAME],[mode=MODE],[source=SOURCE]`
 
-        The same disk can be attached to more than one instance but only in
-        read-only mode.
+Disks considered stateful by the instance group. Managed instance groups
+preserve and reattach stateful disks on VM autohealing, update, and
+recreate events.
 
-            Use this argument multiple times to attach and preserve multiple disks.
+You can also attach and preserve disks, not defined in the group's
+instance template, to a given instance.
 
-         device-name
-            Name under which disk is or will be attached.
+The same disk can be attached to more than one instance but only in
+read-only mode.
 
-         source
-            Optional argument used to specify the URI of an existing persistent
-            disk to attach under specified device-name.
+  Use this argument multiple times to attach and preserve multiple disks.
 
-         mode
-            Specifies the mode of the disk to attach. Supported options are ro
-            for read-only and rw for read-write. If omitted when source is
-            specified, rw is used as a default. mode can only be specified if
-            source is given.
+- **device-name**: Name under which disk is or will be attached.
 
-         auto-delete
-            (Optional) Specifies the auto deletion policy of the stateful disk.
-            The following options are available:
-            + never: (Default) Never delete this disk. Instead, detach the
-              disk when its instance is deleted.
-            + on-permanent-instance-deletion: Delete the stateful disk when
-              the instance that it's attached to is permanently deleted from
-              the group; for example, when the instance is deleted manually or
-              when the group size is decreased.
+- **source**: Optional argument used to specify the URI of an existing
+persistent disk to attach under specified `device-name`.
 
-     --stateful-external-ip=[address=ADDRESS],[auto-delete=AUTO-DELETE],[interface-name=INTERFACE-NAME]
-        Managed instance groups preserve stateful IPs on VM autohealing,
-        update, and recreate events.
+- **mode**: Specifies the mode of the disk to attach. Supported options are
+`ro` for read-only and `rw` for read-write. If omitted when source is
+specified, `rw` is used as a default. `mode` can only be specified if
+`source` is given.
 
-        You can preserve the IP address that's specified in a network interface
-        for a specific managed instance, even if that network interface is not
-        defined in the group's instance template.
+- **auto-delete**: (Optional) Specifies the auto deletion policy of the
+stateful disk. The following options are available:
+- `_never_`: (Default) Never delete this disk. Instead, detach the disk
+    when its instance is deleted.
+- `_on-permanent-instance-deletion_`: Delete the stateful disk when the
+    instance that it's attached to is permanently deleted from the group;
+    for example, when the instance is deleted manually or when the group
+    size is decreased.
 
-        Use this argument multiple times to attach and preserve multiple IPs.
+- `--stateful-external-ip=[address=ADDRESS],[auto-delete=AUTO-DELETE],[interface-name=INTERFACE-NAME]`
 
-         interface-name
-            (Optional) Network interface name. If omitted, the default network
-            interface named nic0 is assumed.
+Managed instance groups preserve stateful IPs on VM autohealing, update,
+and recreate events.
 
-                *address*::: Static IP address to assign to the instance in one of
-                the following formats:
+You can preserve the IP address that's specified in a network interface
+for a specific managed instance, even if that network interface is not
+defined in the group's instance template.
 
-            + Address: URL of a static IP address reservation. For example:
-            projects/example-project/regions/us-east1/addresses/example-ip-name.
+Use this argument multiple times to attach and preserve multiple IPs.
 
-            + Literal: For example: 130.211.181.55.
+- **interface-name**: (Optional) Network interface name. If omitted,
+the default network interface named `_nic0_` is assumed.
 
-            If the provided IP address is not yet reserved, the managed
-            instance group automatically creates the corresponding IP address
-            reservation. If the provided IP address is reserved, the group
-            assigns the reservation to the instance.
+- **address**: Static IP address to assign to the instance in one of
+  the following formats:
 
-         auto-delete
-            (Optional) Prescribes what should happen to an associated static
-            Address resource when a VM instance is permanently deleted.
-            Regardless of the value of the delete rule, stateful IP addresses
-            are always preserved on instance autohealing, update, and
-            recreation operations. The following options are available:
-            + never: (Default) Never delete the static IP address. Instead,
-              unassign the address when its instance is permanently deleted and
-              keep the address reserved.
-            + on-permanent-instance-deletion: Delete the static IP address
-              reservation when the instance that it's assigned to is
-              permanently deleted from the instance group; for example, when
-              the instance is deleted manually or when the group size is
-              decreased.
++ Address: URL of a static IP address reservation. For example:
+`_projects/example-project/regions/us-east1/addresses/example-ip-name_`.
 
-     --stateful-internal-ip=[address=ADDRESS],[auto-delete=AUTO-DELETE],[interface-name=INTERFACE-NAME]
-        Managed instance groups preserve stateful IPs on VM autohealing,
-        update, and recreate events.
++ Literal: For example: `_130.211.181.55_`.
 
-        You can preserve the IP address that's specified in a network interface
-        for a specific managed instance, even if that network interface is not
-        defined in the group's instance template.
+If the provided IP address is not yet reserved, the managed instance group
+automatically creates the corresponding IP address reservation. If the
+provided IP address is reserved, the group assigns the reservation to
+the instance.
 
-        Use this argument multiple times to attach and preserve multiple IPs.
+- **auto-delete**: (Optional) Prescribes what should happen to an associated
+static Address resource when a VM instance is permanently deleted.
+Regardless of the value of the delete rule, stateful IP addresses are
+always preserved on instance autohealing, update, and recreation
+operations. The following options are available:
+- `_never_`: (Default) Never delete the static IP address. Instead,
+    unassign the address when its instance is permanently deleted and
+    keep the address reserved.
+- `_on-permanent-instance-deletion_`: Delete the static IP
+    address reservation when the instance that it's assigned to is
+    permanently deleted from the instance group; for example, when the
+    instance is deleted manually or when the group size is decreased.
 
-         interface-name
-            (Optional) Network interface name. If omitted, the default network
-            interface named nic0 is assumed.
+- `--stateful-internal-ip=[address=ADDRESS],[auto-delete=AUTO-DELETE],[interface-name=INTERFACE-NAME]`
 
-                *address*::: Static IP address to assign to the instance in one of
-                the following formats:
+Managed instance groups preserve stateful IPs on VM autohealing, update,
+and recreate events.
 
-            + Address: URL of a static IP address reservation. For example:
-            projects/example-project/regions/us-east1/addresses/example-ip-name.
+You can preserve the IP address that's specified in a network interface
+for a specific managed instance, even if that network interface is not
+defined in the group's instance template.
 
-            + Literal: For example: 130.211.181.55.
+Use this argument multiple times to attach and preserve multiple IPs.
 
-            If the provided IP address is not yet reserved, the managed
-            instance group automatically creates the corresponding IP address
-            reservation. If the provided IP address is reserved, the group
-            assigns the reservation to the instance.
+- **interface-name**: (Optional) Network interface name. If omitted,
+the default network interface named `_nic0_` is assumed.
 
-         auto-delete
-            (Optional) Prescribes what should happen to an associated static
-            Address resource when a VM instance is permanently deleted.
-            Regardless of the value of the delete rule, stateful IP addresses
-            are always preserved on instance autohealing, update, and
-            recreation operations. The following options are available:
-            + never: (Default) Never delete the static IP address. Instead,
-              unassign the address when its instance is permanently deleted and
-              keep the address reserved.
-            + on-permanent-instance-deletion: Delete the static IP address
-              reservation when the instance that it's assigned to is
-              permanently deleted from the instance group; for example, when
-              the instance is deleted manually or when the group size is
-              decreased.
+- **address**: Static IP address to assign to the instance in one of
+  the following formats:
 
-     --stateful-metadata=KEY=VALUE,[KEY=VALUE,...]
-        Additional metadata to be made available to the guest operating system
-        in addition to the metadata defined in the instance template.
++ Address: URL of a static IP address reservation. For example:
+`_projects/example-project/regions/us-east1/addresses/example-ip-name_`.
 
-        Stateful metadata may be used to define a key/value pair specific for
-        the one given instance to differentiate it from the other instances in
-        the managed instance group.
++ Literal: For example: `_130.211.181.55_`.
 
-        Stateful metadata key/value pairs are preserved on instance recreation,
-        autohealing, updates, and any other lifecycle transitions of the
-        instance.
+If the provided IP address is not yet reserved, the managed instance group
+automatically creates the corresponding IP address reservation. If the
+provided IP address is reserved, the group assigns the reservation to
+the instance.
 
-        Stateful metadata have priority over the metadata defined in the
-        instance template. This means that stateful metadata that is defined
-        for a key that already exists in the instance template overrides the
-        instance template value.
+- **auto-delete**: (Optional) Prescribes what should happen to an associated
+static Address resource when a VM instance is permanently deleted.
+Regardless of the value of the delete rule, stateful IP addresses are
+always preserved on instance autohealing, update, and recreation
+operations. The following options are available:
+- `_never_`: (Default) Never delete the static IP address. Instead,
+    unassign the address when its instance is permanently deleted and
+    keep the address reserved.
+- `_on-permanent-instance-deletion_`: Delete the static IP
+    address reservation when the instance that it's assigned to is
+    permanently deleted from the instance group; for example, when the
+    instance is deleted manually or when the group size is decreased.
 
-        Each metadata entry is a key/value pair separated by an equals sign.
-        Metadata keys must be unique and less than 128 bytes in length.
-        Multiple entries can be passed to this flag, e.g., --stateful-metadata
-        key-1=value-1,key-2=value-2,key-3=value-3.
+- `--stateful-metadata=KEY=VALUE,[KEY=VALUE,...]`
 
-     --update-instance
-        Apply the configuration changes immediately to the instance. If you
-        disable this flag, the managed instance group will apply the
-        configuration update when you next recreate or update the instance.
+Additional metadata to be made available to the guest operating system
+in addition to the metadata defined in the instance template.
 
-        Example: say you have an instance with a disk attached to it and you
-        created a stateful configuration for the disk. If you decide to delete
-        the stateful configuration for the disk and you provide this flag, the
-        group immediately refreshes the instance and removes the stateful
-        configuration for the disk. Similarly if you have attached a new disk
-        or changed its definition, with this flag the group immediately
-        refreshes the instance with the new configuration.
+Stateful metadata may be used to define a key/value pair specific for
+the one given instance to differentiate it from the other instances in
+the managed instance group.
 
-        Enabled by default, use --no-update-instance to disable.
+Stateful metadata key/value pairs are preserved on instance recreation,
+autohealing, updates, and any other lifecycle transitions of the
+instance.
 
-     At most one of these can be specified:
+Stateful metadata have priority over the metadata defined in the
+instance template. This means that stateful metadata that is defined for a
+key that already exists in the instance template overrides the instance
+template value.
 
-       --region=REGION
-          Region of the managed instance group to create a per-instance config
-          for. If not specified, you might be prompted to select a region
-          (interactive mode only).
+Each metadata entry is a key/value pair separated by an equals sign.
+Metadata keys must be unique and less than 128 bytes in length. Multiple
+entries can be passed to this flag, e.g.,
+`_--stateful-metadata key-1=value-1,key-2=value-2,key-3=value-3_`.
 
-          A list of regions can be fetched by running:
+- `--update-instance`
 
-              $ gcloud compute regions list
+Apply the configuration changes immediately to the instance. If you
+disable this flag, the managed instance group will apply the
+configuration update when you next recreate or update the instance.
 
-          Overrides the default compute/region property value for this command
-          invocation.
+Example: say you have an instance with a disk attached to it and you
+created a stateful configuration for the disk. If you decide to
+delete the stateful configuration for the disk and you provide this
+flag, the group immediately refreshes the instance and removes the
+stateful configuration for the disk. Similarly if you have attached
+a new disk or changed its definition, with this flag the group
+immediately refreshes the instance with the new configuration.
 
-       --zone=ZONE
-          Zone of the managed instance group to create a per-instance config
-          for. If not specified, you might be prompted to select a zone
-          (interactive mode only).
+Enabled by default, use *--no-update-instance* to disable.
 
-          A list of zones can be fetched by running:
+> **Argument Group:** At most one of these can be specified:
 
-              $ gcloud compute zones list
+- `--region=REGION`
 
-          Overrides the default compute/zone property value for this command
-          invocation.
+Region of the managed instance group to create a per-instance config for. If not specified, you might be prompted to select a region (interactive mode
+only).
+
+A list of regions can be fetched by running:
+
+```bash
+gcloud compute regions list
+```
+
+Overrides the default *compute/region* property value for this command invocation.
+
+- `--zone=ZONE`
+
+Zone of the managed instance group to create a per-instance config for. If not specified, you might be prompted to select a zone (interactive mode
+only).
+
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+Overrides the default *compute/zone* property value for this command invocation.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

@@ -1,0 +1,35 @@
+# gcloud logging metrics describe
+
+## NAME
+
+gcloud logging metrics describe - display the definition of a logs-based metric
+
+## SYNOPSIS
+
+```bash
+gcloud logging metrics describe METRIC_NAME [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Show the definition of a logs-based metric.
+
+## EXAMPLES
+
+To show the definition of a metric called high_severity_count, run:
+
+```bash
+gcloud logging metrics describe high_severity_count
+```
+
+## POSITIONAL ARGUMENTS
+
+- `METRIC_NAME`
+
+The name of the metric.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

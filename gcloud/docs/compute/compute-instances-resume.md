@@ -2,69 +2,72 @@
 
 ## NAME
 
-    gcloud compute instances resume - resume a virtual machine instance
+gcloud compute instances resume - resume a virtual machine instance
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instances resume INSTANCE_NAMES [INSTANCE_NAMES ...]
-        [--async] [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instances resume INSTANCE_NAMES [INSTANCE_NAMES ...] [--async] [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instances resume is used to resume a previously suspended
-    Compute Engine virtual machine.
+*gcloud compute instances resume* is used to resume a previously suspended Compute
+Engine virtual machine.
 
 ## EXAMPLES
 
-    To resume an instance named test-instance, run:
+To resume an instance named `_test-instance_`, run:
 
-        $ gcloud compute instances resume test-instance
+```bash
+gcloud compute instances resume test-instance
+```
 
 ## POSITIONAL ARGUMENTS
 
-     INSTANCE_NAMES [INSTANCE_NAMES ...]
-        Names of the instances to operate on. For details on valid instance
-        names, refer to the criteria documented under the field 'name' at:
-        https://cloud.google.com/compute/docs/reference/rest/v1/instances
+- _INSTANCE_NAMES_ [_INSTANCE_NAMES_ ...]
+
+Names of the instances to operate on. For details on valid instance names, refer to the criteria documented under the field 'name' at: https://cloud.google.com/compute/docs/reference/rest/v1/instances
 
 ## FLAGS
 
-     --async
-        Return immediately, without waiting for the operation in progress to
-        complete.
+- `--async`
 
-     --zone=ZONE
-        Zone of the instances to operate on. If not specified, you might be
-        prompted to select a zone (interactive mode only). gcloud attempts to
-        identify the appropriate zone by searching for resources in your
-        currently active project. If the zone cannot be determined, gcloud
-        prompts you for a selection with all available Google Cloud Platform
-        zones.
+Return immediately, without waiting for the operation in progress to
+complete.
 
-        To avoid prompting when this flag is omitted, the user can set the
-        compute/zone property:
+- `--zone=ZONE`
 
-            $ gcloud config set compute/zone ZONE
+Zone of the instances to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only). ``gcloud`` attempts to identify the appropriate zone by searching for
+resources in your currently active project. If the zone cannot be determined,
+``gcloud`` prompts you for a selection with all available Google Cloud Platform
+zones.
 
-        A list of zones can be fetched by running:
+To avoid prompting when this flag is omitted, the user can set the
+`_compute/zone_` property:
 
-            $ gcloud compute zones list
+```bash
+gcloud config set compute/zone ZONE
+```
 
-        To unset the property, run:
+A list of zones can be fetched by running:
 
-            $ gcloud config unset compute/zone
+```bash
+gcloud compute zones list
+```
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+To unset the property, run:
+
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

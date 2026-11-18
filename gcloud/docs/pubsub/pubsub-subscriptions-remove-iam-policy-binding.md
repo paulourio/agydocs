@@ -2,96 +2,91 @@
 
 ## NAME
 
-    gcloud pubsub subscriptions remove-iam-policy-binding - remove IAM policy
-        binding of a subscription
+gcloud pubsub subscriptions remove-iam-policy-binding - remove IAM policy binding of a subscription
 
 ## SYNOPSIS
 
 ```bash
-    gcloud pubsub subscriptions remove-iam-policy-binding SUBSCRIPTION
-        --member=PRINCIPAL --role=ROLE [GCLOUD_WIDE_FLAG ...]
-
+gcloud pubsub subscriptions remove-iam-policy-binding SUBSCRIPTION --member=PRINCIPAL --role=ROLE [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Remove an IAM policy binding of a Cloud Pub/Sub Subscription.
+Remove an IAM policy binding of a Cloud Pub/Sub Subscription.
 
 ## EXAMPLES
 
-    To Remove an IAM policy binding for the role of 'roles/editor' for the user
-    'test-user@gmail.com' with subscription 'my-subscription', run:
+To Remove an IAM policy binding for the role of 'roles/editor' for the user 'test-user@gmail.com'
+with subscription 'my-subscription', run:
 
-        $ gcloud pubsub subscriptions remove-iam-policy-binding \
-            my-subscription --member='user:test-user@gmail.com' \
-            --role='roles/editor'
+```bash
+gcloud pubsub subscriptions remove-iam-policy-binding \
+    my-subscription --member='user:test-user@gmail.com' \
+    --role='roles/editor'
+```
 
-### The following command will remove an IAM policy binding for the role of
+The following command will remove an IAM policy binding for the role of
+'roles/editor' from all authenticated users on subscription
+'my-subscription':
 
-    'roles/editor' from all authenticated users on subscription
-    'my-subscription':
+```bash
+gcloud pubsub subscriptions remove-iam-policy-binding \
+    my-subscription --member='allAuthenticatedUsers' \
+    --role='roles/editor'
+```
 
-        $ gcloud pubsub subscriptions remove-iam-policy-binding \
-            my-subscription --member='allAuthenticatedUsers' \
-            --role='roles/editor'
-
-    See https://cloud.google.com/iam/docs/managing-policies for details of
-    policy role and member types.
+See https://cloud.google.com/iam/docs/managing-policies for details of
+policy role and member types.
 
 ## POSITIONAL ARGUMENTS
 
-     Subscription resource - The subscription to remove the IAM policy binding
-     from. This represents a Cloud resource. (NOTE) Some attributes are not
-     given arguments in this group but can be set in other ways.
+> **Argument Group:** Subscription resource - The subscription to remove the IAM policy binding from. This represents a Cloud resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
 
-     To set the project attribute:
-      * provide the argument subscription on the command line with a fully
-        specified name;
-      * provide the argument --project on the command line;
-      * set the property core/project.
+To set the `project` attribute:
+* provide the argument `subscription` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
 
-     This must be specified.
+This must be specified.
 
-       SUBSCRIPTION
-          ID of the subscription or fully qualified identifier for the
-          subscription.
+- `SUBSCRIPTION`
 
-          To set the subscription attribute:
-          + provide the argument subscription on the command line.
+ID of the subscription or fully qualified identifier for the subscription.
+
+To set the `subscription` attribute:
+* provide the argument `subscription` on the command line.
 
 ## REQUIRED FLAGS
 
-     --member=PRINCIPAL
-        The principal to remove the binding for. Should be of the form
-        user|group|serviceAccount:email or domain:domain.
+- `--member=PRINCIPAL`
 
-        Examples: user:test-user@gmail.com, group:admins@example.com,
-        serviceAccount:test123@example.domain.com, or
-        domain:example.domain.com.
+The principal to remove the binding for. Should be of the form `user|group|serviceAccount:email` or
+`domain:domain`.
 
-        Deleted principals have an additional deleted: prefix and a ?uid=UID
-        suffix, where UID is a unique identifier for the principal. Example:
-        deleted:user:test-user@gmail.com?uid=123456789012345678901.
+Examples: `user:test-user@gmail.com`, `group:admins@example.com`,
+`serviceAccount:test123@example.domain.com`, or
+`domain:example.domain.com`.
 
-        Some resources also accept the following special values:
-        * allUsers - Special identifier that represents anyone who is on the
-          internet, with or without a Google account.
-        * allAuthenticatedUsers - Special identifier that represents anyone
-          who is authenticated with a Google account or a service account.
+Deleted principals have an additional `deleted:` prefix and a `?uid=UID` suffix,
+where `_UID_` is a unique identifier for the principal. Example:
+`deleted:user:test-user@gmail.com?uid=123456789012345678901`.
 
-     --role=ROLE
-        The role to remove the principal from.
+Some resources also accept the following special values:
+* `allUsers` - Special identifier that represents anyone who is on the internet,
+   with or without a Google account.
+* `allAuthenticatedUsers` - Special identifier that represents anyone who is
+   authenticated with a Google account or a service account.
+
+- `--role=ROLE`
+
+The role to remove the principal from.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.
 
 ## API REFERENCE
 
-    This command uses the pubsub/v1 API. The full documentation for this API
-    can be found at: https://cloud.google.com/pubsub/docs
+This command uses the *pubsub/v1* API. The full documentation for this API can be found at: https://cloud.google.com/pubsub/docs

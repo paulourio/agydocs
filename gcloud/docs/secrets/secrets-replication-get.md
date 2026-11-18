@@ -1,0 +1,47 @@
+# gcloud secrets replication get
+
+## NAME
+
+gcloud secrets replication get - describe a secret's replication
+
+## SYNOPSIS
+
+```bash
+gcloud secrets replication get SECRET [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Describe a secret's replication
+
+## EXAMPLES
+
+To describe the replication of a secret named 'my-secret', run:
+
+```bash
+gcloud secrets replication get my-secret
+```
+
+## POSITIONAL ARGUMENTS
+
+> **Argument Group:** Secret resource - The secret to describe. This represents a Cloud resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
+
+To set the `project` attribute:
+* provide the argument `SECRET` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
+
+This must be specified.
+
+- `SECRET`
+
+ID of the secret or fully qualified identifier for the secret.
+
+To set the `secret` attribute:
+* provide the argument `SECRET` on the command line.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

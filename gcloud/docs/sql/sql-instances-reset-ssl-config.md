@@ -1,0 +1,42 @@
+# gcloud sql instances reset-ssl-config
+
+## NAME
+
+gcloud sql instances reset-ssl-config - reset SSL materials according to the reset SSL mode
+
+## SYNOPSIS
+
+```bash
+gcloud sql instances reset-ssl-config INSTANCE [--async] [--mode=MODE] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Reset SSL materials according to the reset SSL mode.
+
+## POSITIONAL ARGUMENTS
+
+- `INSTANCE`
+
+Cloud SQL instance ID.
+
+## FLAGS
+
+- `--async`
+
+Return immediately, without waiting for the operation in progress to
+complete.
+
+- `--mode=MODE`
+
+Selectively refresh the SSL materials. _MODE_ must be one of:
+
+- **ALL**: Refresh all TLS configs. This is the default behaviour.
+- **SYNC_FROM_PRIMARY**: Refreshes the replication-related TLS configuration settings provided by the primary instance. Not applicable to on-premises replication instances.
+:::
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

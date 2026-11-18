@@ -2,94 +2,98 @@
 
 ## NAME
 
-    gcloud compute instance-groups unmanaged list-instances - list instances
-        present in the instance group
+gcloud compute instance-groups unmanaged list-instances - list instances present in the instance group
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups unmanaged list-instances NAME
-        [--regexp=REGEXP, -r REGEXP] [--zone=ZONE] [--filter=EXPRESSION]
-        [--limit=LIMIT] [--page-size=PAGE_SIZE] [--sort-by=[FIELD,...]] [--uri]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups unmanaged list-instances NAME [--regexp=REGEXP, -r REGEXP] [--zone=ZONE] [--filter=EXPRESSION] [--limit=LIMIT] [--page-size=PAGE_SIZE] [--sort-by=[FIELD,...]] [--uri] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instance-groups unmanaged list-instances list instances in
-    an instance group.
+*gcloud compute instance-groups unmanaged list-instances* list instances in an instance group.
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the instance group to operate on.
+- `NAME`
+
+Name of the instance group to operate on.
 
 ## FLAGS
 
-     --regexp=REGEXP, -r REGEXP
-        A regular expression to filter the names of the results on. Any names
-        that do not match the entire regular expression will be filtered out.
+- **--regexp**=_REGEXP_, **-r** _REGEXP_
 
-     --zone=ZONE
-        Zone of the instance group to operate on. If not specified and the
-        compute/zone property isn't set, you might be prompted to select a zone
-        (interactive mode only).
+A regular expression to filter the names of the results on. Any names
+that do not match the entire regular expression will be filtered out.
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/zone property:
+- `--zone=ZONE`
 
-            $ gcloud config set compute/zone ZONE
+Zone of the instance group to operate on. If not specified and the `_compute/zone_` property isn't set, you
+might be prompted to select a zone (interactive mode only).
 
-        A list of zones can be fetched by running:
+To avoid prompting when this flag is omitted, you can set the
+`_compute/zone_` property:
 
-            $ gcloud compute zones list
+```bash
+gcloud config set compute/zone ZONE
+```
 
-        To unset the property, run:
+A list of zones can be fetched by running:
 
-            $ gcloud config unset compute/zone
+```bash
+gcloud compute zones list
+```
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+To unset the property, run:
+
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
 ## LIST COMMAND FLAGS
 
-     --filter=EXPRESSION
-        Apply a Boolean filter EXPRESSION to each resource item to be listed.
-        If the expression evaluates True, then that item is listed. For more
-        details and examples of filter expressions, run [`gcloud topic filters`](../topic/topic-filters.md).
-        This flag interacts with other flags that are applied in this order:
-        --flatten, --sort-by, --filter, --limit.
+- `--filter=EXPRESSION`
 
-     --limit=LIMIT
-        Maximum number of resources to list. The default is unlimited. This
-        flag interacts with other flags that are applied in this order:
-        --flatten, --sort-by, --filter, --limit.
+Apply a Boolean filter _EXPRESSION_ to each resource item to be listed.
+If the expression evaluates `True`, then that item is listed. For more
+details and examples of filter expressions, run [`gcloud topic filters`](../topic/topic-filters.md). This
+flag interacts with other flags that are applied in this order: *--flatten*,
+*--sort-by*, *--filter*, *--limit*.
 
-     --page-size=PAGE_SIZE
-        Some services group resource list output into pages. This flag
-        specifies the maximum number of resources per page. The default is
-        determined by the service if it supports paging, otherwise it is
-        unlimited (no paging). Paging may be applied before or after --filter
-        and --limit depending on the service.
+- `--limit=LIMIT`
 
-     --sort-by=[FIELD,...]
-        Comma-separated list of resource field key names to sort by. The
-        default order is ascending. Prefix a field with ``~'' for descending
-        order on that field. This flag interacts with other flags that are
-        applied in this order: --flatten, --sort-by, --filter, --limit.
+Maximum number of resources to list. The default is *unlimited*.
+This flag interacts with other flags that are applied in this order:
+*--flatten*, *--sort-by*, *--filter*, *--limit*.
 
-     --uri
-        Print a list of resource URIs instead of the default output, and change
-        the command output to a list of URIs. If this flag is used with
-        --format, the formatting is applied on this URI list. To display URIs
-        alongside other keys instead, use the uri() transform.
+- `--page-size=PAGE_SIZE`
+
+Some services group resource list output into pages. This flag specifies
+the maximum number of resources per page. The default is determined by the
+service if it supports paging, otherwise it is *unlimited* (no paging).
+Paging may be applied before or after *--filter* and *--limit* depending
+on the service.
+
+- `--sort-by=[FIELD,...]`
+
+Comma-separated list of resource field key names to sort by. The
+default order is ascending. Prefix a field with ``~'' for descending
+order on that field. This flag interacts with other flags that are applied
+in this order: *--flatten*, *--sort-by*, *--filter*, *--limit*.
+
+- `--uri`
+
+Print a list of resource URIs instead of the default output, and change the
+command output to a list of URIs. If this flag is used with *--format*,
+the formatting is applied on this URI list. To display URIs alongside other
+keys instead, use the *uri()* transform.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

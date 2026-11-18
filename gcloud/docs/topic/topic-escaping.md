@@ -1,81 +1,86 @@
-# [`gcloud topic escaping`](topic-escaping.md)
+# gcloud topic escaping
 
 ## NAME
 
-    [`gcloud topic escaping`](topic-escaping.md) - list/dictionary-type argument escaping
-        supplementary help
+`gcloud topic escaping` - list/dictionary-type argument escaping supplementary help
 
 ## DESCRIPTION
 
-    List/dictionary-type argument escaping supplementary help.
+List/dictionary-type argument escaping supplementary help.
 
-    gcloud supports list-type and dictionary-type flags that take one argument
-    which is a list of one or more comma-separated items:
+*gcloud* supports list-type and dictionary-type flags that take one
+argument which is a list of one or more comma-separated items:
 
-        --list-flag=value1,value2,value3
+    --list-flag=value1,value2,value3
 
-        --dict-flag=key1=value1,key2=value2
+    --dict-flag=key1=value1,key2=value2
 
-    In the case of a dict-type flag, each item is a key-value pair separated by
-    '='. If more than one '=' is present, the first is used.
+In the case of a dict-type flag, each item is a key-value pair
+separated by '='. If more than one '=' is present, the first is used.
 
-    In order to include commas in your arguments, specify an alternate
-    delimiter using the following syntax:
+In order to include commas in your arguments, specify an alternate
+delimiter using the following syntax:
 
-        ^DELIM^flag value, with comma
+    ^DELIM^flag value, with comma
 
-    where DELIM is a sequence of one or more characters that may not appear in
-    any value in the list.
+where _DELIM_ is a sequence of one or more characters that may not
+appear in any value in the list.
 
-    NOTE: In cmd.exe and PowerShell on Windows, ^ is a special character and
-    you must escape it by repeating it. In the following examples, every time
-    you see ^, replace it with ^^^^.
+NOTE: In cmd.exe and PowerShell on Windows, `^` is a special character
+and you must escape it by repeating it. In the following examples,
+every time you see `^`, replace it with `^^^^`.
 
 ## EXAMPLES
 
-    In these examples, a list-type or dictionary-type flag is given, along with
-    a shell comment explaining how it is parsed. The parsed flags are shown
-    here using Python-style list or dict formats (in other languages, what
-    Python calls "dicts" are often called "associative arrays," "maps," or
-    "hashes").
+In these examples, a list-type or dictionary-type flag is given, along
+with a shell comment explaining how it is parsed. The parsed flags are
+shown here using Python-style list or dict formats (in other
+languages, what Python calls "dicts" are often called "associative
+arrays," "maps," or "hashes").
 
-    Basic example:
+Basic example:
 
-        --list-flag=^:^a,b:c,d # => ['a,b', 'c,d']
+    --list-flag=^:^a,b:c,d # => ['a,b', 'c,d']
 
-    Multi-character delimiters are allowed:
+Multi-character delimiters are allowed:
 
-        --list-flag=^--^a-,b--c # => ['a-,b', 'c']
+    --list-flag=^--^a-,b--c # => ['a-,b', 'c']
 
-    Just one '^' has no special meaning:
+Just one '^' has no special meaning:
 
-        --list-flag=^a,b,c # => ['^a', 'b', 'c']
+    --list-flag=^a,b,c # => ['^a', 'b', 'c']
 
-    This is an alternative way of starting with '^':
+This is an alternative way of starting with '^':
 
-        --list-flag=^,^^a,b,c # => ['^a', 'b', 'c']
+    --list-flag=^,^^a,b,c # => ['^a', 'b', 'c']
 
-    A '^' anywhere but the start has no special meaning:
+A '^' anywhere but the start has no special meaning:
 
-        --list-flag=a^:^,b,c # => ['a^:^', 'b', 'c']
+    --list-flag=a^:^,b,c # => ['a^:^', 'b', 'c']
 
-    Dictionary-type arguments work exactly the same as list-type arguments:
+Dictionary-type arguments work exactly the same as list-type
+arguments:
 
-        --dict-flag=^:^a=b,c:d=f,g # => {'a': 'b,c', 'd': 'f,g'}
+    --dict-flag=^:^a=b,c:d=f,g # => {'a': 'b,c', 'd': 'f,g'}
 
-    To reserve ephemeral IP addresses, passed in as a list, which are being
-    used by virtual machine instances in the us-central1 region, run:
+To reserve ephemeral IP addresses, passed in as a list, which are
+being used by virtual machine instances in the us-central1 region,
+run:
 
-        $ gcloud compute addresses create \
-          --addresses ^:^123.456.789.198:22.333.146.189:789.312.645 \
-          --region us-central1
+```bash
+gcloud compute addresses create \
+  --addresses ^:^123.456.789.198:22.333.146.189:789.312.645 \
+  --region us-central1
+```
 
-### To create a Google Compute Engine virtual machine instance with metadata as
+To create a Google Compute Engine virtual machine instance
+with metadata as a list ({'key1': '"value1"', 'key2': 'value2',
+'key3': 'value3Index1,value3Index2', 'key4': 'value4'), run:
 
-    a list ({'key1': '"value1"', 'key2': 'value2', 'key3':
-    'value3Index1,value3Index2', 'key4': 'value4'), run:
+```bash
+gcloud compute instances create example-instance1 \
+  --metadata \
+  ^:^key1="value1":key2=value2:key3=value3Index1,value3Index2,\
+```
 
-        $ gcloud compute instances create example-instance1 \
-          --metadata \
-          ^:^key1="value1":key2=value2:key3=value3Index1,value3Index2,\
-        valueIndex3:key4=value4
+  valueIndex3:key4=value4

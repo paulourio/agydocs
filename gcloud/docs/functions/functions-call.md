@@ -2,91 +2,85 @@
 
 ## NAME
 
-    gcloud functions call - triggers execution of a Google Cloud Function
+gcloud functions call - triggers execution of a Google Cloud Function
 
 ## SYNOPSIS
 
 ```bash
-    gcloud functions call (NAME : --region=REGION)
-        [--cloud-event=CLOUD_EVENT | --data=DATA] [GCLOUD_WIDE_FLAG ...]
-
+gcloud functions call (NAME : --region=REGION) [--cloud-event=CLOUD_EVENT | --data=DATA] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Triggers execution of a Google Cloud Function.
+Triggers execution of a Google Cloud Function.
 
 ## EXAMPLES
 
-    To call a function, giving it 'Hello World!' in the message field of its
-    event argument (depending on your environment you might need to escape
-    characters in --data flag value differently), run:
+To call a function, giving it 'Hello World!' in the message field of its event
+argument (depending on your environment you might need to escape
+characters in `--data` flag value differently), run:
 
-        $ gcloud functions call helloWorld \
-          --data='{"message": "Hello World!"}'
+```bash
+gcloud functions call helloWorld \
+  --data='{"message": "Hello World!"}'
+```
 
-    Note that this method has a limited quota which cannot be increased. It is
-    intended for testing and debugging and should not be used in production.
+Note that this method has a limited quota which cannot be increased. It is
+intended for testing and debugging and should not be used in production.
 
-    Calls to HTTP-triggered functions are sent as HTTP POST requests. To use
-    other HTTP methods, use a dedicated HTTP request tool such as cURL or wget.
+Calls to HTTP-triggered functions are sent as HTTP POST requests. To use other
+HTTP methods, use a dedicated HTTP request tool such as cURL or wget.
 
 ## POSITIONAL ARGUMENTS
 
-     Function resource - The Cloud Function name to execute. The arguments in
-     this group can be used to specify the attributes of this resource. (NOTE)
-     Some attributes are not given arguments in this group but can be set in
-     other ways.
+> **Argument Group:** Function resource - The Cloud Function name to execute. The arguments in this group can be used to specify the attributes of this resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
 
-     To set the project attribute:
-      * provide the argument NAME on the command line with a fully specified
-        name;
-      * provide the argument --project on the command line;
-      * set the property core/project.
+To set the `project` attribute:
+* provide the argument `NAME` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
 
-     This must be specified.
+This must be specified.
 
-       NAME
-          ID of the function or fully qualified identifier for the function.
+- `NAME`
 
-          To set the function attribute:
-          + provide the argument NAME on the command line.
+ID of the function or fully qualified identifier for the function.
 
-          This positional argument must be specified if any of the other
-          arguments in this group are specified.
+To set the `function` attribute:
+* provide the argument `NAME` on the command line.
 
-       --region=REGION
-          The Cloud region for the function. Overrides the default
-          functions/region property value for this command invocation.
+This positional argument must be specified if any of the other arguments in this group are specified.
 
-          To set the region attribute:
-          + provide the argument NAME on the command line with a fully
-            specified name;
-          + provide the argument --region on the command line;
-          + set the property functions/region.
+- `--region=REGION`
+
+The Cloud region for the function. Overrides the default `functions/region` property value for this command invocation.
+
+To set the `region` attribute:
+* provide the argument `NAME` on the command line with a fully specified name;
+* provide the argument `--region` on the command line;
+* set the property `functions/region`.
 
 ## FLAGS
 
-     At most one of these can be specified:
+> **Argument Group:** At most one of these can be specified:
 
-       --cloud-event=CLOUD_EVENT
-          JSON encoded string with a CloudEvent in structured content mode.
+- `--cloud-event=CLOUD_EVENT`
 
-          Mutually exclusive with --data flag.
+JSON encoded string with a CloudEvent in structured content mode.
 
-          Use for Cloud Functions 2nd Gen CloudEvent functions. The CloudEvent
-          object will be sent to your function as a binary content mode message
-          with the top-level 'data' field set as the HTTP body and all other
-          JSON fields sent as HTTP headers.
+Mutually exclusive with --data flag.
 
-       --data=DATA
-          JSON string with data that will be passed to the function.
+Use for Cloud Functions 2nd Gen CloudEvent functions. The CloudEvent
+object will be sent to your function as a binary content mode message with
+the top-level 'data' field set as the HTTP body and all other JSON fields
+sent as HTTP headers.
+
+- `--data=DATA`
+
+JSON string with data that will be passed to the function.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

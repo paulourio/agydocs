@@ -2,97 +2,105 @@
 
 ## NAME
 
-    gcloud compute instances stop - stop a virtual machine instance
+gcloud compute instances stop - stop a virtual machine instance
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instances stop INSTANCE_NAMES [INSTANCE_NAMES ...] [--async]
-        [--discard-local-ssd[=DISCARD_LOCAL_SSD]] [--zone=ZONE]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instances stop INSTANCE_NAMES [INSTANCE_NAMES ...] [--async] [--discard-local-ssd[=DISCARD_LOCAL_SSD]] [--no-graceful-shutdown] [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instances stop is used to stop a Compute Engine virtual
-    machine. Stopping a VM performs a clean shutdown, much like invoking the
-    shutdown functionality of a workstation or laptop.
+*gcloud compute instances stop* is used to stop a Compute Engine virtual machine.
+Stopping a VM performs a clean shutdown, much like invoking the shutdown
+functionality of a workstation or laptop.
 
-    If a VM has any attached Local SSD disks, you must use the
-    --discard-local-ssd flag to indicate whether or not the Local SSD data
-    should be discarded. To stop the VM and preserve the Local SSD data when
-    you stop the VM by setting --discard-local-ssd=False.
+If a VM has any attached Local SSD disks, you must use the
+`--discard-local-ssd` flag to indicate whether or not the Local SSD
+data should be discarded. To stop the VM and preserve the Local SSD
+data when you stop the VM by setting `--discard-local-ssd=False`.
 
-    To stop the VM and discard the Local SSD data, specify
-    --discard-local-ssd=True.
+To stop the VM and discard the Local SSD data, specify
+`--discard-local-ssd=True`.
 
-### Preserving the Local SSD disk data incurs costs and is subject to
+Preserving the Local SSD disk data incurs costs and is subject to
+limitations. See
+https://cloud.google.com/compute/docs/disks/local-ssd#stop_instance
+for more information.
 
-    limitations. See
-    https://cloud.google.com/compute/docs/disks/local-ssd#stop_instance for
-    more information.
-
-    Stopping a VM which is already stopped will return without errors.
+Stopping a VM which is already stopped will return without errors.
 
 ## EXAMPLES
 
-    To stop an instance named test-instance, run:
+To stop an instance named `test-instance`, run:
 
-        $ gcloud compute instances stop test-instance
+```bash
+gcloud compute instances stop test-instance
+```
 
-    To stop an instance named test-instance that has a Local SSD, run:
+To stop an instance named `test-instance` that has a Local SSD, run:
 
-        $ gcloud compute instances stop test-instance \
-            --discard-local-ssd=True
+```bash
+gcloud compute instances stop test-instance \
+    --discard-local-ssd=True
+```
 
-    Using '--discard-local-ssd' without a value defaults to True.
+Using '--discard-local-ssd' without a value defaults to True.
 
 ## POSITIONAL ARGUMENTS
 
-     INSTANCE_NAMES [INSTANCE_NAMES ...]
-        Names of the instances to operate on. For details on valid instance
-        names, refer to the criteria documented under the field 'name' at:
-        https://cloud.google.com/compute/docs/reference/rest/v1/instances
+- _INSTANCE_NAMES_ [_INSTANCE_NAMES_ ...]
+
+Names of the instances to operate on. For details on valid instance names, refer to the criteria documented under the field 'name' at: https://cloud.google.com/compute/docs/reference/rest/v1/instances
 
 ## FLAGS
 
-     --async
-        Return immediately, without waiting for the operation in progress to
-        complete.
+- `--async`
 
-     --discard-local-ssd[=DISCARD_LOCAL_SSD]
-        If set to true, local SSD data is discarded.
+Return immediately, without waiting for the operation in progress to
+complete.
 
-     --zone=ZONE
-        Zone of the instances to operate on. If not specified, you might be
-        prompted to select a zone (interactive mode only). gcloud attempts to
-        identify the appropriate zone by searching for resources in your
-        currently active project. If the zone cannot be determined, gcloud
-        prompts you for a selection with all available Google Cloud Platform
-        zones.
+- `--discard-local-ssd[=DISCARD_LOCAL_SSD]`
 
-        To avoid prompting when this flag is omitted, the user can set the
-        compute/zone property:
+If set to true, local SSD data is discarded.
 
-            $ gcloud config set compute/zone ZONE
+- `--no-graceful-shutdown`
 
-        A list of zones can be fetched by running:
+Stops the instance immediately without gracefully shutting it down. If a graceful shutdown is in progress, then the instance is forcefully stopped.
 
-            $ gcloud compute zones list
+- `--zone=ZONE`
 
-        To unset the property, run:
+Zone of the instances to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only). ``gcloud`` attempts to identify the appropriate zone by searching for
+resources in your currently active project. If the zone cannot be determined,
+``gcloud`` prompts you for a selection with all available Google Cloud Platform
+zones.
 
-            $ gcloud config unset compute/zone
+To avoid prompting when this flag is omitted, the user can set the
+`_compute/zone_` property:
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+```bash
+gcloud config set compute/zone ZONE
+```
+
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+To unset the property, run:
+
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

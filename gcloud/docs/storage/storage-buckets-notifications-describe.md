@@ -2,39 +2,36 @@
 
 ## NAME
 
-    gcloud storage buckets notifications describe - show metadata for a
-        notification configuration
+gcloud storage buckets notifications describe - show metadata for a notification configuration
 
 ## SYNOPSIS
 
 ```bash
-    gcloud storage buckets notifications describe URL [GCLOUD_WIDE_FLAG ...]
-
+gcloud storage buckets notifications describe URL [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud storage buckets notifications describe prints populated metadata for
-    a notification configuration.
+*gcloud storage buckets notifications describe* prints populated metadata for a notification configuration.
 
 ## EXAMPLES
 
-    Describe a single notification configuration (with ID 3) in the bucket
-    example-bucket:
+Describe a single notification configuration (with ID 3) in the
+bucket `example-bucket`:
 
-        $ gcloud storage buckets notifications describe \
-            projects/_/buckets/example-bucket/notificationConfigs/3
+```bash
+gcloud storage buckets notifications describe \
+    projects/_/buckets/example-bucket/notificationConfigs/3
+```
 
 ## POSITIONAL ARGUMENTS
 
-     URL
-        The url of the notification configuration
+- `URL`
+
+The url of the notification configuration
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

@@ -1,0 +1,52 @@
+# gcloud logging metrics list
+
+## NAME
+
+gcloud logging metrics list - display all logs-based metrics
+
+## SYNOPSIS
+
+```bash
+gcloud logging metrics list [--filter=EXPRESSION] [--limit=LIMIT] [--sort-by=[FIELD,...]] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+List all logs-based metrics.
+
+## EXAMPLES
+
+To list the top 10 logs-based metrics, run:
+
+```bash
+gcloud logging metrics list --limit=10
+```
+
+## LIST COMMAND FLAGS
+
+- `--filter=EXPRESSION`
+
+Apply a Boolean filter _EXPRESSION_ to each resource item to be listed.
+If the expression evaluates `True`, then that item is listed. For more
+details and examples of filter expressions, run [`gcloud topic filters`](../topic/topic-filters.md). This
+flag interacts with other flags that are applied in this order: *--flatten*,
+*--sort-by*, *--filter*, *--limit*.
+
+- `--limit=LIMIT`
+
+Maximum number of resources to list. The default is *unlimited*.
+This flag interacts with other flags that are applied in this order:
+*--flatten*, *--sort-by*, *--filter*, *--limit*.
+
+- `--sort-by=[FIELD,...]`
+
+Comma-separated list of resource field key names to sort by. The
+default order is ascending. Prefix a field with ``~'' for descending
+order on that field. This flag interacts with other flags that are applied
+in this order: *--flatten*, *--sort-by*, *--filter*, *--limit*.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

@@ -2,82 +2,87 @@
 
 ## NAME
 
-    gcloud compute instances add-labels - add labels to Google Compute Engine
-        virtual machine instances
+gcloud compute instances add-labels - add labels to Google Compute Engine virtual machine instances
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instances add-labels INSTANCE_NAME --labels=[KEY=VALUE,...]
-        [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instances add-labels INSTANCE_NAME --labels=[KEY=VALUE,...] [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instances add-labels adds labels to a Google Compute Engine
-    virtual machine instance.
+*gcloud compute instances add-labels* adds labels to a Google Compute Engine virtual machine instance.
 
 ## EXAMPLES
 
-    To add key-value pairs k0=v0 and k1=v1 to 'example-instance'
+To add key-value pairs `_k0_`=`_v0_` and `_k1_`=`_v1_` to 'example-instance'
 
-        $ gcloud compute instances add-labels example-instance \
-            --labels=k0=v0,k1=v1
+```bash
+gcloud compute instances add-labels example-instance \
+    --labels=k0=v0,k1=v1
+```
 
-    Labels can be used to identify the instance and to filter them. To find a
-    instance labeled with key-value pair k1, v2
+Labels can be used to identify the instance and to filter them. To find a
+instance labeled with key-value pair `_k1_`, `_v2_`
 
-        $ gcloud compute instances list --filter='labels.k1:v2'
+```bash
+gcloud compute instances list --filter='labels.k1:v2'
+```
 
-    To list only the labels when describing a resource, use --format
+To list only the labels when describing a resource, use --format
 
-        $ gcloud compute instances describe example-instance \
-            --format='default(labels)'
+```bash
+gcloud compute instances describe example-instance \
+    --format='default(labels)'
+```
 
 ## POSITIONAL ARGUMENTS
 
-     INSTANCE_NAME
-        Name of the instance to operate on. For details on valid instance
-        names, refer to the criteria documented under the field 'name' at:
-        https://cloud.google.com/compute/docs/reference/rest/v1/instances
+- `INSTANCE_NAME`
+
+Name of the instance to operate on. For details on valid instance names, refer to the criteria documented under the field 'name' at: https://cloud.google.com/compute/docs/reference/rest/v1/instances
 
 ## REQUIRED FLAGS
 
-     --labels=[KEY=VALUE,...]
-        A list of labels to add.
+- `--labels=[KEY=VALUE,...]`
+
+A list of labels to add.
 
 ## OPTIONAL FLAGS
 
-     --zone=ZONE
-        Zone of the instance to operate on. If not specified, you might be
-        prompted to select a zone (interactive mode only). gcloud attempts to
-        identify the appropriate zone by searching for resources in your
-        currently active project. If the zone cannot be determined, gcloud
-        prompts you for a selection with all available Google Cloud Platform
-        zones.
+- `--zone=ZONE`
 
-        To avoid prompting when this flag is omitted, the user can set the
-        compute/zone property:
+Zone of the instance to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only). ``gcloud`` attempts to identify the appropriate zone by searching for
+resources in your currently active project. If the zone cannot be determined,
+``gcloud`` prompts you for a selection with all available Google Cloud Platform
+zones.
 
-            $ gcloud config set compute/zone ZONE
+To avoid prompting when this flag is omitted, the user can set the
+`_compute/zone_` property:
 
-        A list of zones can be fetched by running:
+```bash
+gcloud config set compute/zone ZONE
+```
 
-            $ gcloud compute zones list
+A list of zones can be fetched by running:
 
-        To unset the property, run:
+```bash
+gcloud compute zones list
+```
 
-            $ gcloud config unset compute/zone
+To unset the property, run:
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

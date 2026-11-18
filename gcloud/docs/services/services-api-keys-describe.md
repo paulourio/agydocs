@@ -1,0 +1,73 @@
+# gcloud services api-keys describe
+
+## NAME
+
+gcloud services api-keys describe - describe an API key's metadata
+
+## SYNOPSIS
+
+```bash
+gcloud services api-keys describe (KEY : --location=LOCATION) [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Describe an API key's metadata.
+
+## EXAMPLES
+
+To describe an API key using Key:
+
+```bash
+gcloud services api-keys describe 1234 OR
+gcloud services api-keys describe \
+    projects/myproject/locations/global/keys/1234
+```
+
+To describe an API key with key and project:
+
+```bash
+gcloud services api-keys describe 1234 --project=myproject
+```
+
+To describe an API key with key, project, and location:
+
+```bash
+gcloud services api-keys describe 1234 --project=myproject \
+  --location=global
+```
+
+## POSITIONAL ARGUMENTS
+
+> **Argument Group:** Key resource - The name of the key to describe. The arguments in this group can be used to specify the attributes of this resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
+
+To set the `project` attribute:
+* provide the argument `key` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
+
+This must be specified.
+
+- `KEY`
+
+ID of the key or fully qualified identifier for the key.
+
+To set the `key` attribute:
+* provide the argument `key` on the command line.
+
+This positional argument must be specified if any of the other arguments in this group are specified.
+
+- `--location=LOCATION`
+
+Location of the key.
+
+To set the `location` attribute:
+* provide the argument `key` on the command line with a fully specified name;
+* provide the argument `--location` on the command line;
+* location will default to global.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

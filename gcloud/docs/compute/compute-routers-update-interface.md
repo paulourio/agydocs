@@ -2,100 +2,102 @@
 
 ## NAME
 
-    gcloud compute routers update-interface - update an interface on a Compute
-        Engine router
+gcloud compute routers update-interface - update an interface on a Compute Engine router
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute routers update-interface NAME
-        --interface-name=INTERFACE_NAME [--ip-address=IP_ADDRESS]
-        [--ip-version=IP_VERSION] [--mask-length=MASK_LENGTH] [--region=REGION]
-        [--interconnect-attachment=INTERCONNECT_ATTACHMENT
-          | --interconnect-attachment-region=INTERCONNECT_ATTACHMENT_REGION
-          | --vpn-tunnel=VPN_TUNNEL | --vpn-tunnel-region=VPN_TUNNEL_REGION]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute routers update-interface NAME --interface-name=INTERFACE_NAME [--ip-version=IP_VERSION] [--region=REGION] [--interconnect-attachment=INTERCONNECT_ATTACHMENT | --interconnect-attachment-region=INTERCONNECT_ATTACHMENT_REGION | --vpn-tunnel=VPN_TUNNEL | --vpn-tunnel-region=VPN_TUNNEL_REGION] [--ip-address=IP_ADDRESS --mask-length=MASK_LENGTH] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute routers update-interface is used to update an interface on a
-    Compute Engine router.
+*gcloud compute routers update-interface* is used to update an interface on a Compute Engine
+router.
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the router to update.
+- `NAME`
+
+Name of the router to update.
 
 ## REQUIRED FLAGS
 
-     --interface-name=INTERFACE_NAME
-        The name of the interface being updated.
+- `--interface-name=INTERFACE_NAME`
+
+The name of the interface being updated.
 
 ## OPTIONAL FLAGS
 
-     --ip-address=IP_ADDRESS
-        The link local (IPv4) or ULA (IPv6) address of the router for this
-        interface.
+- `--ip-version=IP_VERSION`
 
-     --ip-version=IP_VERSION
-        IP version of the interface. Possible values are IPV4 and IPV6.
-        Defaults to IPV4. IP_VERSION must be one of:
+IP version of the interface. Possible values are IPV4 and IPV6. Defaults to IPV4. _IP_VERSION_ must be one of:
 
-         IPV4
-            Interface with IPv4-based BGP.
-         IPV6
-            Interface with IPv6-based BGP.
+- **IPV4**: Interface with IPv4-based BGP.
+- **IPV6**: Interface with IPv6-based BGP.
+:::
 
-     --mask-length=MASK_LENGTH
-        The subnet mask for the IP range of the interface. The interface IP
-        address and BGP peer IP address must be selected from the subnet
-        defined by this range.
+- `--region=REGION`
 
-     --region=REGION
-        Region of the router to update. If not specified, you might be prompted
-        to select a region (interactive mode only).
+Region of the router to update. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/region property:
+To avoid prompting when this flag is omitted, you can set the
+`_compute/region_` property:
 
-            $ gcloud config set compute/region REGION
+```bash
+gcloud config set compute/region REGION
+```
 
-        A list of regions can be fetched by running:
+A list of regions can be fetched by running:
 
-            $ gcloud compute regions list
+```bash
+gcloud compute regions list
+```
 
-        To unset the property, run:
+To unset the property, run:
 
-            $ gcloud config unset compute/region
+```bash
+gcloud config unset compute/region
+```
 
-        Alternatively, the region can be stored in the environment variable
-        CLOUDSDK_COMPUTE_REGION.
+Alternatively, the region can be stored in the environment
+variable `_CLOUDSDK_COMPUTE_REGION_`.
 
-     At most one of these can be specified:
+> **Argument Group:** At most one of these can be specified:
 
-       --interconnect-attachment=INTERCONNECT_ATTACHMENT
-          The interconnect attachment of the interface being updated.
+- `--interconnect-attachment=INTERCONNECT_ATTACHMENT`
 
-       --interconnect-attachment-region=INTERCONNECT_ATTACHMENT_REGION
-          Region of the interconnectAttachment to operate on. If not specified
-          it will be set to the region of the router. Overrides the default
-          compute/region property value for this command invocation.
+The interconnect attachment of the interface being updated.
 
-       --vpn-tunnel=VPN_TUNNEL
-          The tunnel of the interface being updated.
+- `--interconnect-attachment-region=INTERCONNECT_ATTACHMENT_REGION`
 
-       --vpn-tunnel-region=VPN_TUNNEL_REGION
-          Region of the vpn tunnel to operate on. If not specified it will be
-          set to the region of the router. Overrides the default compute/region
-          property value for this command invocation.
+Region of the interconnectAttachment to operate on. If not specified it will be set to the region of the router. Overrides the default *compute/region* property value for this command invocation.
+
+- `--vpn-tunnel=VPN_TUNNEL`
+
+The tunnel of the interface being updated.
+
+- `--vpn-tunnel-region=VPN_TUNNEL_REGION`
+
+Region of the vpn tunnel to operate on. If not specified it will be set to the region of the router. Overrides the default *compute/region* property value for this command invocation.
+
+> **Argument Group:** The IP range of the interface, such as 192.0.2.0/24 or 2001:db8::/32. If either flag is specified, both must be specified.
+
+- `--ip-address=IP_ADDRESS`
+
+The link local (IPv4) or ULA (IPv6) address of the router for this interface.
+
+This flag argument must be specified if any of the other arguments in this group are specified.
+
+- `--mask-length=MASK_LENGTH`
+
+The subnet mask for the IP range of the interface. The interface IP address and BGP peer IP address must be selected from the subnet defined by this range.
+
+This flag argument must be specified if any of the other arguments in this group are specified.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

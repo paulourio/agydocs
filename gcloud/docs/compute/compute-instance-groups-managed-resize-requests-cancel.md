@@ -1,0 +1,75 @@
+# gcloud compute instance-groups managed resize-requests cancel
+
+## NAME
+
+gcloud compute instance-groups managed resize-requests cancel - cancel a Compute Engine managed instance group resize request
+
+## SYNOPSIS
+
+```bash
+gcloud compute instance-groups managed resize-requests cancel NAME --resize-requests=RESIZE_REQUEST_NAMES,[...] [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+*gcloud compute instance-groups managed resize-requests cancel* cancels one or more Compute Engine managed instance group resize
+requests.
+
+You can only cancel a resize request when it is in the ACCEPTED state.
+
+## EXAMPLES
+
+To cancel a resize request for a managed instance group, run the following command:
+
+```bash
+gcloud compute instance-groups managed resize-requests cancel \
+    my-mig --resize-requests=resize-request-1
+```
+
+## POSITIONAL ARGUMENTS
+
+- `NAME`
+
+Name of the managed instance group to operate on.
+
+## REQUIRED FLAGS
+
+- `--resize-requests=RESIZE_REQUEST_NAMES,[...]`
+
+A list of comma-separated names of resize requests to cancel.
+
+## OPTIONAL FLAGS
+
+> **Argument Group:** At most one of these can be specified:
+
+- `--region=REGION`
+
+Region of the managed instance group to operate on. If not specified, you might be prompted to select a region (interactive mode
+only).
+
+A list of regions can be fetched by running:
+
+```bash
+gcloud compute regions list
+```
+
+Overrides the default *compute/region* property value for this command invocation.
+
+- `--zone=ZONE`
+
+Zone of the managed instance group to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only).
+
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+Overrides the default *compute/zone* property value for this command invocation.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

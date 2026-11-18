@@ -2,125 +2,128 @@
 
 ## NAME
 
-    gcloud compute instance-groups list - list Google Compute Engine instance
-        groups
+gcloud compute instance-groups list - list Google Compute Engine instance groups
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups list [NAME ...] [--regexp=REGEXP, -r REGEXP]
-        [--only-managed | --only-unmanaged]
-        [--regions=[REGION,...] | --zones=[ZONE,...]] [--filter=EXPRESSION]
-        [--limit=LIMIT] [--page-size=PAGE_SIZE] [--sort-by=[FIELD,...]] [--uri]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups list [NAME ...] [--regexp=REGEXP, -r REGEXP] [--only-managed | --only-unmanaged] [--regions=[REGION,...] | --zones=[ZONE,...]] [--filter=EXPRESSION] [--limit=LIMIT] [--page-size=PAGE_SIZE] [--sort-by=[FIELD,...]] [--uri] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instance-groups list displays all Google Compute Engine
-    instance groups in a project.
+*gcloud compute instance-groups list* displays all Google Compute Engine instance groups in a project.
 
-    By default, instance groups from all regions and instance groups from all
-    zones are listed. The results can be narrowed down by providing the
-    --regions or --zones flag.
+By default, instance groups from all regions and instance groups from all zones are listed. The results can be narrowed down by
+providing the `_--regions_` or `_--zones_` flag.
 
 ## EXAMPLES
 
-    To list all instance groups in a project in table form, run:
+To list all instance groups in a project in table form, run:
 
-        $ gcloud compute instance-groups list
+```bash
+gcloud compute instance-groups list
+```
 
-    To list the URIs of all instance groups in a project, run:
+To list the URIs of all instance groups in a project, run:
 
-        $ gcloud compute instance-groups list --uri
+```bash
+gcloud compute instance-groups list --uri
+```
 
-    To list all instance groups in the us-central1 and europe-west1 regions,
-    given they are regional resources, run:
+To list all instance groups in the `_us-central1_` and `_europe-west1_` regions,
+given they are regional resources, run:
 
-        $ gcloud compute instance-groups list \
-            --filter="region:( europe-west1 us-central1 )"
+```bash
+gcloud compute instance-groups list \
+    --filter="region:( europe-west1 us-central1 )"
+```
 
-    To list all instance groups in zones us-central1-b and europe-west1-d,
-    given they are zonal resources, run:
+To list all instance groups in zones `_us-central1-b_`
+and `_europe-west1-d_`, given they are zonal resources, run:
 
-        $ gcloud compute instance-groups list \
-            --filter="zone:( europe-west1-d us-central1-b )"
+```bash
+gcloud compute instance-groups list \
+    --filter="zone:( europe-west1-d us-central1-b )"
+```
 
 ## POSITIONAL ARGUMENTS
 
-     [NAME ...]
-        (DEPRECATED) If provided, show details for the specified names and/or
-        URIs of resources.
+- [_NAME_ ...]
 
-        Argument NAME is deprecated. Use --filter="name=( 'NAME' ... )"
-        instead.
+(DEPRECATED) If provided, show details for the specified names and/or URIs of resources.
+
+Argument `NAME` is deprecated. Use `--filter="name=( 'NAME' ... )"` instead.
 
 ## FLAGS
 
-     --regexp=REGEXP, -r REGEXP
-        (DEPRECATED) Regular expression to filter the names of the results on.
-        Any names that do not match the entire regular expression will be
-        filtered out.
+- **--regexp**=_REGEXP_, **-r** _REGEXP_
 
-        Flag --regexp is deprecated. Use --filter="name~'REGEXP'" instead.
+(DEPRECATED)         Regular expression to filter the names of the results  on. Any names
+        that do not match the entire regular expression will be filtered out.
 
-     At most one of these can be specified:
+Flag `--regexp` is deprecated. Use `--filter="name~'REGEXP'"` instead.
 
-       --only-managed
-          If provided, a list of managed instance groups will be returned.
+> **Argument Group:** At most one of these can be specified:
 
-       --only-unmanaged
-          If provided, a list of unmanaged instance groups will be returned.
+- `--only-managed`
 
-     At most one of these can be specified:
+If provided, a list of managed instance groups will be returned.
 
-       --regions=[REGION,...]
-          If provided, only regional resources are shown. If arguments are
-          provided, only resources from the given regions are shown.
+- `--only-unmanaged`
 
-       --zones=[ZONE,...]
-          If provided, only zonal resources are shown. If arguments are
-          provided, only resources from the given zones are shown.
+If provided, a list of unmanaged instance groups will be returned.
+
+> **Argument Group:** At most one of these can be specified:
+
+- `--regions=[REGION,...]`
+
+If provided, only regional resources are shown. If arguments are provided, only resources from the given regions are shown.
+
+- `--zones=[ZONE,...]`
+
+If provided, only zonal resources are shown. If arguments are provided, only resources from the given zones are shown.
 
 ## LIST COMMAND FLAGS
 
-     --filter=EXPRESSION
-        Apply a Boolean filter EXPRESSION to each resource item to be listed.
-        If the expression evaluates True, then that item is listed. For more
-        details and examples of filter expressions, run [`gcloud topic filters`](../topic/topic-filters.md).
-        This flag interacts with other flags that are applied in this order:
-        --flatten, --sort-by, --filter, --limit.
+- `--filter=EXPRESSION`
 
-     --limit=LIMIT
-        Maximum number of resources to list. The default is unlimited. This
-        flag interacts with other flags that are applied in this order:
-        --flatten, --sort-by, --filter, --limit.
+Apply a Boolean filter _EXPRESSION_ to each resource item to be listed.
+If the expression evaluates `True`, then that item is listed. For more
+details and examples of filter expressions, run [`gcloud topic filters`](../topic/topic-filters.md). This
+flag interacts with other flags that are applied in this order: *--flatten*,
+*--sort-by*, *--filter*, *--limit*.
 
-     --page-size=PAGE_SIZE
-        Some services group resource list output into pages. This flag
-        specifies the maximum number of resources per page. The default is
-        determined by the service if it supports paging, otherwise it is
-        unlimited (no paging). Paging may be applied before or after --filter
-        and --limit depending on the service.
+- `--limit=LIMIT`
 
-     --sort-by=[FIELD,...]
-        Comma-separated list of resource field key names to sort by. The
-        default order is ascending. Prefix a field with ``~'' for descending
-        order on that field. This flag interacts with other flags that are
-        applied in this order: --flatten, --sort-by, --filter, --limit.
+Maximum number of resources to list. The default is *unlimited*.
+This flag interacts with other flags that are applied in this order:
+*--flatten*, *--sort-by*, *--filter*, *--limit*.
 
-     --uri
-        Print a list of resource URIs instead of the default output, and change
-        the command output to a list of URIs. If this flag is used with
-        --format, the formatting is applied on this URI list. To display URIs
-        alongside other keys instead, use the uri() transform.
+- `--page-size=PAGE_SIZE`
+
+Some services group resource list output into pages. This flag specifies
+the maximum number of resources per page. The default is determined by the
+service if it supports paging, otherwise it is *unlimited* (no paging).
+Paging may be applied before or after *--filter* and *--limit* depending
+on the service.
+
+- `--sort-by=[FIELD,...]`
+
+Comma-separated list of resource field key names to sort by. The
+default order is ascending. Prefix a field with ``~'' for descending
+order on that field. This flag interacts with other flags that are applied
+in this order: *--flatten*, *--sort-by*, *--filter*, *--limit*.
+
+- `--uri`
+
+Print a list of resource URIs instead of the default output, and change the
+command output to a list of URIs. If this flag is used with *--format*,
+the formatting is applied on this URI list. To display URIs alongside other
+keys instead, use the *uri()* transform.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

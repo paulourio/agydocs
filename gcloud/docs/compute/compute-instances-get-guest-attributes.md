@@ -2,78 +2,70 @@
 
 ## NAME
 
-    gcloud compute instances get-guest-attributes - get the Guest Attributes
-        for a compute instance
+gcloud compute instances get-guest-attributes - get the Guest Attributes for a compute instance
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instances get-guest-attributes (INSTANCE : --zone=ZONE)
-        [--query-path=QUERY_PATH] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instances get-guest-attributes (INSTANCE : --zone=ZONE) [--query-path=QUERY_PATH] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Get the Guest Attributes for a compute instance.
+Get the Guest Attributes for a compute instance.
 
 ## EXAMPLES
 
-    To get the guest attributes for instance 'my-instance' in zone 'ZONE' with
-    query path 'query/path', run:
+To get the guest attributes for instance 'my-instance' in zone 'ZONE' with
+query path 'query/path', run:
 
-        $ gcloud compute instances get-guest-attributes my-instance \
-            --query-path=query/path --zone=ZONE
+```bash
+gcloud compute instances get-guest-attributes my-instance \
+    --query-path=query/path --zone=ZONE
+```
 
 ## POSITIONAL ARGUMENTS
 
-     Instance resource - The instance to get the Guest Attributes for. The
-     arguments in this group can be used to specify the attributes of this
-     resource. (NOTE) Some attributes are not given arguments in this group but
-     can be set in other ways.
+> **Argument Group:** Instance resource - The instance to get the Guest Attributes for. The arguments in this group can be used to specify the attributes of this resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
 
-     To set the project attribute:
-      * provide the argument instance on the command line with a fully
-        specified name;
-      * provide the argument --project on the command line;
-      * set the property core/project.
+To set the `project` attribute:
+* provide the argument `instance` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
 
-     This must be specified.
+This must be specified.
 
-       INSTANCE
-          ID of the instance or fully qualified identifier for the instance.
+- `INSTANCE`
 
-          To set the instance attribute:
-          + provide the argument instance on the command line.
+ID of the instance or fully qualified identifier for the instance.
 
-          This positional argument must be specified if any of the other
-          arguments in this group are specified.
+To set the `instance` attribute:
+* provide the argument `instance` on the command line.
 
-       --zone=ZONE
-          The name of the Google Compute Engine zone.
+This positional argument must be specified if any of the other arguments in this group are specified.
 
-          To set the zone attribute:
-          + provide the argument instance on the command line with a fully
-            specified name;
-          + provide the argument --zone on the command line;
-          + set the property compute/zone.
+- `--zone=ZONE`
+
+The name of the Google Compute Engine zone.
+
+To set the `zone` attribute:
+* provide the argument `instance` on the command line with a fully specified name;
+* provide the argument `--zone` on the command line;
+* set the property `compute/zone`.
 
 ## FLAGS
 
-     --query-path=QUERY_PATH
-        Attribute path to query. Can be empty string or of the form
-        <namespace>/ or <namespace>/<key>. Default is the empty string.
+- `--query-path=QUERY_PATH`
+
+Attribute path to query. Can be empty string or of the form `<namespace>/` or
+`<namespace>/<key>`. Default is the empty string.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.
 
 ## API REFERENCE
 
-    This command uses the compute/v1 API. The full documentation for this API
-    can be found at: https://cloud.google.com/compute/
+This command uses the *compute/v1* API. The full documentation for this API can be found at: https://cloud.google.com/compute/

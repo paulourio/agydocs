@@ -2,44 +2,38 @@
 
 ## NAME
 
-    gcloud pubsub topics describe - describes a Cloud Pub/Sub topic
+gcloud pubsub topics describe - describes a Cloud Pub/Sub topic
 
 ## SYNOPSIS
 
 ```bash
-    gcloud pubsub topics describe TOPIC [GCLOUD_WIDE_FLAG ...]
-
+gcloud pubsub topics describe TOPIC [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Describes a Cloud Pub/Sub topic.
+Describes a Cloud Pub/Sub topic.
 
 ## POSITIONAL ARGUMENTS
 
-     Topic resource - Name of the topic to describe. This represents a Cloud
-     resource. (NOTE) Some attributes are not given arguments in this group but
-     can be set in other ways.
+> **Argument Group:** Topic resource - Name of the topic to describe. This represents a Cloud resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
 
-     To set the project attribute:
-      * provide the argument topic on the command line with a fully specified
-        name;
-      * provide the argument --project on the command line;
-      * set the property core/project.
+To set the `project` attribute:
+* provide the argument `topic` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
 
-     This must be specified.
+This must be specified.
 
-       TOPIC
-          ID of the topic or fully qualified identifier for the topic.
+- `TOPIC`
 
-          To set the topic attribute:
-          + provide the argument topic on the command line.
+ID of the topic or fully qualified identifier for the topic.
+
+To set the `topic` attribute:
+* provide the argument `topic` on the command line.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

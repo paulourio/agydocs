@@ -2,98 +2,103 @@
 
 ## NAME
 
-    gcloud compute instances set-disk-auto-delete - set auto-delete behavior
-        for disks
+gcloud compute instances set-disk-auto-delete - set auto-delete behavior for disks
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instances set-disk-auto-delete INSTANCE_NAME
-        (--device-name=DEVICE_NAME | --disk=DISK) [--no-auto-delete]
-        [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instances set-disk-auto-delete INSTANCE_NAME (--device-name=DEVICE_NAME | --disk=DISK) [--no-auto-delete] [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    $gcloud compute instances set-disk-auto-delete is used to configure the
-    auto-delete behavior for disks attached to Compute Engine virtual machines.
-    When auto-delete is on, the persistent disk is deleted when the instance it
-    is attached to is deleted.
+*$gcloud compute instances set-disk-auto-delete* is used to configure the auto-delete behavior for disks
+attached to Compute Engine virtual machines. When
+auto-delete is on, the persistent disk is deleted when the
+instance it is attached to is deleted.
 
 ## EXAMPLES
 
-    To enable auto-delete for a disk named 'my-disk' on an instance named
-    'my-instance', run:
+To enable auto-delete for a disk named 'my-disk' on an instance
+named 'my-instance', run:
 
-        $ gcloud compute instances set-disk-auto-delete my-instance \
-            --auto-delete --disk=my-disk
+```bash
+gcloud compute instances set-disk-auto-delete my-instance \
+    --auto-delete --disk=my-disk
+```
 
-    To enable auto-delete for a device named 'my-device' on an instance named
-    'my-instance', run:
+To enable auto-delete for a device named 'my-device' on an instance
+named 'my-instance', run:
 
-        $ gcloud compute instances set-disk-auto-delete my-instance \
-            --auto-delete --device-name=my-device
+```bash
+gcloud compute instances set-disk-auto-delete my-instance \
+    --auto-delete --device-name=my-device
+```
 
 ## POSITIONAL ARGUMENTS
 
-     INSTANCE_NAME
-        Name of the instance to operate on. For details on valid instance
-        names, refer to the criteria documented under the field 'name' at:
-        https://cloud.google.com/compute/docs/reference/rest/v1/instances
+- `INSTANCE_NAME`
+
+Name of the instance to operate on. For details on valid instance names, refer to the criteria documented under the field 'name' at: https://cloud.google.com/compute/docs/reference/rest/v1/instances
 
 ## REQUIRED FLAGS
 
-     Exactly one of these must be specified:
+> **Argument Group:** Exactly one of these must be specified:
 
-       --device-name=DEVICE_NAME
-          Specifies a disk to set auto-delete for by its device name, which is
-          the name that the guest operating system sees. The device name is set
-          at the time that the disk is attached to the instance, and need not
-          be the same as the persistent disk name. If the disk's device name is
-          specified, then its persistent disk name must not be specified using
-          the --disk flag.
+- `--device-name=DEVICE_NAME`
 
-       --disk=DISK
-          Specifies a disk to set auto-delete for by its resource name. If you
-          specify a disk to set auto-delete for by persistent disk name, then
-          you must not specify its device name using the --device-name flag.
+Specifies a disk to set auto-delete for by its device name,
+which is the name that the guest operating system sees. The
+device name is set at the time that the disk is attached to the
+instance, and need not be the same as the persistent disk name.
+If the disk's device name is specified, then its persistent disk
+name must not be specified using the `_--disk_` flag.
+
+- `--disk=DISK`
+
+Specifies a disk to set auto-delete for by its resource name. If
+you specify a disk to set auto-delete for by persistent disk name,
+then you must not specify its device name using the
+`_--device-name_` flag.
 
 ## OPTIONAL FLAGS
 
-     --auto-delete
-        Enables auto-delete for the given disk. Enabled by default, use
-        --no-auto-delete to disable.
+- `--auto-delete`
 
-     --zone=ZONE
-        Zone of the instance to operate on. If not specified, you might be
-        prompted to select a zone (interactive mode only). gcloud attempts to
-        identify the appropriate zone by searching for resources in your
-        currently active project. If the zone cannot be determined, gcloud
-        prompts you for a selection with all available Google Cloud Platform
-        zones.
+Enables auto-delete for the given disk. Enabled by default, use *--no-auto-delete* to disable.
 
-        To avoid prompting when this flag is omitted, the user can set the
-        compute/zone property:
+- `--zone=ZONE`
 
-            $ gcloud config set compute/zone ZONE
+Zone of the instance to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only). ``gcloud`` attempts to identify the appropriate zone by searching for
+resources in your currently active project. If the zone cannot be determined,
+``gcloud`` prompts you for a selection with all available Google Cloud Platform
+zones.
 
-        A list of zones can be fetched by running:
+To avoid prompting when this flag is omitted, the user can set the
+`_compute/zone_` property:
 
-            $ gcloud compute zones list
+```bash
+gcloud config set compute/zone ZONE
+```
 
-        To unset the property, run:
+A list of zones can be fetched by running:
 
-            $ gcloud config unset compute/zone
+```bash
+gcloud compute zones list
+```
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+To unset the property, run:
+
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

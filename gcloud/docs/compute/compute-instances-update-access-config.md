@@ -2,123 +2,124 @@
 
 ## NAME
 
-    gcloud compute instances update-access-config - update a Compute Engine
-        virtual machine access configuration
+gcloud compute instances update-access-config - update a Compute Engine virtual machine access configuration
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instances update-access-config INSTANCE_NAME
-        [--network-interface=NETWORK_INTERFACE; default="nic0"] [--zone=ZONE]
-        [--no-ipv6-public-ptr
-          | --ipv6-public-ptr-domain=IPV6_PUBLIC_PTR_DOMAIN]
-        [--public-ptr | --no-public-ptr]
-        [--public-ptr-domain=PUBLIC_PTR_DOMAIN | --no-public-ptr-domain]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instances update-access-config INSTANCE_NAME [--network-interface=NETWORK_INTERFACE; default="nic0"] [--zone=ZONE] [--no-ipv6-public-ptr | --ipv6-public-ptr-domain=IPV6_PUBLIC_PTR_DOMAIN] [--public-ptr | --no-public-ptr] [--public-ptr-domain=PUBLIC_PTR_DOMAIN | --no-public-ptr-domain] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instances update-access-config is used to update access
-    configurations for network interfaces of Compute Engine virtual machines.
-    IPv4 and IPv6 access configurations cannot be updated together.
+*gcloud compute instances update-access-config* is used to update access configurations for network
+interfaces of Compute Engine virtual machines. IPv4 and IPv6 access
+configurations cannot be updated together.
 
 ## EXAMPLES
 
-### To update public PTR record in IPv4 access config in network interface
+To update public PTR record in IPv4 access config in network interface 'nic0' of an instance, run:
 
-    'nic0' of an instance, run:
+```bash
+gcloud compute instances update-access-config example-instance \
+    --network-interface=nic0 --zone=us-central1-b --public-ptr \
+    --public-ptr-domain=exampledomain.com.
+```
 
-        $ gcloud compute instances update-access-config example-instance \
-            --network-interface=nic0 --zone=us-central1-b --public-ptr \
-            --public-ptr-domain=exampledomain.com.
+To update public PTR record in IPv6 access config in default network interface 'nic0' of an instance, run:
 
-### To update public PTR record in IPv6 access config in default network
-
-    interface 'nic0' of an instance, run:
-
-        $ gcloud compute instances update-access-config example-instance \
-            --zone=us-central1-b --ipv6-public-ptr-domain=exampledomain.com.
+```bash
+gcloud compute instances update-access-config example-instance \
+    --zone=us-central1-b --ipv6-public-ptr-domain=exampledomain.com.
+```
 
 ## POSITIONAL ARGUMENTS
 
-     INSTANCE_NAME
-        Name of the instance to operate on. For details on valid instance
-        names, refer to the criteria documented under the field 'name' at:
-        https://cloud.google.com/compute/docs/reference/rest/v1/instances
+- `INSTANCE_NAME`
+
+Name of the instance to operate on. For details on valid instance names, refer to the criteria documented under the field 'name' at: https://cloud.google.com/compute/docs/reference/rest/v1/instances
 
 ## FLAGS
 
-     --network-interface=NETWORK_INTERFACE; default="nic0"
-        Specifies the name of the network interface which contains the access
-        configuration. If this is not provided, then "nic0" is used as the
-        default.
+- **--network-interface**=_NETWORK_INTERFACE_; default="nic0"
 
-     --zone=ZONE
-        Zone of the instance to operate on. If not specified, you might be
-        prompted to select a zone (interactive mode only). gcloud attempts to
-        identify the appropriate zone by searching for resources in your
-        currently active project. If the zone cannot be determined, gcloud
-        prompts you for a selection with all available Google Cloud Platform
-        zones.
+Specifies the name of the network interface which contains the access
+configuration. If this is not provided, then "nic0" is used
+as the default.
 
-        To avoid prompting when this flag is omitted, the user can set the
-        compute/zone property:
+- `--zone=ZONE`
 
-            $ gcloud config set compute/zone ZONE
+Zone of the instance to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only). ``gcloud`` attempts to identify the appropriate zone by searching for
+resources in your currently active project. If the zone cannot be determined,
+``gcloud`` prompts you for a selection with all available Google Cloud Platform
+zones.
 
-        A list of zones can be fetched by running:
+To avoid prompting when this flag is omitted, the user can set the
+`_compute/zone_` property:
 
-            $ gcloud compute zones list
+```bash
+gcloud config set compute/zone ZONE
+```
 
-        To unset the property, run:
+A list of zones can be fetched by running:
 
-            $ gcloud config unset compute/zone
+```bash
+gcloud compute zones list
+```
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+To unset the property, run:
 
-     At most one of these can be specified:
+```bash
+gcloud config unset compute/zone
+```
 
-       --no-ipv6-public-ptr
-          If provided, the default DNS PTR record will replace the existing one
-          for external IPv6 in the IPv6 access configuration. Mutually
-          exclusive with ipv6-public-ptr-domain.
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
-       --ipv6-public-ptr-domain=IPV6_PUBLIC_PTR_DOMAIN
-          Assigns a custom PTR domain for the external IPv6 in the access
-          configuration. Mutually exclusive with no-ipv6-public-ptr. This
-          option can only be specified for the default network interface, nic0.
+> **Argument Group:** At most one of these can be specified:
 
-     At most one of these can be specified:
+- `--no-ipv6-public-ptr`
 
-       --public-ptr
-          Creates a DNS PTR record for the external IP in the access
-          configuration. This option can only be specified for the default
-          network-interface, "nic0".
+If provided, the default DNS PTR record will replace the existing one
+for external IPv6 in the IPv6 access configuration. Mutually exclusive
+with ipv6-public-ptr-domain.
 
-       --no-public-ptr
-          If provided, no DNS PTR record is created for the external IP in the
-          access configuration. Mutually exclusive with public-ptr-domain.
+- `--ipv6-public-ptr-domain=IPV6_PUBLIC_PTR_DOMAIN`
 
-     At most one of these can be specified:
+Assigns a custom PTR domain for the external IPv6 in the access
+configuration. Mutually exclusive with no-ipv6-public-ptr. This option
+can only be specified for the default network interface, `_nic0_`.
 
-       --public-ptr-domain=PUBLIC_PTR_DOMAIN
-          Assigns a custom PTR domain for the external IP in the access
-          configuration. Mutually exclusive with no-public-ptr. This option can
-          only be specified for the default network-interface, "nic0".
+> **Argument Group:** At most one of these can be specified:
 
-       --no-public-ptr-domain
-          If both this flag and --public-ptr are specified, creates a DNS PTR
-          record for the external IP in the access configuration with the PTR
-          domain name being the DNS name of the instance.
+- `--public-ptr`
+
+Creates a DNS PTR record for the external IP in the access
+configuration. This option can only be specified for the default
+network-interface, "nic0".
+
+- `--no-public-ptr`
+
+If provided, no DNS PTR record is created for the external IP in the
+access configuration. Mutually exclusive with public-ptr-domain.
+
+> **Argument Group:** At most one of these can be specified:
+
+- `--public-ptr-domain=PUBLIC_PTR_DOMAIN`
+
+Assigns a custom PTR domain for the external IP in the access
+configuration. Mutually exclusive with no-public-ptr. This option can
+only be specified for the default network-interface, "nic0".
+
+- `--no-public-ptr-domain`
+
+If both this flag and --public-ptr are specified, creates a DNS PTR
+record for the external IP in the access configuration with the PTR
+domain name being the DNS name of the instance.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

@@ -2,58 +2,66 @@
 
 ## NAME
 
-    gcloud compute instance-groups managed delete - delete Compute Engine
-        managed instance groups
+gcloud compute instance-groups managed delete - delete Compute Engine managed instance groups
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups managed delete NAMES [NAMES ...]
-        [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups managed delete NAMES [NAMES ...] [--async] [--no-graceful-shutdown] [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instance-groups managed delete deletes one or more Compute
-    Engine managed instance groups.
+*gcloud compute instance-groups managed delete* deletes one or more Compute Engine managed instance
+groups.
 
 ## POSITIONAL ARGUMENTS
 
-     NAMES [NAMES ...]
-        Names of the managed instance groups to delete.
+- _NAMES_ [_NAMES_ ...]
+
+Names of the managed instance groups to delete.
 
 ## FLAGS
 
-     At most one of these can be specified:
+- `--async`
 
-       --region=REGION
-          Region of the managed instance groups to delete. If not specified,
-          you might be prompted to select a region (interactive mode only).
+Return immediately, without waiting for the operation in progress to
+complete.
 
-          A list of regions can be fetched by running:
+- `--no-graceful-shutdown`
 
-              $ gcloud compute regions list
+Delete the managed instance group without graceful shutdown.
 
-          Overrides the default compute/region property value for this command
-          invocation.
+> **Argument Group:** At most one of these can be specified:
 
-       --zone=ZONE
-          Zone of the managed instance groups to delete. If not specified, you
-          might be prompted to select a zone (interactive mode only).
+- `--region=REGION`
 
-          A list of zones can be fetched by running:
+Region of the managed instance groups to delete. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-              $ gcloud compute zones list
+A list of regions can be fetched by running:
 
-          Overrides the default compute/zone property value for this command
-          invocation.
+```bash
+gcloud compute regions list
+```
+
+Overrides the default *compute/region* property value for this command invocation.
+
+- `--zone=ZONE`
+
+Zone of the managed instance groups to delete. If not specified, you might be prompted to select a zone (interactive mode
+only).
+
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+Overrides the default *compute/zone* property value for this command invocation.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

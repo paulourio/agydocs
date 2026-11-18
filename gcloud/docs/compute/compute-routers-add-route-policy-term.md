@@ -2,79 +2,83 @@
 
 ## NAME
 
-    gcloud compute routers add-route-policy-term - adds a new term to an
-        existing route policy of a Comute Engine router
+gcloud compute routers add-route-policy-term - adds a new term to an existing route policy of a Comute Engine router
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute routers add-route-policy-term NAME --actions=[ACTION;...]
-        --match=MATCH --policy-name=POLICY_NAME --priority=PRIORITY
-        [--region=REGION] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute routers add-route-policy-term NAME --actions=[ACTION;...] --match=MATCH --policy-name=POLICY_NAME --priority=PRIORITY [--region=REGION] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute routers add-route-policy-term adds a term to a route policy.
+*gcloud compute routers add-route-policy-term* adds a term to a route policy.
 
 ## EXAMPLES
 
-    To add a term with priority 0 with match destination == '192.168.0.0/16'
-    and actions drop() to a route policy my-policy of a router my-router in
-    region us-central1, run:
+To add a term with priority 0  with match `destination == '192.168.0.0/16'` and actions `drop()` to a route policy `my-policy` of a router `my-router` in region `us-central1`, run:
 
-        $ gcloud compute routers add-route-policy-term my-router \
-          --region=us-central1 --policy-name=my-policy --priority=0 \
-          --match="destination == '192.168.0.0/16'" --actions="drop()"
+```bash
+gcloud compute routers add-route-policy-term my-router \
+  --region=us-central1 --policy-name=my-policy --priority=0 \
+  --match="destination == '192.168.0.0/16'" --actions="drop()"
+```
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the router to update.
+- `NAME`
+
+Name of the router to update.
 
 ## REQUIRED FLAGS
 
-     --actions=[ACTION;...]
-        Semicolon separated CEL expressions for the actions to take when the
-        rule matches.
+- `--actions=[ACTION;...]`
 
-     --match=MATCH
-        CEL expression for matching a route.
+Semicolon separated CEL expressions for the actions to take when the rule matches.
 
-     --policy-name=POLICY_NAME
-        Name of the route policy to which to add the term.
+- `--match=MATCH`
 
-     --priority=PRIORITY
-        Order of the term within the policy.
+CEL expression for matching a route.
+
+- `--policy-name=POLICY_NAME`
+
+Name of the route policy to which to add the term.
+
+- `--priority=PRIORITY`
+
+Order of the term within the policy.
 
 ## OPTIONAL FLAGS
 
-     --region=REGION
-        Region of the router to update. If not specified, you might be prompted
-        to select a region (interactive mode only).
+- `--region=REGION`
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/region property:
+Region of the router to update. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-            $ gcloud config set compute/region REGION
+To avoid prompting when this flag is omitted, you can set the
+`_compute/region_` property:
 
-        A list of regions can be fetched by running:
+```bash
+gcloud config set compute/region REGION
+```
 
-            $ gcloud compute regions list
+A list of regions can be fetched by running:
 
-        To unset the property, run:
+```bash
+gcloud compute regions list
+```
 
-            $ gcloud config unset compute/region
+To unset the property, run:
 
-        Alternatively, the region can be stored in the environment variable
-        CLOUDSDK_COMPUTE_REGION.
+```bash
+gcloud config unset compute/region
+```
+
+Alternatively, the region can be stored in the environment
+variable `_CLOUDSDK_COMPUTE_REGION_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

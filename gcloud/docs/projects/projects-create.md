@@ -2,98 +2,96 @@
 
 ## NAME
 
-    gcloud projects create - create a new project
+gcloud projects create - create a new project
 
 ## SYNOPSIS
 
 ```bash
-    gcloud projects create [PROJECT_ID] [--no-enable-cloud-apis]
-        [--folder=FOLDER_ID] [--labels=[KEY=VALUE,...]] [--name=NAME]
-        [--organization=ORGANIZATION_ID] [--set-as-default]
-        [--tags=[KEY=VALUE,...]] [GCLOUD_WIDE_FLAG ...]
-
+gcloud projects create [PROJECT_ID] [--no-enable-cloud-apis] [--folder=FOLDER_ID] [--labels=[KEY=VALUE,...]] [--name=NAME] [--organization=ORGANIZATION_ID] [--set-as-default] [--tags=[KEY=VALUE,...]] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Creates a new project with the given project ID. By default, projects are
-    not created under a parent resource. To do so, use either the
-    --organization or --folder flag.
+Creates a new project with the given project ID. By default, projects are not
+created under a parent resource. To do so, use either the `--organization` or
+`--folder` flag.
 
 ## EXAMPLES
 
-    The following command creates a project with ID example-foo-bar-1, name
-    Happy project and label type=happy:
+The following command creates a project with ID `example-foo-bar-1`, name
+`Happy project` and label `type=happy`:
 
-        $ gcloud projects create example-foo-bar-1 --name="Happy project" \
-            --labels=type=happy
+```bash
+gcloud projects create example-foo-bar-1 --name="Happy project" \
+    --labels=type=happy
+```
 
-    By default, projects are not created under a parent resource. The following
-    command creates a project with ID example-2 with parent folders/12345:
+By default, projects are not created under a parent resource. The following
+command creates a project with ID `example-2` with parent `folders/12345`:
 
-        $ gcloud projects create example-2 --folder=12345
+```bash
+gcloud projects create example-2 --folder=12345
+```
 
-### The following command creates a project with ID example-3 with parent
+The following command creates a project with ID `example-3` with parent
+`organizations/2048`:
 
-    organizations/2048:
-
-        $ gcloud projects create example-3 --organization=2048
+```bash
+gcloud projects create example-3 --organization=2048
+```
 
 ## POSITIONAL ARGUMENTS
 
-     [PROJECT_ID]
-        ID for the project you want to create.
+- [_PROJECT_ID_]
 
-        Project IDs are immutable and can be set only during project creation.
-        They must start with a lowercase letter and can have lowercase ASCII
-        letters, digits or hyphens. Project IDs must be between 6 and 30
-        characters.
+ID for the project you want to create.
+
+Project IDs are immutable and can be set only during project creation. They must start with a lowercase letter and can have lowercase ASCII letters, digits or hyphens. Project IDs must be between 6 and 30 characters.
 
 ## FLAGS
 
-     --enable-cloud-apis
-        Enable cloudapis.googleapis.com during creation. Enabled by default,
-        use --no-enable-cloud-apis to disable.
+- `--enable-cloud-apis`
 
-     --folder=FOLDER_ID
-        ID for the folder to use as a parent
+Enable `cloudapis.googleapis.com` during creation. Enabled by default, use *--no-enable-cloud-apis* to disable.
 
-     --labels=[KEY=VALUE,...]
-        List of label KEY=VALUE pairs to add.
+- `--folder=FOLDER_ID`
 
-        Keys must start with a lowercase character and contain only hyphens
-        (-), underscores (_), lowercase characters, and numbers. Values must
-        contain only hyphens (-), underscores (_), lowercase characters, and
-        numbers.
+ID for the folder to use as a parent
 
-     --name=NAME
-        Name for the project you want to create. If not specified, will use
-        project id as name.
+- `--labels=[KEY=VALUE,...]`
 
-     --organization=ORGANIZATION_ID
-        ID for the organization to use as a parent
+List of label KEY=VALUE pairs to add.
 
-     --set-as-default
-        Set newly created project as [core/project] property.
+Keys must start with a lowercase character and contain only hyphens (`-`), underscores (```_```), lowercase characters, and numbers. Values must contain only hyphens (`-`), underscores (```_```), lowercase characters, and numbers.
 
-     --tags=[KEY=VALUE,...]
-        List of tags KEY=VALUE pairs to bind. Each item must be expressed as
-        <tag-key-namespaced-name>=<tag-value-short-name>.
+- `--name=NAME`
 
-        Example: 123/environment=production,123/costCenter=marketing
+Name for the project you want to create. If not specified, will use project id as name.
 
-        Note: Currently this field is in Preview.
+- `--organization=ORGANIZATION_ID`
+
+ID for the organization to use as a parent
+
+- `--set-as-default`
+
+Set newly created project as [core/project] property.
+
+- `--tags=[KEY=VALUE,...]`
+
+List of tags KEY=VALUE pairs to bind.
+Each item must be expressed as
+`<tag-key-namespaced-name>=<tag-value-short-name>`.
+
+Example: `123/environment=production,123/costCenter=marketing`
+
+Note: Currently this field is in Preview.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.
 
 ## SEE ALSO
 
-    See https://support.google.com/cloud/answer/6251787 for information on
-    creating or deleting projects from the Google Cloud Platform Console.
+See https://support.google.com/cloud/answer/6251787 for information on creating or deleting projects from the Google Cloud Platform Console.

@@ -2,153 +2,174 @@
 
 ## NAME
 
-    gcloud compute instances os-inventory list-instances - list instances with
-        specific OS inventory data values
+gcloud compute instances os-inventory list-instances - list instances with specific OS inventory data values
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instances os-inventory list-instances
-        [--inventory-filter=INVENTORY_FILTER]
-        [--kernel-version=KERNEL_VERSION --os-shortname=OS_SHORTNAME
-          --os-version=OS_VERSION
-          --package-name=PACKAGE_NAME --package-version=PACKAGE_VERSION]
-        [--filter=EXPRESSION] [--limit=LIMIT] [--page-size=PAGE_SIZE]
-        [--sort-by=[FIELD,...]] [--uri] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instances os-inventory list-instances [--inventory-filter=INVENTORY_FILTER] [--kernel-version=KERNEL_VERSION --os-shortname=OS_SHORTNAME --os-version=OS_VERSION --package-name=PACKAGE_NAME --package-version=PACKAGE_VERSION] [--filter=EXPRESSION] [--limit=LIMIT] [--page-size=PAGE_SIZE] [--sort-by=[FIELD,...]] [--uri] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instances os-inventory list-instances displays all Compute
-    Engine instances in a project matching an inventory filter. Run $ gcloud
-    topic filters to see the supported filter syntax.
+gcloud compute instances os-inventory list-instances displays all Compute Engine instances in a project matching
+an inventory filter. Run [`gcloud topic filters`](../topic/topic-filters.md) to see the supported filter
+syntax.
 
 ## EXAMPLES
 
-    To list all instances with OS inventory data in a project in table form,
-    run:
+To list all instances with OS inventory data in a project in table form, run:
 
-        $ gcloud compute instances os-inventory list-instances
+```bash
+gcloud compute instances os-inventory list-instances
+```
 
-    To list the URIs of all instances whose OS short name contains rhel, run:
+To list the URIs of all instances whose OS short name contains rhel, run:
 
-        $ gcloud compute instances os-inventory list-instances \
-        --inventory-filter="ShortName:rhel" --uri
+```bash
+gcloud compute instances os-inventory list-instances \
+```
 
-    To list the URIs of all instances whose OS short name is equal to rhel,
-    run:
+      --inventory-filter="ShortName:rhel" --uri
 
-        $ gcloud compute instances os-inventory list-instances \
-        --os-shortname="rhel" --uri
+To list the URIs of all instances whose OS short name is equal to rhel, run:
 
-    To list all instances with package google-cloud-sdk of version 235.0.0-0
-    installed, run:
+```bash
+gcloud compute instances os-inventory list-instances \
+```
 
-        $ gcloud compute instances os-inventory list-instances \
-        --package-name="google-cloud-sdk" --package-version="235.0.0-0"
+      --os-shortname="rhel" --uri
 
-    To list all instances with package name matching a regex ^google-cloud
-    available for update through apt, run:
+To list all instances with package google-cloud-sdk of version 235.0.0-0
+installed, run:
 
-        $ gcloud compute instances os-inventory list-instances \
-        --inventory-filter="PackageUpdates.apt[].Name~^google-cloud*"
+```bash
+gcloud compute instances os-inventory list-instances \
+```
 
-### To list all instances with package update google-cloud-sdk of version
+      --package-name="google-cloud-sdk" --package-version="235.0.0-0"
 
-    greater than or equal to 235.0.0-0 available through apt, run:
+To list all instances with package name matching a regex ^google-cloud*
+available for update through apt, run:
 
-        $ gcloud compute instances os-inventory list-instances \
-        --inventory-filter="PackageUpdates.apt[].['google-cloud-sdk'].Ve\
-        rsion>=235.0.0-0"
+```bash
+gcloud compute instances os-inventory list-instances \
+```
 
-### To list all instances missing the Stackdriver monitoring package
+      --inventory-filter="PackageUpdates.apt[].Name~^google-cloud*"
 
-    stackdriver-agent, run:
+To list all instances with package update google-cloud-sdk of version greater
+than or equal to 235.0.0-0 available through apt, run:
 
-        $ gcloud compute instances os-inventory list-instances \
-        --inventory-filter="NOT(InstalledPackages:stackdriver-agent)"
+```bash
+gcloud compute instances os-inventory list-instances \
+```
 
-### To list all Windows instances with an installed qfe hotfix whose ID equals
+      --inventory-filter="PackageUpdates.apt[].['google-cloud-sdk'].Ve\
+  rsion>=235.0.0-0"
 
-    KB4462930, run:
+To list all instances missing the Stackdriver monitoring package
+stackdriver-agent, run:
 
-        $ gcloud compute instances os-inventory list-instances \
-        --inventory-filter="InstalledPackages.qfe[].HotFixID=KB4462930"
+```bash
+gcloud compute instances os-inventory list-instances \
+```
 
-### To list all Windows instances with a wua update whose description contains
+      --inventory-filter="NOT(InstalledPackages:stackdriver-agent)"
 
-    the word Security, run:
+To list all Windows instances with an installed qfe hotfix whose ID equals
+KB4462930, run:
 
-        $ gcloud compute instances os-inventory list-instances \
-        --inventory-filter="InstalledPackages.wua[].Description:Security\
-        "
+```bash
+gcloud compute instances os-inventory list-instances \
+```
+
+      --inventory-filter="InstalledPackages.qfe[].HotFixID=KB4462930"
+
+To list all Windows instances with a wua update whose description contains the
+word Security, run:
+
+```bash
+gcloud compute instances os-inventory list-instances \
+```
+
+      --inventory-filter="InstalledPackages.wua[].Description:Security\
+  "
 
 ## FLAGS
 
-     --inventory-filter=INVENTORY_FILTER
-        Filter expression for matching against OS inventory criteria
+- `--inventory-filter=INVENTORY_FILTER`
 
-     Exact match values for OS inventory data:
+Filter expression for matching against OS inventory criteria
 
-       --kernel-version=KERNEL_VERSION
-          If specified, only instances with this kernel version in their
-          inventory data will be displayed.
+> **Argument Group:** Exact match values for OS inventory data:
 
-       --os-shortname=OS_SHORTNAME
-          If specified, only instances with this OS shortname in their
-          inventory data will be displayed.
+- `--kernel-version=KERNEL_VERSION`
 
-       --os-version=OS_VERSION
-          If specified, only instances with this OS version in their inventory
-          data will be displayed.
+If specified, only instances with this kernel version in their
+        inventory data will be displayed.
 
-       --package-name=PACKAGE_NAME
-          If specified, only instances with an installed package of this name
-          in their inventory data will be displayed.
+- `--os-shortname=OS_SHORTNAME`
 
-       --package-version=PACKAGE_VERSION
-          If specified with a package name, only instances with the installed
-          package of this version in their inventory data will be displayed.
+If specified, only instances with this OS shortname in their
+        inventory data will be displayed.
+
+- `--os-version=OS_VERSION`
+
+If specified, only instances with this OS version in their
+        inventory data will be displayed.
+
+- `--package-name=PACKAGE_NAME`
+
+If specified, only instances with an installed package of this
+        name in their inventory data will be displayed.
+
+- `--package-version=PACKAGE_VERSION`
+
+If specified with a package name, only instances with the
+        installed package of this version in their inventory data will be
+        displayed.
 
 ## LIST COMMAND FLAGS
 
-     --filter=EXPRESSION
-        Apply a Boolean filter EXPRESSION to each resource item to be listed.
-        If the expression evaluates True, then that item is listed. For more
-        details and examples of filter expressions, run [`gcloud topic filters`](../topic/topic-filters.md).
-        This flag interacts with other flags that are applied in this order:
-        --flatten, --sort-by, --filter, --limit.
+- `--filter=EXPRESSION`
 
-     --limit=LIMIT
-        Maximum number of resources to list. The default is unlimited. This
-        flag interacts with other flags that are applied in this order:
-        --flatten, --sort-by, --filter, --limit.
+Apply a Boolean filter _EXPRESSION_ to each resource item to be listed.
+If the expression evaluates `True`, then that item is listed. For more
+details and examples of filter expressions, run [`gcloud topic filters`](../topic/topic-filters.md). This
+flag interacts with other flags that are applied in this order: *--flatten*,
+*--sort-by*, *--filter*, *--limit*.
 
-     --page-size=PAGE_SIZE
-        Some services group resource list output into pages. This flag
-        specifies the maximum number of resources per page. The default is
-        determined by the service if it supports paging, otherwise it is
-        unlimited (no paging). Paging may be applied before or after --filter
-        and --limit depending on the service.
+- `--limit=LIMIT`
 
-     --sort-by=[FIELD,...]
-        Comma-separated list of resource field key names to sort by. The
-        default order is ascending. Prefix a field with ``~'' for descending
-        order on that field. This flag interacts with other flags that are
-        applied in this order: --flatten, --sort-by, --filter, --limit.
+Maximum number of resources to list. The default is *unlimited*.
+This flag interacts with other flags that are applied in this order:
+*--flatten*, *--sort-by*, *--filter*, *--limit*.
 
-     --uri
-        Print a list of resource URIs instead of the default output, and change
-        the command output to a list of URIs. If this flag is used with
-        --format, the formatting is applied on this URI list. To display URIs
-        alongside other keys instead, use the uri() transform.
+- `--page-size=PAGE_SIZE`
+
+Some services group resource list output into pages. This flag specifies
+the maximum number of resources per page. The default is determined by the
+service if it supports paging, otherwise it is *unlimited* (no paging).
+Paging may be applied before or after *--filter* and *--limit* depending
+on the service.
+
+- `--sort-by=[FIELD,...]`
+
+Comma-separated list of resource field key names to sort by. The
+default order is ascending. Prefix a field with ``~'' for descending
+order on that field. This flag interacts with other flags that are applied
+in this order: *--flatten*, *--sort-by*, *--filter*, *--limit*.
+
+- `--uri`
+
+Print a list of resource URIs instead of the default output, and change the
+command output to a list of URIs. If this flag is used with *--format*,
+the formatting is applied on this URI list. To display URIs alongside other
+keys instead, use the *uri()* transform.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

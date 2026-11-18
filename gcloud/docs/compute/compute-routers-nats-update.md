@@ -2,322 +2,330 @@
 
 ## NAME
 
-    gcloud compute routers nats update - update a NAT on a Compute Engine
-        router
+gcloud compute routers nats update - update a NAT on a Compute Engine router
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute routers nats update NAME --router=ROUTER [--async]
-        [--auto-network-tier=AUTO_NETWORK_TIER]
-        [--[no-]enable-dynamic-port-allocation]
-        [--enable-endpoint-independent-mapping] [--enable-logging]
-        [--log-filter=LOG_FILTER] [--region=REGION] [--rules=RULES]
-        [--auto-allocate-nat-external-ips
-          | --nat-external-ip-pool=IP_ADDRESS,[IP_ADDRESS,...]]
-        [--clear-icmp-idle-timeout | --icmp-idle-timeout=ICMP_IDLE_TIMEOUT]
-        [--clear-max-ports-per-vm | --max-ports-per-vm=MAX_PORTS_PER_VM]
-        [--clear-min-ports-per-vm | --min-ports-per-vm=MIN_PORTS_PER_VM]
-        [--clear-nat-external-drain-ip-pool
-          | --nat-external-drain-ip-pool=NAT_EXTERNAL_DRAIN_IP_POOL,[...]]
-        [--clear-nat-subnet-ip-ranges | --nat-all-subnet-ip-ranges
-          | --nat-custom-subnet-ip-ranges=SUBNETWORK[:RANGE_NAME|:ALL],[...]
-          | --nat-primary-subnet-ip-ranges]
-        [--clear-nat64-subnet-ip-ranges | --nat64-all-v6-subnet-ip-ranges
-          | --nat64-custom-v6-subnet-ip-ranges=SUBNETWORK,[SUBNETWORK,...]]
-        [--clear-tcp-established-idle-timeout
-          | --tcp-established-idle-timeout=TCP_ESTABLISHED_IDLE_TIMEOUT]
-        [--clear-tcp-time-wait-timeout
-          | --tcp-time-wait-timeout=TCP_TIME_WAIT_TIMEOUT]
-        [--clear-tcp-transitory-idle-timeout
-          | --tcp-transitory-idle-timeout=TCP_TRANSITORY_IDLE_TIMEOUT]
-        [--clear-udp-idle-timeout | --udp-idle-timeout=UDP_IDLE_TIMEOUT]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute routers nats update NAME --router=ROUTER [--async] [--auto-network-tier=AUTO_NETWORK_TIER] [--[no-]enable-dynamic-port-allocation] [--enable-endpoint-independent-mapping] [--enable-logging] [--log-filter=LOG_FILTER] [--region=REGION] [--rules=RULES] [--auto-allocate-nat-external-ips | --nat-external-ip-pool=IP_ADDRESS,[IP_ADDRESS,...]] [--clear-icmp-idle-timeout | --icmp-idle-timeout=ICMP_IDLE_TIMEOUT] [--clear-max-ports-per-vm | --max-ports-per-vm=MAX_PORTS_PER_VM] [--clear-min-ports-per-vm | --min-ports-per-vm=MIN_PORTS_PER_VM] [--clear-nat-external-drain-ip-pool | --nat-external-drain-ip-pool=NAT_EXTERNAL_DRAIN_IP_POOL,[...]] [--clear-nat-subnet-ip-ranges | --nat-all-subnet-ip-ranges | --nat-custom-subnet-ip-ranges=SUBNETWORK[:RANGE_NAME|:ALL],[...] | --nat-primary-subnet-ip-ranges] [--clear-nat64-subnet-ip-ranges | --nat64-all-v6-subnet-ip-ranges | --nat64-custom-v6-subnet-ip-ranges=SUBNETWORK,[SUBNETWORK,...]] [--clear-tcp-established-idle-timeout | --tcp-established-idle-timeout=TCP_ESTABLISHED_IDLE_TIMEOUT] [--clear-tcp-time-wait-timeout | --tcp-time-wait-timeout=TCP_TIME_WAIT_TIMEOUT] [--clear-tcp-transitory-idle-timeout | --tcp-transitory-idle-timeout=TCP_TRANSITORY_IDLE_TIMEOUT] [--clear-udp-idle-timeout | --udp-idle-timeout=UDP_IDLE_TIMEOUT] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute routers nats update is used to update a NAT in a Compute
-    Engine router.
+*gcloud compute routers nats update* is used to update a NAT in a Compute Engine router.
 
 ## EXAMPLES
 
-    Change subnetworks and IP address resources associated with NAT:
+Change subnetworks and IP address resources associated with NAT:
 
-        $ gcloud compute routers nats update nat1 --router=my-router \
-            --nat-external-ip-pool=ip-address2,ip-address3 \
-            --nat-custom-subnet-ip-ranges=subnet-2,\
-        subnet-3:secondary-range-2
+```bash
+gcloud compute routers nats update nat1 --router=my-router \
+    --nat-external-ip-pool=ip-address2,ip-address3 \
+    --nat-custom-subnet-ip-ranges=subnet-2,\
+```
 
-    Change minimum default ports allocated per VM associated with NAT:
+  subnet-3:secondary-range-2
 
-        $ gcloud compute routers nats update nat1 --router=my-router \
-            --min-ports-per-vm=128
+Change minimum default ports allocated per VM associated with NAT:
 
-    Change connection timeouts associated with NAT:
+```bash
+gcloud compute routers nats update nat1 --router=my-router \
+    --min-ports-per-vm=128
+```
 
-        $ gcloud compute routers nats update nat1 --router=my-router \
-            --udp-idle-timeout=60s --icmp-idle-timeout=60s \
-            --tcp-established-idle-timeout=60s \
-            --tcp-transitory-idle-timeout=60s
+Change connection timeouts associated with NAT:
 
-    Reset connection timeouts associated NAT to default values:
+```bash
+gcloud compute routers nats update nat1 --router=my-router \
+    --udp-idle-timeout=60s --icmp-idle-timeout=60s \
+    --tcp-established-idle-timeout=60s \
+    --tcp-transitory-idle-timeout=60s
+```
 
-        $ gcloud compute routers nats update nat1 --router=my-router \
-            --clear-udp-idle-timeout --clear-icmp-idle-timeout \
-            --clear-tcp-established-idle-timeout \
-            --clear-tcp-transitory-idle-timeout
+Reset connection timeouts associated NAT to default values:
+
+```bash
+gcloud compute routers nats update nat1 --router=my-router \
+    --clear-udp-idle-timeout --clear-icmp-idle-timeout \
+    --clear-tcp-established-idle-timeout \
+    --clear-tcp-transitory-idle-timeout
+```
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the NAT to create
+- `NAME`
+
+Name of the NAT to create
 
 ## REQUIRED FLAGS
 
-     --router=ROUTER
-        Router to use for NAT.
+- `--router=ROUTER`
+
+Router to use for NAT.
 
 ## OPTIONAL FLAGS
 
-     --async
-        Return immediately, without waiting for the operation in progress to
-        complete.
+- `--async`
 
-     --auto-network-tier=AUTO_NETWORK_TIER
-        Network tier to use when automatically reserving NAT IP addresses.
-        AUTO_NETWORK_TIER must be one of:
+Return immediately, without waiting for the operation in progress to
+complete.
 
-         PREMIUM
-            High quality, Google-grade network tier with support for all
-            networking products.
-         STANDARD
-            Public internet quality, with only limited support for other
-            networking products.
+- `--auto-network-tier=AUTO_NETWORK_TIER`
 
-     --[no-]enable-dynamic-port-allocation
-        Enable dynamic port allocation.
+Network tier to use when automatically reserving NAT IP addresses. _AUTO_NETWORK_TIER_ must be one of:
 
-        If not specified, Dynamic Port Allocation is disabled by default.
+- **PREMIUM**: High quality, Google-grade network tier with support for all networking products.
+- **STANDARD**: Public internet quality, with only limited support for other networking products.
+:::
 
-        Use --enable-dynamic-port-allocation to enable and
-        --no-enable-dynamic-port-allocation to disable.
+- `--[no-]enable-dynamic-port-allocation`
 
-     --enable-endpoint-independent-mapping
-        Enable endpoint-independent mapping for the NAT (as defined in RFC
-        5128).
+Enable dynamic port allocation.
 
-        If not specified, NATs have endpoint-independent mapping disabled by
-        default.
+If not specified, Dynamic Port Allocation is disabled by default.
 
-        Use --no-enable-endpoint-independent-mapping to disable
-        endpoint-independent mapping.
+Use *--enable-dynamic-port-allocation* to enable and *--no-enable-dynamic-port-allocation* to disable.
 
-     --enable-logging
-        Enable logging for the NAT. Logs will be exported to Stackdriver. NAT
-        logging is disabled by default. To disable logging for the NAT, use $
-        gcloud compute routers nats update MY-NAT --no-enable-logging \
-        --router ROUTER --region REGION
+- `--enable-endpoint-independent-mapping`
 
-     --log-filter=LOG_FILTER
-        Filter for logs exported to stackdriver.
+Enable endpoint-independent mapping for the NAT (as defined in RFC 5128).
 
-        The default is ALL.
+If not specified, NATs have endpoint-independent mapping disabled by default.
 
-        If logging is not enabled, filter settings will be persisted but will
-        have no effect.
+Use `--no-enable-endpoint-independent-mapping` to disable endpoint-independent
+mapping.
 
-        Use --[no-]enable-logging to enable and disable logging.
+- `--enable-logging`
 
-        LOG_FILTER must be one of:
+Enable logging for the NAT. Logs will be exported to Stackdriver. NAT
+logging is disabled by default.
+To disable logging for the NAT, use
+$ gcloud compute routers nats update MY-NAT --no-enable-logging \
+      --router ROUTER
+  --region REGION
 
-         ALL
-            Export logs for all connections handled by this NAT.
-         ERRORS_ONLY
-            Export logs for connection failures only.
-         TRANSLATIONS_ONLY
-            Export logs for successful connections only.
+- `--log-filter=LOG_FILTER`
 
-     --region=REGION
-        Region of the NAT to create. If not specified, you might be prompted to
-        select a region (interactive mode only).
+Filter for logs exported to stackdriver.
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/region property:
+The default is ALL.
 
-            $ gcloud config set compute/region REGION
+If logging is not enabled, filter settings will be persisted but will have
+no effect.
 
-        A list of regions can be fetched by running:
+Use --[no-]enable-logging to enable and disable logging.
 
-            $ gcloud compute regions list
+_LOG_FILTER_ must be one of:
 
-        To unset the property, run:
+- **ALL**: Export logs for all connections handled by this NAT.
+- **ERRORS_ONLY**: Export logs for connection failures only.
+- **TRANSLATIONS_ONLY**: Export logs for successful connections only.
+:::
 
-            $ gcloud config unset compute/region
+- `--region=REGION`
 
-        Alternatively, the region can be stored in the environment variable
-        CLOUDSDK_COMPUTE_REGION.
+Region of the NAT to create. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-     --rules=RULES
-        Path to YAML file containing NAT Rules applied to the NAT. The YAML
-        file format must follow the REST API schema for NAT Rules. See API
-        Discovery docs
-        (https://www.googleapis.com/discovery/v1/apis/compute/alpha/rest) for
-        reference.
+To avoid prompting when this flag is omitted, you can set the
+`_compute/region_` property:
 
-     At most one of these can be specified:
+```bash
+gcloud config set compute/region REGION
+```
 
-       --auto-allocate-nat-external-ips
-          Automatically allocate external IP addresses for Cloud NAT
+A list of regions can be fetched by running:
 
-       --nat-external-ip-pool=IP_ADDRESS,[IP_ADDRESS,...]
-          External IP Addresses to use for Cloud NAT
+```bash
+gcloud compute regions list
+```
 
-     At most one of these can be specified:
+To unset the property, run:
 
-       --clear-icmp-idle-timeout
-          Clear timeout for ICMP connections
+```bash
+gcloud config unset compute/region
+```
 
-       --icmp-idle-timeout=ICMP_IDLE_TIMEOUT
-          Timeout for ICMP connections. See
-          https://cloud.google.com/sdk/gcloud/reference/topic/datetimes for
-          information on duration formats.
+Alternatively, the region can be stored in the environment
+variable `_CLOUDSDK_COMPUTE_REGION_`.
 
-     At most one of these can be specified:
+- `--rules=RULES`
 
-       --clear-max-ports-per-vm
-          Clear maximum ports to be allocated to a VM
+Path to YAML file containing NAT Rules applied to the NAT.
+The YAML file format must follow the REST API schema for NAT Rules.
+See [API Discovery docs](https://www.googleapis.com/discovery/v1/apis/compute/alpha/rest)
+for reference.
 
-       --max-ports-per-vm=MAX_PORTS_PER_VM
-          Maximum ports to be allocated to a VM.
+> **Argument Group:** At most one of these can be specified:
 
-          This field can only be set when Dynamic Port Allocation is enabled
-          and defaults to 65536. It must be set to a power of 2 that is greater
-          than minPortsPerVm and at most 65536.
+- `--auto-allocate-nat-external-ips`
 
-     At most one of these can be specified:
+Automatically allocate external IP addresses for Cloud NAT
 
-       --clear-min-ports-per-vm
-          Clear minimum ports to be allocated to a VM
+- `--nat-external-ip-pool=IP_ADDRESS,[IP_ADDRESS,...]`
 
-       --min-ports-per-vm=MIN_PORTS_PER_VM
-          Minimum ports to be allocated to a VM.
+External IP Addresses to use for Cloud NAT
 
-          If Dynamic Port Allocation is disabled, this defaults to 64.
+> **Argument Group:** At most one of these can be specified:
 
-          If Dynamic Port Allocation is enabled, this defaults to 32 and must
-          be set to a power of 2 that is at least 32 and lower than
-          maxPortsPerVm.
+- `--clear-icmp-idle-timeout`
 
-     At most one of these can be specified:
+Clear timeout for ICMP connections
 
-       --clear-nat-external-drain-ip-pool
-          Clear the drained NAT IPs
+- `--icmp-idle-timeout=ICMP_IDLE_TIMEOUT`
 
-       --nat-external-drain-ip-pool=NAT_EXTERNAL_DRAIN_IP_POOL,[...]
-          External IP Addresses to be drained
+Timeout for ICMP connections. See
+https://cloud.google.com/sdk/gcloud/reference/topic/datetimes for
+information on duration formats.
 
-          These IPs must be valid external IPs that have been used as NAT IPs
+> **Argument Group:** At most one of these can be specified:
 
-     Options for IPv4 subnetwork ranges.
+- `--clear-max-ports-per-vm`
 
-     At most one of these can be specified:
+Clear maximum ports to be allocated to a VM
 
-       --clear-nat-subnet-ip-ranges
-          Clear IPv4 subnetwork ranges.
+- `--max-ports-per-vm=MAX_PORTS_PER_VM`
 
-       --nat-all-subnet-ip-ranges
-          Allow all IP ranges of all subnetworks in the region, including
-          primary and secondary ranges, to use NAT.
+Maximum ports to be allocated to a VM.
 
-       --nat-custom-subnet-ip-ranges=SUBNETWORK[:RANGE_NAME|:ALL],[...]
-          List of subnetwork primary and secondary IP ranges to be allowed to
-          use NAT.
+This field can only be set when Dynamic Port Allocation is enabled and
+defaults to 65536. It must be set to a power of 2 that is greater than
+minPortsPerVm and at most 65536.
 
-          + SUBNETWORK:ALL - specifying a subnetwork name with ALL includes
-            the primary range and all secondary ranges of the subnet.
-          + SUBNETWORK - including a subnetwork name includes only the
-            primary subnet range of the subnetwork.
-          + SUBNETWORK:RANGE_NAME - specifying a subnetwork and secondary
-            range name includes only that secondary range. It does not include
-            the primary range of the subnet.
+> **Argument Group:** At most one of these can be specified:
 
-       --nat-primary-subnet-ip-ranges
-          Allow only primary IP ranges of all subnetworks in the region to use
-          NAT.
+- `--clear-min-ports-per-vm`
 
-     Options for IPv6 subnetwork ranges.
+Clear minimum ports to be allocated to a VM
 
-     At most one of these can be specified:
+- `--min-ports-per-vm=MIN_PORTS_PER_VM`
 
-       --clear-nat64-subnet-ip-ranges
-          Clear IPv6 subnetwork ranges.
+Minimum ports to be allocated to a VM.
 
-       --nat64-all-v6-subnet-ip-ranges
-          Allow all IPv6 subnetwork ranges in the region to use NAT.
+If Dynamic Port Allocation is disabled, this defaults to 64.
 
-       --nat64-custom-v6-subnet-ip-ranges=SUBNETWORK,[SUBNETWORK,...]
-          List of subnetworks with IPv6 ranges to be allowed to use NAT.
+If Dynamic Port Allocation is enabled, this defaults to 32 and must be set
+to a power of 2 that is at least 32 and lower than maxPortsPerVm.
 
-     At most one of these can be specified:
+> **Argument Group:** At most one of these can be specified:
 
-       --clear-tcp-established-idle-timeout
-          Clear timeout for TCP established connections
+- `--clear-nat-external-drain-ip-pool`
 
-       --tcp-established-idle-timeout=TCP_ESTABLISHED_IDLE_TIMEOUT
-          Timeout for TCP established connections. See
-          https://cloud.google.com/sdk/gcloud/reference/topic/datetimes for
-          information on duration formats.
+Clear the drained NAT IPs
 
-     At most one of these can be specified:
+- `--nat-external-drain-ip-pool=NAT_EXTERNAL_DRAIN_IP_POOL,[...]`
 
-       --clear-tcp-time-wait-timeout
-          Clear timeout for TCP connections in the TIME_WAIT state
+External IP Addresses to be drained
 
-       --tcp-time-wait-timeout=TCP_TIME_WAIT_TIMEOUT
-          Timeout for TCP connections in the TIME_WAIT state. See
-          https://cloud.google.com/sdk/gcloud/reference/topic/datetimes for
-          information on duration formats.
+These IPs must be valid external IPs that have been used as NAT IPs
 
-     At most one of these can be specified:
+> **Argument Group:** Options for IPv4 subnetwork ranges.
 
-       --clear-tcp-transitory-idle-timeout
-          Clear timeout for TCP transitory connections
+At most one of these can be specified:
 
-       --tcp-transitory-idle-timeout=TCP_TRANSITORY_IDLE_TIMEOUT
-          Timeout for TCP transitory connections. See
-          https://cloud.google.com/sdk/gcloud/reference/topic/datetimes for
-          information on duration formats.
+- `--clear-nat-subnet-ip-ranges`
 
-     At most one of these can be specified:
+Clear IPv4 subnetwork ranges.
 
-       --clear-udp-idle-timeout
-          Clear timeout for UDP connections
+- `--nat-all-subnet-ip-ranges`
 
-       --udp-idle-timeout=UDP_IDLE_TIMEOUT
-          Timeout for UDP connections. See
-          https://cloud.google.com/sdk/gcloud/reference/topic/datetimes for
-          information on duration formats.
+Allow all IP ranges of all subnetworks in the region, including
+primary and secondary ranges, to use NAT.
+
+*--nat-custom-subnet-ip-ranges*=_SUBNETWORK_[:_RANGE_NAME_|:_ALL_],[...]:::
+
+List of subnetwork primary and secondary IP ranges to be allowed to
+use NAT.
+
+* `SUBNETWORK:ALL` - specifying a subnetwork name with ALL includes the
+primary range and all secondary ranges of the subnet.
+* `SUBNETWORK` - including a subnetwork name includes only the primary
+subnet range of the subnetwork.
+* `SUBNETWORK:RANGE_NAME` - specifying a subnetwork and secondary range
+name includes only that secondary range. It does not include the
+primary range of the subnet.
+
+- `--nat-primary-subnet-ip-ranges`
+
+Allow only primary IP ranges of all subnetworks in the region to use
+NAT.
+
+> **Argument Group:** Options for IPv6 subnetwork ranges.
+
+At most one of these can be specified:
+
+- `--clear-nat64-subnet-ip-ranges`
+
+Clear IPv6 subnetwork ranges.
+
+- `--nat64-all-v6-subnet-ip-ranges`
+
+Allow all IPv6 subnetwork ranges in the region to use NAT.
+
+- `--nat64-custom-v6-subnet-ip-ranges=SUBNETWORK,[SUBNETWORK,...]`
+
+List of subnetworks with IPv6 ranges to be allowed to use NAT.
+
+> **Argument Group:** At most one of these can be specified:
+
+- `--clear-tcp-established-idle-timeout`
+
+Clear timeout for TCP established connections
+
+- `--tcp-established-idle-timeout=TCP_ESTABLISHED_IDLE_TIMEOUT`
+
+Timeout for TCP established connections. See
+https://cloud.google.com/sdk/gcloud/reference/topic/datetimes for
+information on duration formats.
+
+> **Argument Group:** At most one of these can be specified:
+
+- `--clear-tcp-time-wait-timeout`
+
+Clear timeout for TCP connections in the TIME_WAIT state
+
+- `--tcp-time-wait-timeout=TCP_TIME_WAIT_TIMEOUT`
+
+Timeout for TCP connections in the TIME_WAIT state. See
+https://cloud.google.com/sdk/gcloud/reference/topic/datetimes for
+information on duration formats.
+
+> **Argument Group:** At most one of these can be specified:
+
+- `--clear-tcp-transitory-idle-timeout`
+
+Clear timeout for TCP transitory connections
+
+- `--tcp-transitory-idle-timeout=TCP_TRANSITORY_IDLE_TIMEOUT`
+
+Timeout for TCP transitory connections. See
+https://cloud.google.com/sdk/gcloud/reference/topic/datetimes for
+information on duration formats.
+
+> **Argument Group:** At most one of these can be specified:
+
+- `--clear-udp-idle-timeout`
+
+Clear timeout for UDP connections
+
+- `--udp-idle-timeout=UDP_IDLE_TIMEOUT`
+
+Timeout for UDP connections. See
+https://cloud.google.com/sdk/gcloud/reference/topic/datetimes for
+information on duration formats.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.
 
 ## API REFERENCE
 
-    This command, when specified without alpha or beta, uses the
-    compute/v1/routers API. The full documentation for this API can be found
-    at: https://cloud.google.com/compute/docs/reference/rest/v1/routers/
+This command, when specified without alpha or beta, uses the compute/v1/routers API. The full documentation
+for this API can be found at: https://cloud.google.com/compute/docs/reference/rest/v1/routers/
 
-    The beta command uses the compute/beta/routers API. The full documentation
-    for this API can be found at:
-    https://cloud.google.com/compute/docs/reference/rest/beta/routers/
+The beta command uses the compute/beta/routers API. The full documentation
+for this API can be found at: https://cloud.google.com/compute/docs/reference/rest/beta/routers/
 
-    The alpha command uses the compute/alpha/routers API. Full documentation is
-    not available for the alpha API.
+The alpha command uses the compute/alpha/routers API. Full documentation is not available for the alpha API.

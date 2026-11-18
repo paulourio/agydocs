@@ -2,67 +2,63 @@
 
 ## NAME
 
-    gcloud compute instance-groups managed rolling-action restart - restarts
-        instances in a managed instance group
+gcloud compute instance-groups managed rolling-action restart - restarts instances in a managed instance group
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups managed rolling-action restart NAME
-        [--max-unavailable=MAX_UNAVAILABLE] [--region=REGION | --zone=ZONE]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups managed rolling-action restart NAME [--max-unavailable=MAX_UNAVAILABLE] [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instance-groups managed rolling-action restart restarts
-    instances in a managed instance group, effectively performing a stop and
-    start request. Note, if your request requires that the instance be replaced
-    to pick up changes, a forced replace will be performed instead.
+*gcloud compute instance-groups managed rolling-action restart* restarts instances in a managed instance group, effectively
+performing a stop and start request. Note, if your request
+requires that the instance be replaced to pick up changes, a forced
+`replace` will be performed instead.
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the managed instance group to operate on.
+- `NAME`
+
+Name of the managed instance group to operate on.
 
 ## FLAGS
 
-     --max-unavailable=MAX_UNAVAILABLE
-        Maximum number of instances that can be unavailable during the update
-        process. This can be a fixed number (e.g. 5) or a percentage of size to
-        the managed instance group (e.g. 10%). Defaults to the number of zones
-        in which the managed instance group operates.
+- `--max-unavailable=MAX_UNAVAILABLE`
 
-     At most one of these can be specified:
+Maximum number of instances that can be unavailable during the update process. This can be a fixed number (e.g. 5) or a percentage of size to the managed instance group (e.g. 10%). Defaults to the number of zones in which the managed instance group operates.
 
-       --region=REGION
-          Region of the managed instance group to operate on. If not specified,
-          you might be prompted to select a region (interactive mode only).
+> **Argument Group:** At most one of these can be specified:
 
-          A list of regions can be fetched by running:
+- `--region=REGION`
 
-              $ gcloud compute regions list
+Region of the managed instance group to operate on. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-          Overrides the default compute/region property value for this command
-          invocation.
+A list of regions can be fetched by running:
 
-       --zone=ZONE
-          Zone of the managed instance group to operate on. If not specified,
-          you might be prompted to select a zone (interactive mode only).
+```bash
+gcloud compute regions list
+```
 
-          A list of zones can be fetched by running:
+Overrides the default *compute/region* property value for this command invocation.
 
-              $ gcloud compute zones list
+- `--zone=ZONE`
 
-          Overrides the default compute/zone property value for this command
-          invocation.
+Zone of the managed instance group to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only).
+
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+Overrides the default *compute/zone* property value for this command invocation.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

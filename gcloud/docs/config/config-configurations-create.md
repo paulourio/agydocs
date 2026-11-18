@@ -2,48 +2,47 @@
 
 ## NAME
 
-    gcloud config configurations create - creates a new named configuration
+gcloud config configurations create - creates a new named configuration
 
 ## SYNOPSIS
 
 ```bash
-    gcloud config configurations create CONFIGURATION_NAME [--no-activate]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud config configurations create CONFIGURATION_NAME [--no-activate] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Creates a new named configuration.
+Creates a new named configuration.
 
-    Except for special cases (NONE), configuration names start with a lower
-    case letter and contain only lower case letters a-z, digits 0-9, and
-    hyphens '-'.
+Except for special cases (NONE), configuration names start with a
+lower case letter and contain only lower case letters a-z, digits 0-9,
+and hyphens '-'.
 
-    See [`gcloud topic configurations`](../topic/topic-configurations.md) for an overview of named configurations.
+See `[`gcloud topic configurations`](../topic/topic-configurations.md)` for an overview of named
+configurations.
 
 ## EXAMPLES
 
-    To create a new named configuration, run:
+To create a new named configuration, run:
 
-        $ gcloud config configurations create my-config
+```bash
+gcloud config configurations create my-config
+```
 
 ## POSITIONAL ARGUMENTS
 
-     CONFIGURATION_NAME
-        Name of the configuration to create
+- `CONFIGURATION_NAME`
+
+Name of the configuration to create
 
 ## FLAGS
 
-     --activate
-        If true, activate this configuration upon create. Enabled by default,
-        use --no-activate to disable.
+- `--activate`
+
+If true, activate this configuration upon create. Enabled by default, use *--no-activate* to disable.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

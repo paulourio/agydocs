@@ -1,0 +1,36 @@
+# gcloud sql operations cancel
+
+## NAME
+
+gcloud sql operations cancel - cancels a Cloud SQL instance operation
+
+## SYNOPSIS
+
+```bash
+gcloud sql operations cancel OPERATION [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Cancels a Cloud SQL instance operation.
+
+## EXAMPLES
+
+To cancel an operation with the id "prod-operation-id",
+like "acb40108-a483-4a8b-8a5c-e27100000032", run:
+
+```bash
+gcloud sql operations cancel prod-operation-id
+```
+
+## POSITIONAL ARGUMENTS
+
+- `OPERATION`
+
+Name that uniquely identifies the operation.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

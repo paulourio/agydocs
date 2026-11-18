@@ -1,0 +1,59 @@
+# gcloud storage buckets anywhere-caches update
+
+## NAME
+
+gcloud storage buckets anywhere-caches update - update Anywhere Cache instances
+
+## SYNOPSIS
+
+```bash
+gcloud storage buckets anywhere-caches update ID [ID ...] [--[no-]enable-ingest-on-write] [--ttl=TTL] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Update one or more Anywhere Cache instances. A cache instance can be
+updated if its state is created or pending creation.
+
+## EXAMPLES
+
+The following command updates cache entry's ttl, and admisson policy of
+anywhere cache instance in bucket `_my-bucket_` having anywhere_cache_id
+`_my-cache-id_`:
+
+```bash
+gcloud storage buckets anywhere-caches update \
+    my-bucket/my-cache-id --ttl=6h \
+    --admission-policy='ADMIT_ON_SECOND_MISS'
+```
+
+The following command updates cache entry's ttl of anywhere cache
+instances in bucket `_bucket-1_` and `_bucket-2_` having anywhere_cache_id
+`_my-cache-id-1_`, and `_my-cache-id-2_` respectively:
+
+```bash
+gcloud storage buckets anywhere-caches update \
+    bucket-1/my-cache-id-1 bucket-2/my-cache-id-2 --ttl=6h
+```
+
+## POSITIONAL ARGUMENTS
+
+- _ID_ [_ID_ ...]
+
+Identifiers for a Anywhere Cache Instance.They are combination of bucket_name/anywhere_cache_id. For example : test-bucket/my-cache-id.
+
+## FLAGS
+
+- `--[no-]enable-ingest-on-write`
+
+Enables the Ingest-on-Write feature on the bucket. Use *--enable-ingest-on-write* to enable and *--no-enable-ingest-on-write* to disable.
+
+- `--ttl=TTL`
+
+Cache entry time-to-live. Default to 24h if not provided.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

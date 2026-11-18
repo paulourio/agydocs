@@ -2,42 +2,43 @@
 
 ## NAME
 
-    gcloud compute networks delete - delete Compute Engine networks
+gcloud compute networks delete - delete Compute Engine networks
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute networks delete NAME [NAME ...] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute networks delete NAME [NAME ...] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute networks delete deletes one or more Compute Engine networks.
-    Networks can only be deleted when no other resources (e.g., virtual machine
-    instances) refer to them.
+*gcloud compute networks delete* deletes one or more Compute Engine
+networks. Networks can only be deleted when no other resources
+(e.g., virtual machine instances) refer to them.
 
 ## EXAMPLES
 
-    To delete a network with the name 'network-name', run:
+To delete a network with the name 'network-name', run:
 
-        $ gcloud compute networks delete network-name
+```bash
+gcloud compute networks delete network-name
+```
 
-    To delete two networks with the names 'network-name1' and 'network-name2',
-    run:
+To delete two networks with the names 'network-name1' and 'network-name2',
+run:
 
-        $ gcloud compute networks delete network-name1 network-name2
+```bash
+gcloud compute networks delete network-name1 network-name2
+```
 
 ## POSITIONAL ARGUMENTS
 
-     NAME [NAME ...]
-        Names of the networks to delete.
+- _NAME_ [_NAME_ ...]
+
+Names of the networks to delete.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

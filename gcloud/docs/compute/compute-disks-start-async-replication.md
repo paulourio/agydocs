@@ -2,111 +2,118 @@
 
 ## NAME
 
-    gcloud compute disks start-async-replication - start asynchronous
-        replication on a Compute Engine persistent disk
+gcloud compute disks start-async-replication - start asynchronous replication on a Compute Engine persistent disk
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute disks start-async-replication DISK_NAME
-        --secondary-disk=SECONDARY_DISK (--region=REGION | --zone=ZONE)
-        (--secondary-disk-region=SECONDARY_DISK_REGION
-          | --secondary-disk-zone=SECONDARY_DISK_ZONE)
-        [--secondary-disk-project=SECONDARY_DISK_PROJECT]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute disks start-async-replication DISK_NAME --secondary-disk=SECONDARY_DISK (--region=REGION | --zone=ZONE) (--secondary-disk-region=SECONDARY_DISK_REGION | --secondary-disk-zone=SECONDARY_DISK_ZONE) [--secondary-disk-project=SECONDARY_DISK_PROJECT] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute disks start-async-replication starts async replication on a
-    Compute Engine persistent disk. This command must be invoked on the primary
-    disk and --secondary-disk must be provided.
+*gcloud compute disks start-async-replication* starts async replication on a Compute Engine persistent
+disk. This command must be invoked on the primary disk and
+`--secondary-disk` must be provided.
 
 ## EXAMPLES
 
-    Start replication from the primary disk 'my-disk-1' in zone us-east1-a to
-    the secondary disk 'my-disk-2' in zone us-west1-a:
+Start replication from the primary disk 'my-disk-1' in zone us-east1-a
+to the secondary disk 'my-disk-2' in zone us-west1-a:
 
-        $ gcloud compute disks start-async-replication my-disk-1 \
-            --zone=us-east1-a --secondary-disk=my-disk-2 \
-            --secondary-disk-zone=us-west1-a
+```bash
+gcloud compute disks start-async-replication my-disk-1 \
+    --zone=us-east1-a --secondary-disk=my-disk-2 \
+    --secondary-disk-zone=us-west1-a
+```
 
 ## POSITIONAL ARGUMENTS
 
-     DISK_NAME
-        Name of the disk to operate on.
+- `DISK_NAME`
+
+Name of the disk to operate on.
 
 ## REQUIRED FLAGS
 
-     --secondary-disk=SECONDARY_DISK
-        Secondary disk for asynchronous replication. This flag is required when
-        starting replication.
+- `--secondary-disk=SECONDARY_DISK`
 
-     Exactly one of these must be specified:
+Secondary disk for asynchronous replication. This flag is required when
+starting replication.
 
-       --region=REGION
-          Region of the disk to operate on. If not specified, you might be
-          prompted to select a region (interactive mode only).
+> **Argument Group:** Exactly one of these must be specified:
 
-          To avoid prompting when this flag is omitted, you can set the
-          compute/region property:
+- `--region=REGION`
 
-              $ gcloud config set compute/region REGION
+Region of the disk to operate on. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-          A list of regions can be fetched by running:
+To avoid prompting when this flag is omitted, you can set the
+`_compute/region_` property:
 
-              $ gcloud compute regions list
+```bash
+gcloud config set compute/region REGION
+```
 
-          To unset the property, run:
+A list of regions can be fetched by running:
 
-              $ gcloud config unset compute/region
+```bash
+gcloud compute regions list
+```
 
-          Alternatively, the region can be stored in the environment variable
-          CLOUDSDK_COMPUTE_REGION.
+To unset the property, run:
 
-       --zone=ZONE
-          Zone of the disk to operate on. If not specified and the compute/zone
-          property isn't set, you might be prompted to select a zone
-          (interactive mode only).
+```bash
+gcloud config unset compute/region
+```
 
-          To avoid prompting when this flag is omitted, you can set the
-          compute/zone property:
+Alternatively, the region can be stored in the environment
+variable `_CLOUDSDK_COMPUTE_REGION_`.
 
-              $ gcloud config set compute/zone ZONE
+- `--zone=ZONE`
 
-          A list of zones can be fetched by running:
+Zone of the disk to operate on. If not specified and the `_compute/zone_` property isn't set, you
+might be prompted to select a zone (interactive mode only).
 
-              $ gcloud compute zones list
+To avoid prompting when this flag is omitted, you can set the
+`_compute/zone_` property:
 
-          To unset the property, run:
+```bash
+gcloud config set compute/zone ZONE
+```
 
-              $ gcloud config unset compute/zone
+A list of zones can be fetched by running:
 
-          Alternatively, the zone can be stored in the environment variable
-          CLOUDSDK_COMPUTE_ZONE.
+```bash
+gcloud compute zones list
+```
 
-     Exactly one of these must be specified:
+To unset the property, run:
 
-       --secondary-disk-region=SECONDARY_DISK_REGION
-          Region of the secondary disk for asynchronous replication. Overrides
-          the default compute/region property value for this command
-          invocation.
+```bash
+gcloud config unset compute/zone
+```
 
-       --secondary-disk-zone=SECONDARY_DISK_ZONE
-          Zone of the secondary disk for asynchronous replication. Overrides
-          the default compute/zone property value for this command invocation.
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
+
+> **Argument Group:** Exactly one of these must be specified:
+
+- `--secondary-disk-region=SECONDARY_DISK_REGION`
+
+Region of the secondary disk for asynchronous replication. Overrides the default *compute/region* property value for this command invocation.
+
+- `--secondary-disk-zone=SECONDARY_DISK_ZONE`
+
+Zone of the secondary disk for asynchronous replication. Overrides the default *compute/zone* property value for this command invocation.
 
 ## SECONDARY DISK FLAGS
 
-     --secondary-disk-project=SECONDARY_DISK_PROJECT
-        Project of the secondary disk for asynchronous replication.
+- `--secondary-disk-project=SECONDARY_DISK_PROJECT`
+
+Project of the secondary disk for asynchronous replication.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

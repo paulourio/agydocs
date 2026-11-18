@@ -1,0 +1,57 @@
+# gcloud compute networks peerings cancel-request-delete
+
+## NAME
+
+gcloud compute networks peerings cancel-request-delete - cancel deletion request of a Compute Engine network peering
+
+## SYNOPSIS
+
+```bash
+gcloud compute networks peerings cancel-request-delete NAME --network=NETWORK [--async] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+*gcloud compute networks peerings cancel-request-delete* is used to cancel a pending request to delete a consensus peering
+between two networks.
+
+## EXAMPLES
+
+To cancel a request to delete a consensus peering with the name
+'peering-name' between the network 'local-network' and the network
+'peer-network', run:
+
+```bash
+gcloud compute networks peerings cancel-request-delete \
+  peering-name --network=local-network
+```
+
+```bash
+gcloud compute networks peerings cancel-request-delete \
+  peering-name --network=peer-network
+```
+
+## POSITIONAL ARGUMENTS
+
+- `NAME`
+
+The name of the peering.
+
+## REQUIRED FLAGS
+
+- `--network=NETWORK`
+
+The name of the network in the current project containing the peering.
+
+## OPTIONAL FLAGS
+
+- `--async`
+
+Return immediately, without waiting for the operation in progress to
+complete.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

@@ -2,57 +2,69 @@
 
 ## NAME
 
-    gcloud run jobs executions tasks describe - obtain details about tasks
+gcloud run jobs executions tasks describe - obtain details about tasks
 
 ## SYNOPSIS
 
 ```bash
-    gcloud run jobs executions tasks describe TASK [--region=REGION]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud run jobs executions tasks describe TASK [--endpoint-mode=ENDPOINT_MODE] [--region=REGION] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Obtain details about tasks.
+Obtain details about tasks.
 
 ## EXAMPLES
 
-    To describe a task:
+To describe a task:
 
-        $ gcloud run jobs executions tasks describe my-task
+```bash
+gcloud run jobs executions tasks describe my-task
+```
 
 ## POSITIONAL ARGUMENTS
 
-     Task resource - Task to describe. This represents a Cloud resource. (NOTE)
-     Some attributes are not given arguments in this group but can be set in
-     other ways.
+> **Argument Group:** Task resource - Task to describe. This represents a Cloud resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
 
-     To set the project attribute:
-      * provide the argument TASK on the command line with a fully specified
-        name;
-      * provide the argument --project on the command line;
-      * set the property core/project.
+To set the `project` attribute:
+* provide the argument `TASK` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
 
-     This must be specified.
+This must be specified.
 
-       TASK
-          ID of the Task or fully qualified identifier for the Task.
+- `TASK`
 
-          To set the tasks attribute:
-          + provide the argument TASK on the command line.
+ID of the Task or fully qualified identifier for the Task.
+
+To set the `tasks` attribute:
+* provide the argument `TASK` on the command line.
 
 ## FLAGS
 
-     --region=REGION
-        Region in which the resource can be found. Alternatively, set the
-        property [run/region].
+- `--endpoint-mode=ENDPOINT_MODE`
+
+Specifies endpoint mode for a given command. Regional endpoints
+provide enhanced data residency and reliability by ensuring your
+request is handled entirely within the specified Google Cloud region.
+This differs from global endpoints, which may process parts of the
+request outside the target region. Overrides the default *regional/endpoint_mode* property value for this command invocation. _ENDPOINT_MODE_ must be one of:
+
+- **global**: (Default) Use global rather than regional endpoints.
+- **regional**: Only use regional endpoints. An error will be raised if a regional endpoint is not available for a given command.
+- **regional-preferred**: Use regional endpoints when available, otherwise use global endpoints. Recommended for most users.
+:::
+
+- `--region=REGION`
+
+Region in which the resource can be found. Alternatively, set the property [run/region].
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.
+
+## REGIONAL ENDPOINTS
+
+This command supports regional endpoints. To use regional endpoints for this command, use the `--endpoint-mode=regional-preferred` flag. To use regional endpoints by default, run `[`gcloud config set`](../config/config-set.md)  regional/endpoint_mode regional-preferred`.

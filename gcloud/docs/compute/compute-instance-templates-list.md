@@ -2,99 +2,99 @@
 
 ## NAME
 
-    gcloud compute instance-templates list - list Google Compute Engine
-        instance templates
+gcloud compute instance-templates list - list Google Compute Engine instance templates
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-templates list [NAME ...]
-        [--regexp=REGEXP, -r REGEXP] [--global | --regions=[REGION,...]]
-        [--filter=EXPRESSION] [--limit=LIMIT] [--page-size=PAGE_SIZE]
-        [--sort-by=[FIELD,...]] [--uri] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-templates list [NAME ...] [--regexp=REGEXP, -r REGEXP] [--global | --regions=[REGION,...]] [--filter=EXPRESSION] [--limit=LIMIT] [--page-size=PAGE_SIZE] [--sort-by=[FIELD,...]] [--uri] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instance-templates list displays all Google Compute Engine
-    instance templates in a project.
+*gcloud compute instance-templates list* displays all Google Compute Engine instance templates in a project.
 
 ## EXAMPLES
 
-    To list all instance templates in a project in table form, run:
+To list all instance templates in a project in table form, run:
 
-        $ gcloud compute instance-templates list
+```bash
+gcloud compute instance-templates list
+```
 
-    To list the URIs of all instance templates in a project, run:
+To list the URIs of all instance templates in a project, run:
 
-        $ gcloud compute instance-templates list --uri
+```bash
+gcloud compute instance-templates list --uri
+```
 
 ## POSITIONAL ARGUMENTS
 
-     [NAME ...]
-        (DEPRECATED) If provided, show details for the specified names and/or
-        URIs of resources.
+- [_NAME_ ...]
 
-        Argument NAME is deprecated. Use --filter="name=( 'NAME' ... )"
-        instead.
+(DEPRECATED) If provided, show details for the specified names and/or URIs of resources.
+
+Argument `NAME` is deprecated. Use `--filter="name=( 'NAME' ... )"` instead.
 
 ## FLAGS
 
-     --regexp=REGEXP, -r REGEXP
-        (DEPRECATED) Regular expression to filter the names of the results on.
-        Any names that do not match the entire regular expression will be
-        filtered out.
+- **--regexp**=_REGEXP_, **-r** _REGEXP_
 
-        Flag --regexp is deprecated. Use --filter="name~'REGEXP'" instead.
+(DEPRECATED)         Regular expression to filter the names of the results  on. Any names
+        that do not match the entire regular expression will be filtered out.
 
-     At most one of these can be specified:
+Flag `--regexp` is deprecated. Use `--filter="name~'REGEXP'"` instead.
 
-       --global
-          If provided, only global resources are shown.
+> **Argument Group:** At most one of these can be specified:
 
-       --regions=[REGION,...]
-          If provided, only regional resources are shown. If arguments are
-          provided, only resources from the given regions are shown.
+- `--global`
+
+If provided, only global resources are shown.
+
+- `--regions=[REGION,...]`
+
+If provided, only regional resources are shown. If arguments are provided, only resources from the given regions are shown.
 
 ## LIST COMMAND FLAGS
 
-     --filter=EXPRESSION
-        Apply a Boolean filter EXPRESSION to each resource item to be listed.
-        If the expression evaluates True, then that item is listed. For more
-        details and examples of filter expressions, run [`gcloud topic filters`](../topic/topic-filters.md).
-        This flag interacts with other flags that are applied in this order:
-        --flatten, --sort-by, --filter, --limit.
+- `--filter=EXPRESSION`
 
-     --limit=LIMIT
-        Maximum number of resources to list. The default is unlimited. This
-        flag interacts with other flags that are applied in this order:
-        --flatten, --sort-by, --filter, --limit.
+Apply a Boolean filter _EXPRESSION_ to each resource item to be listed.
+If the expression evaluates `True`, then that item is listed. For more
+details and examples of filter expressions, run [`gcloud topic filters`](../topic/topic-filters.md). This
+flag interacts with other flags that are applied in this order: *--flatten*,
+*--sort-by*, *--filter*, *--limit*.
 
-     --page-size=PAGE_SIZE
-        Some services group resource list output into pages. This flag
-        specifies the maximum number of resources per page. The default is
-        determined by the service if it supports paging, otherwise it is
-        unlimited (no paging). Paging may be applied before or after --filter
-        and --limit depending on the service.
+- `--limit=LIMIT`
 
-     --sort-by=[FIELD,...]
-        Comma-separated list of resource field key names to sort by. The
-        default order is ascending. Prefix a field with ``~'' for descending
-        order on that field. This flag interacts with other flags that are
-        applied in this order: --flatten, --sort-by, --filter, --limit.
+Maximum number of resources to list. The default is *unlimited*.
+This flag interacts with other flags that are applied in this order:
+*--flatten*, *--sort-by*, *--filter*, *--limit*.
 
-     --uri
-        Print a list of resource URIs instead of the default output, and change
-        the command output to a list of URIs. If this flag is used with
-        --format, the formatting is applied on this URI list. To display URIs
-        alongside other keys instead, use the uri() transform.
+- `--page-size=PAGE_SIZE`
+
+Some services group resource list output into pages. This flag specifies
+the maximum number of resources per page. The default is determined by the
+service if it supports paging, otherwise it is *unlimited* (no paging).
+Paging may be applied before or after *--filter* and *--limit* depending
+on the service.
+
+- `--sort-by=[FIELD,...]`
+
+Comma-separated list of resource field key names to sort by. The
+default order is ascending. Prefix a field with ``~'' for descending
+order on that field. This flag interacts with other flags that are applied
+in this order: *--flatten*, *--sort-by*, *--filter*, *--limit*.
+
+- `--uri`
+
+Print a list of resource URIs instead of the default output, and change the
+command output to a list of URIs. If this flag is used with *--format*,
+the formatting is applied on this URI list. To display URIs alongside other
+keys instead, use the *uri()* transform.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

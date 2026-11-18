@@ -1,0 +1,79 @@
+# gcloud compute routers download-named-set
+
+## NAME
+
+gcloud compute routers download-named-set - download a named set from a Compute Engine router
+
+## SYNOPSIS
+
+```bash
+gcloud compute routers download-named-set NAME --file-name=FILE_NAME --set-name=SET_NAME [--file-format=FILE_FORMAT] [--region=REGION] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+*gcloud compute routers download-named-set* downloads a named set from a Compute Engine router.
+
+## EXAMPLES
+
+To download named set `my-set` on router `my-router` in region `us-central1` to YAML file `my-set.yaml`, run:
+
+```bash
+gcloud compute routers download-named-set my-router \
+  --region=us-central1 --set-name=my-set --file-name=my-set.yaml
+```
+
+## POSITIONAL ARGUMENTS
+
+- `NAME`
+
+Name of the router with the named set to export.
+
+## REQUIRED FLAGS
+
+- `--file-name=FILE_NAME`
+
+The name of the file to download the named set configuration to.
+
+- `--set-name=SET_NAME`
+
+Name of the named set to download.
+
+## OPTIONAL FLAGS
+
+- `--file-format=FILE_FORMAT`
+
+Format of the file passed to --file-name. If not specified, the default file format is YAML. _FILE_FORMAT_ must be one of: *json*, *yaml*.
+
+- `--region=REGION`
+
+Region of the router to operate on. If not specified, you might be prompted to select a region (interactive mode
+only).
+
+To avoid prompting when this flag is omitted, you can set the
+`_compute/region_` property:
+
+```bash
+gcloud config set compute/region REGION
+```
+
+A list of regions can be fetched by running:
+
+```bash
+gcloud compute regions list
+```
+
+To unset the property, run:
+
+```bash
+gcloud config unset compute/region
+```
+
+Alternatively, the region can be stored in the environment
+variable `_CLOUDSDK_COMPUTE_REGION_`.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

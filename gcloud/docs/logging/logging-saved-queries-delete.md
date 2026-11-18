@@ -1,0 +1,73 @@
+# gcloud logging saved-queries delete
+
+## NAME
+
+gcloud logging saved-queries delete - delete a Logging saved query
+
+## SYNOPSIS
+
+```bash
+gcloud logging saved-queries delete ID --location=LOCATION [--billing-account=BILLING_ACCOUNT_ID | --folder=FOLDER_ID | --organization=ORGANIZATION_ID | --project=PROJECT_ID] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Delete a saved query.
+
+## EXAMPLES
+
+To delete a saved query in a project, run:
+
+```bash
+gcloud logging saved-queries delete MY_QUERY_ID \
+    --project=MY_PROJECT_ID --location=global
+```
+
+## POSITIONAL ARGUMENTS
+
+- `ID`
+
+ID of the saved query to delete.
+
+## REQUIRED FLAGS
+
+- `--location=LOCATION`
+
+Location of the saved query to delete.
+
+## OPTIONAL FLAGS
+
+> **Argument Group:** At most one of these can be specified:
+
+- `--billing-account=BILLING_ACCOUNT_ID`
+
+Billing account of the saved query to delete.
+
+- `--folder=FOLDER_ID`
+
+Folder of the saved query to delete.
+
+- `--organization=ORGANIZATION_ID`
+
+Organization of the saved query to delete.
+
+- `--project=PROJECT_ID`
+
+Project of the saved query to delete.
+
+The Google Cloud project ID to use for this invocation. If
+omitted, then the current project is assumed; the current project can
+be listed using `gcloud config list --format='text(core.project)'`
+and can be set using `gcloud config set project PROJECTID`.
+
+`--project` and its fallback `core/project` property play two roles
+in the invocation: they specify both the project of the resource to
+operate on, and the project for API enablement checks, quota, and
+billing. To specify a different project for quota and billing, use
+the `--billing-project` flag or the `billing/quota_project` property.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

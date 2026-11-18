@@ -2,58 +2,49 @@
 
 ## NAME
 
-    gcloud functions delete - delete a Google Cloud Function
+gcloud functions delete - delete a Google Cloud Function
 
 ## SYNOPSIS
 
 ```bash
-    gcloud functions delete (NAME : --region=REGION) [GCLOUD_WIDE_FLAG ...]
-
+gcloud functions delete (NAME : --region=REGION) [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Delete a Google Cloud Function.
+Delete a Google Cloud Function.
 
 ## POSITIONAL ARGUMENTS
 
-     Function resource - The Cloud Function name to delete. The arguments in
-     this group can be used to specify the attributes of this resource. (NOTE)
-     Some attributes are not given arguments in this group but can be set in
-     other ways.
+> **Argument Group:** Function resource - The Cloud Function name to delete. The arguments in this group can be used to specify the attributes of this resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
 
-     To set the project attribute:
-      * provide the argument NAME on the command line with a fully specified
-        name;
-      * provide the argument --project on the command line;
-      * set the property core/project.
+To set the `project` attribute:
+* provide the argument `NAME` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
 
-     This must be specified.
+This must be specified.
 
-       NAME
-          ID of the function or fully qualified identifier for the function.
+- `NAME`
 
-          To set the function attribute:
-          + provide the argument NAME on the command line.
+ID of the function or fully qualified identifier for the function.
 
-          This positional argument must be specified if any of the other
-          arguments in this group are specified.
+To set the `function` attribute:
+* provide the argument `NAME` on the command line.
 
-       --region=REGION
-          The Cloud region for the function. Overrides the default
-          functions/region property value for this command invocation.
+This positional argument must be specified if any of the other arguments in this group are specified.
 
-          To set the region attribute:
-          + provide the argument NAME on the command line with a fully
-            specified name;
-          + provide the argument --region on the command line;
-          + set the property functions/region.
+- `--region=REGION`
+
+The Cloud region for the function. Overrides the default `functions/region` property value for this command invocation.
+
+To set the `region` attribute:
+* provide the argument `NAME` on the command line with a fully specified name;
+* provide the argument `--region` on the command line;
+* set the property `functions/region`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

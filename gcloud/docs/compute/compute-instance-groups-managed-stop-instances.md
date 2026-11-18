@@ -2,78 +2,80 @@
 
 ## NAME
 
-    gcloud compute instance-groups managed stop-instances - stop instances
-        owned by a managed instance group
+gcloud compute instance-groups managed stop-instances - stop instances owned by a managed instance group
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups managed stop-instances NAME
-        --instances=INSTANCE,[INSTANCE,...] [--force]
-        [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups managed stop-instances NAME --instances=INSTANCE,[INSTANCE,...] [--force] [--no-graceful-shutdown] [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instance-groups managed stop-instances stops one or more
-    instances from a managed instance group
+*gcloud compute instance-groups managed stop-instances* stops one or more instances from a managed instance group
 
 ## EXAMPLES
 
-### To stop an instance from a managed instance group in the us-central1-a
-
-    zone, run:
+To stop an instance from a managed instance group in the us-central1-a
+zone, run:
 
         $ gcloud compute instance-groups managed stop-instances \
-        example-managed-instance-group --zone=us-central1-a \
-        --instances=example-instance
+      example-managed-instance-group --zone=us-central1-a \
+      --instances=example-instance
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the managed instance group to operate on.
+- `NAME`
+
+Name of the managed instance group to operate on.
 
 ## REQUIRED FLAGS
 
-     --instances=INSTANCE,[INSTANCE,...]
-        Names of instances to stop.
+- `--instances=INSTANCE,[INSTANCE,...]`
+
+Names of instances to stop.
 
 ## OPTIONAL FLAGS
 
-     --force
-        Immediately stop the specified instances, skipping the initial delay,
-        if one is specified in the standby policy.
+- `--force`
 
-     At most one of these can be specified:
+Immediately stop the specified instances, skipping the initial
+delay, if one is specified in the standby policy.
 
-       --region=REGION
-          Region of the managed instance group to operate on. If not specified,
-          you might be prompted to select a region (interactive mode only).
+- `--no-graceful-shutdown`
 
-          A list of regions can be fetched by running:
+End an ongoing graceful shutdown, or stop the specified instances without graceful shutdown.
 
-              $ gcloud compute regions list
+> **Argument Group:** At most one of these can be specified:
 
-          Overrides the default compute/region property value for this command
-          invocation.
+- `--region=REGION`
 
-       --zone=ZONE
-          Zone of the managed instance group to operate on. If not specified,
-          you might be prompted to select a zone (interactive mode only).
+Region of the managed instance group to operate on. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-          A list of zones can be fetched by running:
+A list of regions can be fetched by running:
 
-              $ gcloud compute zones list
+```bash
+gcloud compute regions list
+```
 
-          Overrides the default compute/zone property value for this command
-          invocation.
+Overrides the default *compute/region* property value for this command invocation.
+
+- `--zone=ZONE`
+
+Zone of the managed instance group to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only).
+
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+Overrides the default *compute/zone* property value for this command invocation.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

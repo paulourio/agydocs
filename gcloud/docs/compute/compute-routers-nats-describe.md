@@ -2,79 +2,80 @@
 
 ## NAME
 
-    gcloud compute routers nats describe - describe a NAT in a Compute Engine
-        router
+gcloud compute routers nats describe - describe a NAT in a Compute Engine router
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute routers nats describe NAME --router=ROUTER [--region=REGION]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute routers nats describe NAME --router=ROUTER [--region=REGION] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute routers nats describe is used to describe a NAT in a Compute
-    Engine router.
+*gcloud compute routers nats describe* is used to describe a NAT in a Compute Engine router.
 
 ## EXAMPLES
 
-    To describe NAT 'n1' in router 'r1', run:
+To describe NAT 'n1' in router 'r1', run:
 
-        $ gcloud compute routers nats describe n1 --router=r1 \
-            --region=us-central1
+```bash
+gcloud compute routers nats describe n1 --router=r1 \
+    --region=us-central1
+```
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the NAT to describe
+- `NAME`
+
+Name of the NAT to describe
 
 ## REQUIRED FLAGS
 
-     --router=ROUTER
-        Router to use for NAT.
+- `--router=ROUTER`
+
+Router to use for NAT.
 
 ## OPTIONAL FLAGS
 
-     --region=REGION
-        Region of the NAT to describe. If not specified, you might be prompted
-        to select a region (interactive mode only).
+- `--region=REGION`
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/region property:
+Region of the NAT to describe. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-            $ gcloud config set compute/region REGION
+To avoid prompting when this flag is omitted, you can set the
+`_compute/region_` property:
 
-        A list of regions can be fetched by running:
+```bash
+gcloud config set compute/region REGION
+```
 
-            $ gcloud compute regions list
+A list of regions can be fetched by running:
 
-        To unset the property, run:
+```bash
+gcloud compute regions list
+```
 
-            $ gcloud config unset compute/region
+To unset the property, run:
 
-        Alternatively, the region can be stored in the environment variable
-        CLOUDSDK_COMPUTE_REGION.
+```bash
+gcloud config unset compute/region
+```
+
+Alternatively, the region can be stored in the environment
+variable `_CLOUDSDK_COMPUTE_REGION_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.
 
 ## API REFERENCE
 
-    This command, when specified without alpha or beta, uses the
-    compute/v1/routers API. The full documentation for this API can be found
-    at: https://cloud.google.com/compute/docs/reference/rest/v1/routers/
+This command, when specified without alpha or beta, uses the compute/v1/routers API. The full documentation
+for this API can be found at: https://cloud.google.com/compute/docs/reference/rest/v1/routers/
 
-    The beta command uses the compute/beta/routers API. The full documentation
-    for this API can be found at:
-    https://cloud.google.com/compute/docs/reference/rest/beta/routers/
+The beta command uses the compute/beta/routers API. The full documentation
+for this API can be found at: https://cloud.google.com/compute/docs/reference/rest/beta/routers/
 
-    The alpha command uses the compute/alpha/routers API. Full documentation is
-    not available for the alpha API.
+The alpha command uses the compute/alpha/routers API. Full documentation is not available for the alpha API.

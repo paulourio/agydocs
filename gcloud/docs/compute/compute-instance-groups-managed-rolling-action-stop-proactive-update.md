@@ -2,59 +2,57 @@
 
 ## NAME
 
-    gcloud compute instance-groups managed rolling-action stop-proactive-update
-        - stop the proactive update process of managed instance group
+gcloud compute instance-groups managed rolling-action stop-proactive-update - stop the proactive update process of managed instance group
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups managed rolling-action stop-proactive-update
-        NAME [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups managed rolling-action stop-proactive-update NAME [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-### This command changes the update type of the managed instance group to
-
-    opportunistic.
+This command changes the update type of the managed instance group to
+opportunistic.
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the managed instance group to operate on.
+- `NAME`
+
+Name of the managed instance group to operate on.
 
 ## FLAGS
 
-     At most one of these can be specified:
+> **Argument Group:** At most one of these can be specified:
 
-       --region=REGION
-          Region of the managed instance group to operate on. If not specified,
-          you might be prompted to select a region (interactive mode only).
+- `--region=REGION`
 
-          A list of regions can be fetched by running:
+Region of the managed instance group to operate on. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-              $ gcloud compute regions list
+A list of regions can be fetched by running:
 
-          Overrides the default compute/region property value for this command
-          invocation.
+```bash
+gcloud compute regions list
+```
 
-       --zone=ZONE
-          Zone of the managed instance group to operate on. If not specified,
-          you might be prompted to select a zone (interactive mode only).
+Overrides the default *compute/region* property value for this command invocation.
 
-          A list of zones can be fetched by running:
+- `--zone=ZONE`
 
-              $ gcloud compute zones list
+Zone of the managed instance group to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only).
 
-          Overrides the default compute/zone property value for this command
-          invocation.
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+Overrides the default *compute/zone* property value for this command invocation.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

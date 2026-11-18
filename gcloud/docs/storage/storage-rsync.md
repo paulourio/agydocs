@@ -2,312 +2,353 @@
 
 ## NAME
 
-    gcloud storage rsync - synchronize content of two buckets/directories
+gcloud storage rsync - synchronize content of two buckets/directories
 
 ## SYNOPSIS
 
 ```bash
-    gcloud storage rsync SOURCE DESTINATION [--additional-headers=HEADER=VALUE]
-        [--canned-acl=PREDEFINED_ACL,
-          --predefined-acl=PREDEFINED_ACL, -a PREDEFINED_ACL]
-        [--checksums-only] [--no-clobber, -n] [--content-md5=MD5_DIGEST]
-        [--continue-on-error, -c] [--delete-unmatched-destination-objects]
-        [--dry-run] [--exclude=[REGEX,...], -x [REGEX,...]]
-        [--gzip-in-flight=[FILE_EXTENSIONS,...], -j [FILE_EXTENSIONS,...]]
-        [--gzip-in-flight-all, -J] [--no-ignore-symlinks]
-        [--include-managed-folders] [--preserve-posix, -P]
-        [--recursive, -R, -r] [--skip-if-dest-has-newer-mtime, -u]
-        [--skip-unsupported, -U]
-        [--decryption-keys=[DECRYPTION_KEY,...]
-          --encryption-key=ENCRYPTION_KEY]
-        [--cache-control=CACHE_CONTROL
-          --content-disposition=CONTENT_DISPOSITION
-          --content-encoding=CONTENT_ENCODING
-          --content-language=CONTENT_LANGUAGE --content-type=CONTENT_TYPE
-          --custom-time=CUSTOM_TIME --clear-custom-metadata
-          | --custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...]
-          | --remove-custom-metadata=[METADATA_KEYS,...]
-          --update-custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...]]
-        [--if-generation-match=GENERATION
-          --if-metageneration-match=METAGENERATION] [GCLOUD_WIDE_FLAG ...]
-
+gcloud storage rsync SOURCE_ _DESTINATION [--additional-headers=HEADER=VALUE] [--canned-acl=PREDEFINED_ACL, --predefined-acl=PREDEFINED_ACL, -a PREDEFINED_ACL] [--checksums-only] [--no-clobber, -n] [--content-md5=MD5_DIGEST] [--continue-on-error, -c] [--delete-unmatched-destination-objects] [--do-not-decompress] [--dry-run] [--exclude=[REGEX,...], -x [REGEX,...]] [--gzip-in-flight=[FILE_EXTENSIONS,...], -j [FILE_EXTENSIONS,...]] [--gzip-in-flight-all, -J] [--no-ignore-symlinks] [--include-managed-folders] [--preserve-posix, -P] [--recursive, -R, -r] [--skip-if-dest-has-newer-mtime, -u] [--skip-unsupported, -U] [--decryption-keys=[DECRYPTION_KEY,...] --encryption-key=ENCRYPTION_KEY] [--cache-control=CACHE_CONTROL --content-disposition=CONTENT_DISPOSITION --content-encoding=CONTENT_ENCODING --content-language=CONTENT_LANGUAGE --content-type=CONTENT_TYPE --custom-time=CUSTOM_TIME --clear-custom-contexts | --custom-contexts=[CUSTOM_CONTEXTS_KEYS_AND_VALUES,...] | --custom-contexts-file=CUSTOM_CONTEXTS_FILE | --remove-custom-contexts=[CUSTOM_CONTEXTS_KEYS,...] --update-custom-contexts=[CUSTOM_CONTEXTS_KEYS_AND_VALUES,...] --clear-custom-metadata | --custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...] | --remove-custom-metadata=[METADATA_KEYS,...] --update-custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...]] [--if-generation-match=GENERATION --if-metageneration-match=METAGENERATION] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud storage rsync copies to and updates objects at DESTINATION to match
-    SOURCE. SOURCE must specify a directory, bucket, or bucket subdirectory.
-    gcloud storage rsync does not copy empty directory trees, since storage
-    providers use a flat namespace
-    (https://cloud.google.com/storage/docs/folders).
+*gcloud storage rsync* copies to and updates objects at `DESTINATION` to match
+`SOURCE`. `SOURCE` must specify a directory, bucket, or bucket
+subdirectory. *gcloud storage rsync* does not copy empty directory trees,
+since storage providers use a [flat namespace](https://cloud.google.com/storage/docs/folders).
 
-    Note, shells (like bash, zsh) sometimes attempt to expand wildcards in ways
-    that can be surprising. Also, attempting to copy files whose names contain
-    wildcard characters can result in problems.
+Note, shells (like bash, zsh) sometimes attempt to expand wildcards in
+ways that can be surprising. Also, attempting to copy files whose names
+contain wildcard characters can result in problems.
 
-### If synchronizing a large amount of data between clouds you might consider
-
-    setting up a Google Compute Engine account and running gcloud storage rsync
-    there. Since gcloud storage rsync cross-provider data transfers flow
-    through the machine where gcloud storage rsync is running, doing this can
-    make your transfer run significantly faster than on your local workstation.
+If synchronizing a large amount of data between clouds you might consider
+setting up a Google Compute Engine account and running *gcloud storage rsync* there.
+Since *gcloud storage rsync* cross-provider data transfers flow through the machine
+where *gcloud storage rsync* is running, doing this can make your transfer run
+significantly faster than on your local workstation.
 
 ## EXAMPLES
 
-### To sync the contents of the local directory data to the bucket
+To sync the contents of the local directory `data` to the bucket
+gs://my-bucket/data:
 
-    gs://my-bucket/data:
+```bash
+gcloud storage rsync data gs://my-bucket/data
+```
 
-        $ gcloud storage rsync data gs://my-bucket/data
+To recurse into directories use `--recursive`:
 
-    To recurse into directories use --recursive:
+```bash
+gcloud storage rsync data gs://my-bucket/data --recursive
+```
 
-        $ gcloud storage rsync data gs://my-bucket/data --recursive
+To make the local directory `my-data` the same as the contents of
+gs://mybucket/data and delete objects in the local directory that are
+not in gs://mybucket/data:
 
-### To make the local directory my-data the same as the contents of
+```bash
+gcloud storage rsync gs://mybucket/data my-data --recursive \
+    --delete-unmatched-destination-objects
+```
 
-    gs://mybucket/data and delete objects in the local directory that are not
-    in gs://mybucket/data:
+To make the contents of gs://mybucket2 the same as gs://mybucket1 and
+delete objects in gs://mybucket2 that are not in gs://mybucket1:
 
-        $ gcloud storage rsync gs://mybucket/data my-data --recursive \
-            --delete-unmatched-destination-objects
+```bash
+gcloud storage rsync gs://mybucket1 gs://mybucket2 --recursive \
+    --delete-unmatched-destination-objects
+```
 
-    To make the contents of gs://mybucket2 the same as gs://mybucket1 and
-    delete objects in gs://mybucket2 that are not in gs://mybucket1:
+To copy all objects from `dir1` into `dir2` and delete all objects
+in `dir2` which are not in `dir1`:
 
-        $ gcloud storage rsync gs://mybucket1 gs://mybucket2 --recursive \
-            --delete-unmatched-destination-objects
+```bash
+gcloud storage rsync dir1 dir2 --recursive - \
+    --delete-unmatched-destination-objects
+```
 
-### To copy all objects from dir1 into dir2 and delete all objects in dir2
+To mirror your objects across cloud providers:
 
-    which are not in dir1:
+```bash
+gcloud storage rsync gs://my-gs-bucket s3://my-s3-bucket \
+    --recursive --delete-unmatched-destination-objects
+```
 
-        $ gcloud storage rsync dir1 dir2 --recursive - \
-            --delete-unmatched-destination-objects
+To apply gzip compression to only uploaded image files in `dir`:
 
-    To mirror your objects across cloud providers:
+```bash
+gcloud storage rsync dir gs://my-bucket/data \
+    --gzip-in-flight=jpeg,jpg,gif,png
+```
 
-        $ gcloud storage rsync gs://my-gs-bucket s3://my-s3-bucket \
-            --recursive --delete-unmatched-destination-objects
+To skip the file `dir/data1/a.txt`:
 
-    To apply gzip compression to only uploaded image files in dir:
+```bash
+gcloud storage rsync dir gs://my-bucket --exclude="data./.*\.txt$"
+```
 
-        $ gcloud storage rsync dir gs://my-bucket/data \
-            --gzip-in-flight=jpeg,jpg,gif,png
+To skip all .txt and .jpg files:
 
-    To skip the file dir/data1/a.txt:
+```bash
+gcloud storage rsync dir gs://my-bucket \
+    --exclude=".*\.txt$|.*\.jpg$"
+```
 
-        $ gcloud storage rsync dir gs://my-bucket --exclude="data./.*\.txt$"
+The contexts are preserved when using rsync to sync to Google Cloud Storage.
+However, the following command would clear all custom contexts from the
+destination object while syncing to the destination bucket.
 
-    To skip all .txt and .jpg files:
-
-        $ gcloud storage rsync dir gs://my-bucket \
-            --exclude=".*\.txt$|.*\.jpg$"
+```bash
+gcloud storage rsync gs://my-bucket/ gs://destination-bucket/ \
+    --clear-custom-contexts
+```
 
 ## POSITIONAL ARGUMENTS
 
-     SOURCE
-        The source container path.
+- `SOURCE`
 
-     DESTINATION
-        The destination container path.
+The source container path.
+
+- `DESTINATION`
+
+The destination container path.
 
 ## FLAGS
 
-     --additional-headers=HEADER=VALUE
-        Includes arbitrary headers in storage API calls. Accepts a comma
-        separated list of key=value pairs, e.g. header1=value1,header2=value2.
-        Overrides the default storage/additional_headers property value for
-        this command invocation.
+- `--additional-headers=HEADER=VALUE`
 
-     --canned-acl=PREDEFINED_ACL, --predefined-acl=PREDEFINED_ACL, -a PREDEFINED_ACL
-        Applies predefined, or "canned," ACLs to a resource. See docs for a
-        list of predefined ACL constants:
-        https://cloud.google.com/storage/docs/access-control/lists#predefined-acl
+Includes arbitrary headers in storage API calls. Accepts a comma separated list of key=value pairs, e.g. `header1=value1,header2=value2`. Overrides the default *storage/additional_headers* property value for this command invocation.
 
-     --checksums-only
-        When comparing objects with matching names at the source and
-        destination, skip modification time check and compare object hashes.
-        Normally, hashes are only compared if modification times are not
-        available.
+- **--canned-acl**=_PREDEFINED_ACL_, **--predefined-acl**=_PREDEFINED_ACL_, **-a** _PREDEFINED_ACL_
 
-     --no-clobber, -n
-        Do not overwrite existing files or objects at the destination. Skipped
-        items will be printed. This option may perform an additional GET
-        request for cloud objects before attempting an upload.
+Applies predefined, or "canned," ACLs to a resource. See docs for a list of predefined ACL constants: https://cloud.google.com/storage/docs/access-control/lists#predefined-acl
 
-     --content-md5=MD5_DIGEST
-        Manually specified MD5 hash digest for the contents of an uploaded
-        file. This flag cannot be used when uploading multiple files. The
-        custom digest is used by the cloud provider for validation.
+- `--checksums-only`
 
-     --continue-on-error, -c
-        If any operations are unsuccessful, the command will exit with a
-        non-zero exit status after completing the remaining operations. This
-        flag takes effect only in sequential execution mode (i.e. processor and
-        thread count are set to 1). Parallelism is default.
+When comparing objects with matching names at the source and destination, skip modification time check and compare object hashes. Normally, hashes are only compared if modification times are not available.
 
-     --delete-unmatched-destination-objects
-        Delete extra files under DESTINATION not found under SOURCE. By default
-        extra files are not deleted. Managed folders are not affected by this
-        flag.
+- **--no-clobber**, **-n**
 
-        Note: this option can delete data quickly if you specify the wrong
-        source and destination combination.
+Do not overwrite existing files or objects at the destination. Skipped items will be printed. This option may perform an additional GET request for cloud objects before attempting an upload.
 
-     --dry-run
-        Print what operations rsync would perform without actually executing
-        them.
+- `--content-md5=MD5_DIGEST`
 
-     --exclude=[REGEX,...], -x [REGEX,...]
-        Exclude objects matching regex pattern from rsync.
+Manually specified MD5 hash digest for the contents of an uploaded file. This flag cannot be used when uploading multiple files. The custom digest is used by the cloud provider for validation.
 
-        Note that this is a Python regular expression, not a pure wildcard
-        pattern. For example, matching a string ending in "abc" is .*abc$
-        rather than *abc. Also note that the exclude path is relative, as
-        opposed to absolute (similar to Linux rsync and tar exclude options).
+- **--continue-on-error**, **-c**
 
-        For the Windows cmd.exe command line interpreter, use ^ as an escape
-        character instead of \ and escape the | character. When using Windows
-        PowerShell, use ' instead of " and surround the | character with ".
+If any operations are unsuccessful, the command will exit with a non-zero exit status after completing the remaining operations. This flag takes effect only in sequential execution mode (i.e. processor and thread count are set to 1). Parallelism is default.
 
-     --gzip-in-flight=[FILE_EXTENSIONS,...], -j [FILE_EXTENSIONS,...]
-        Applies gzip transport encoding to any file upload whose extension
-        matches the input extension list. This is useful when uploading files
-        with compressible content such as .js, .css, or .html files. This also
-        saves network bandwidth while leaving the data uncompressed in Cloud
-        Storage.
+- `--delete-unmatched-destination-objects`
 
-        When you specify the --gzip-in-flight option, files being uploaded are
-        compressed in-memory and on-the-wire only. Both the local files and
-        Cloud Storage objects remain uncompressed. The uploaded objects retain
-        the Content-Type and name of the original files.
+Delete extra files under DESTINATION not found under SOURCE.
+By default extra files are not deleted. Managed folders are not
+affected by this flag.
 
-     --gzip-in-flight-all, -J
-        Applies gzip transport encoding to file uploads. This option works like
-        the --gzip-in-flight option described above, but it applies to all
-        uploaded files, regardless of extension.
+Note: this option can delete data quickly if you specify the wrong
+source and destination combination.
 
-        CAUTION: If some of the source files don't compress well, such as
-        binary data, using this option may result in longer uploads.
+- `--do-not-decompress`
 
-     --ignore-symlinks
-        Ignore file symlinks instead of copying what they point to. Enabled by
-        default, use --no-ignore-symlinks to disable.
+Do not automatically decompress downloaded gzip files.
 
-     --include-managed-folders
-        Includes managed folders in command operations. For transfers, gcloud
-        storage will set up managed folders in the destination with the same
-        IAM policy bindings as the source. Managed folders are only included
-        with recursive cloud-to-cloud transfers.
+- `--dry-run`
 
-     --preserve-posix, -P
-        Causes POSIX attributes to be preserved when objects are copied. With
-        this feature enabled, gcloud storage will copy several fields provided
-        by the stat command: access time, modification time, owner UID, owner
-        group GID, and the mode (permissions) of the file.
+Print what operations rsync would perform without actually executing them.
 
-        For uploads, these attributes are read off of local files and stored in
-        the cloud as custom metadata. For downloads, custom cloud metadata is
-        set as POSIX attributes on files after they are downloaded.
+- **--exclude**=[_REGEX_,...], **-x** [_REGEX_,...]
 
-        On Windows, this flag will only set and restore access time and
-        modification time because Windows doesn't have a notion of POSIX UID,
-        GID, and mode.
+Exclude objects matching regex pattern from rsync.
 
-     --recursive, -R, -r
-        Recursively copy the contents of any directories that match the source
-        path expression.
+Note that this is a Python regular expression, not a pure wildcard
+pattern. For example, matching a string ending in "abc" is
+`.*abc$` rather than `*abc`. Also note that the exclude path
+is relative, as opposed to absolute
+(similar to Linux `rsync` and `tar` exclude options).
 
-     --skip-if-dest-has-newer-mtime, -u
-        Skip operating on destination object if it has a newer modification
-        time than the source.
+For the Windows cmd.exe command line interpreter, use
+`^` as an escape character instead of `\` and escape the `|`
+character. When using Windows PowerShell, use `'` instead of
+`"` and surround the `|` character with `"`.
 
-     --skip-unsupported, -U
-        Skip objects with unsupported object types.
+- **--gzip-in-flight**=[_FILE_EXTENSIONS_,...], **-j** [_FILE_EXTENSIONS_,...]
+
+Applies gzip transport encoding to any file upload whose
+extension matches the input extension list. This is useful when
+uploading files with compressible content such as .js, .css,
+or .html files. This also saves network bandwidth while
+leaving the data uncompressed in Cloud Storage.
+
+When you specify the `--gzip-in-flight` option, files being
+uploaded are compressed in-memory and on-the-wire only. Both the local
+files and Cloud Storage objects remain uncompressed. The
+uploaded objects retain the `Content-Type` and name of the
+original files.
+
+- **--gzip-in-flight-all**, **-J**
+
+Applies gzip transport encoding to file uploads. This option
+works like the `--gzip-in-flight` option described above,
+but it applies to all uploaded files, regardless of extension.
+
+CAUTION: If some of the source files don't compress well, such
+as binary data, using this option may result in longer uploads.
+
+- `--ignore-symlinks`
+
+Ignore file symlinks instead of copying what they point to. Enabled by default, use *--no-ignore-symlinks* to disable.
+
+- `--include-managed-folders`
+
+Includes managed folders in command operations. For transfers, gcloud storage will set up managed folders in the destination with the same IAM policy bindings as the source. Managed folders are only included with recursive cloud-to-cloud transfers.
+
+- **--preserve-posix**, **-P**
+
+Causes POSIX attributes to be preserved when objects are copied. With this feature enabled,
+gcloud storage will copy several fields provided by the stat command:
+access time, modification time, owner UID, owner group GID, and the mode
+(permissions) of the file.
+
+For uploads, these attributes are read off of local files and stored in the
+cloud as custom metadata. For downloads, custom cloud metadata is set as POSIX
+attributes on files after they are downloaded.
+
+On Windows, this flag will only set and restore access time and modification
+time because Windows doesn't have a notion of POSIX UID, GID, and mode.
+
+- **--recursive**, **-R**, **-r**
+
+Recursively copy the contents of any directories that match the source path expression.
+
+- **--skip-if-dest-has-newer-mtime**, **-u**
+
+Skip operating on destination object if it has a newer modification time than the source.
+
+- **--skip-unsupported**, **-U**
+
+Skip objects with unsupported object types.
 
 ## ENCRYPTION FLAGS
 
-     --decryption-keys=[DECRYPTION_KEY,...]
-        A comma-separated list of customer-supplied encryption keys (RFC 4648
-        section 4 base64-encoded AES256 strings) that will be used to decrypt
-        Cloud Storage objects. Data encrypted with a customer-managed
-        encryption key (CMEK) is decrypted automatically, so CMEKs do not need
-        to be listed here.
+- `--decryption-keys=[DECRYPTION_KEY,...]`
 
-     --encryption-key=ENCRYPTION_KEY
-        The encryption key to use for encrypting target objects. The specified
-        encryption key can be a customer-supplied encryption key (An RFC 4648
-        section 4 base64-encoded AES256 string), or a customer-managed
-        encryption key of the form
-        projects/{project}/locations/{location}/keyRings/{key-ring}/cryptoKeys/{crypto-key}.
-        The specified key also acts as a decryption key, which is useful when
-        copying or moving encrypted data to a new location. Using this flag in
-        an objects update command triggers a rewrite of target objects.
+A comma-separated list of customer-supplied encryption keys (RFC 4648 section 4 base64-encoded AES256 strings) that will be used to decrypt Cloud Storage objects. Data encrypted with a customer-managed encryption key (CMEK) is decrypted automatically, so CMEKs do not need to be listed here.
+
+- `--encryption-key=ENCRYPTION_KEY`
+
+The encryption key to use for encrypting target objects. The specified encryption key can be a customer-supplied encryption key (An RFC 4648 section 4 base64-encoded AES256 string), or a customer-managed encryption key of the form `projects/{project}/locations/{location}/keyRings/{key-ring}/cryptoKeys/{crypto-key}`. The specified key also acts as a decryption key, which is useful when copying or moving encrypted data to a new location. Using this flag in an `objects update` command triggers a rewrite of target objects.
 
 ## OBJECT METADATA FLAGS
 
-     --cache-control=CACHE_CONTROL
-        How caches should handle requests and responses.
+- `--cache-control=CACHE_CONTROL`
 
-     --content-disposition=CONTENT_DISPOSITION
-        How content should be displayed.
+How caches should handle requests and responses.
 
-     --content-encoding=CONTENT_ENCODING
-        How content is encoded (e.g. gzip).
+- `--content-disposition=CONTENT_DISPOSITION`
 
-     --content-language=CONTENT_LANGUAGE
-        Content's language (e.g. en signifies "English").
+How content should be displayed.
 
-     --content-type=CONTENT_TYPE
-        Type of data contained in the object (e.g. text/html).
+- `--content-encoding=CONTENT_ENCODING`
 
-     --custom-time=CUSTOM_TIME
-        Custom time for Cloud Storage objects in RFC 3339 format.
+How content is encoded (e.g. `_gzip_`).
 
-     At most one of these can be specified:
+- `--content-language=CONTENT_LANGUAGE`
 
-       --clear-custom-metadata
-          Clears all custom metadata on objects. When used with
-          --preserve-posix, POSIX attributes will still be stored in custom
-          metadata.
+Content's language (e.g. `_en_` signifies "English").
 
-       --custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...]
-          Sets custom metadata on objects. When used with --preserve-posix,
-          POSIX attributes are also stored in custom metadata.
+- `--content-type=CONTENT_TYPE`
 
-       Flags that preserve unspecified existing metadata cannot be used with
-       --custom-metadata or --clear-custom-metadata, but can be specified
-       together:
+Type of data contained in the object (e.g. `_text/html_`).
 
-         --remove-custom-metadata=[METADATA_KEYS,...]
-            Removes individual custom metadata keys from objects. This flag can
-            be used with --update-custom-metadata. When used with
-            --preserve-posix, POSIX attributes specified by this flag are not
-            preserved.
+- `--custom-time=CUSTOM_TIME`
 
-         --update-custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...]
-            Adds or sets individual custom metadata key value pairs on objects.
-            Existing custom metadata not specified with this flag is not
-            changed. This flag can be used with --remove-custom-metadata. When
-            keys overlap with those provided by --preserve-posix, values
-            specified by this flag are used.
+Custom time for Cloud Storage objects in RFC 3339 format.
+
+> **Argument Group:** Group that allow users to handle object contexts.
+
+At most one of these can be specified:
+
+- `--clear-custom-contexts`
+
+Clears all custom contexts on objects.
+
+- `--custom-contexts=[CUSTOM_CONTEXTS_KEYS_AND_VALUES,...]`
+
+Sets custom contexts on objects. The existing custom contexts (if any) would be overwritten.
+
+- `--custom-contexts-file=CUSTOM_CONTEXTS_FILE`
+
+Path to a local JSON or YAML file containing custom contexts one wants to set on
+an object. For example:
+
+1. The following JSON document shows two key value
+pairs, i.e. (key1, value1) and (key2, value2):
+
+  ```
+    {
+      "key1": {"value": "value1"},
+      "key2": {"value": "value2"}
+    }
+  ```
+
+2. The following YAML document shows two key value
+pairs, i.e. (key1, value1) and (key2, value2):
+
+  ```
+    key1:
+      value: value1
+    key2:
+      value: value2
+  ```
+
+Note: Currently object contexts only supports string format for values.
+
+::: Or at least one of these can be specified:
+
+:::: Flags that preserve the existing contexts on the object, and can be specified together. However they cannot be specified with `--clear-custom-contexts`, `--custom-contexts` or `--custom-contexts-file`. If `--update-custom-contexts` and `--remove-custom-contexts` are specified together, the `--remove-custom-contexts` would be applied first on object.
+
+- `--remove-custom-contexts=[CUSTOM_CONTEXTS_KEYS,...]`
+
+Removes the custom contexts on the object, if an entry is not found, it would be ignored.
+
+- `--update-custom-contexts=[CUSTOM_CONTEXTS_KEYS_AND_VALUES,...]`
+
+Updates the custom contexts on the object, if an entry is found, it would be overwritten, otherwise the entry would be added.
+
+> **Argument Group:** At most one of these can be specified:
+
+- `--clear-custom-metadata`
+
+Clears all custom metadata on objects. When used with `--preserve-posix`, POSIX attributes will still be stored in custom metadata.
+
+- `--custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...]`
+
+Sets custom metadata on objects. When used with `--preserve-posix`, POSIX attributes are also stored in custom metadata.
+
+::: Or at least one of these can be specified:
+
+:::: Flags that preserve unspecified existing metadata cannot be used with `--custom-metadata` or `--clear-custom-metadata`, but can be specified together:
+
+- `--remove-custom-metadata=[METADATA_KEYS,...]`
+
+Removes individual custom metadata keys from objects. This flag can be used with `--update-custom-metadata`. When used with `--preserve-posix`, POSIX attributes specified by this flag are not preserved.
+
+- `--update-custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...]`
+
+Adds or sets individual custom metadata key value pairs on objects. Existing custom metadata not specified with this flag is not changed. This flag can be used with `--remove-custom-metadata`. When keys overlap with those provided by `--preserve-posix`, values specified by this flag are used.
 
 ## PRECONDITION FLAGS
 
-     --if-generation-match=GENERATION
-        Execute only if the generation matches the generation of the requested
-        object.
+- `--if-generation-match=GENERATION`
 
-     --if-metageneration-match=METAGENERATION
-        Execute only if the metageneration matches the metageneration of the
-        requested object.
+Execute only if the generation matches the generation of the requested object.
+
+- `--if-metageneration-match=METAGENERATION`
+
+Execute only if the metageneration matches the metageneration of the requested object.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

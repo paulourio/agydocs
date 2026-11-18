@@ -1,0 +1,40 @@
+# gcloud storage buckets anywhere-caches resume
+
+## NAME
+
+gcloud storage buckets anywhere-caches resume - resume Anywhere Cache instances
+
+## SYNOPSIS
+
+```bash
+gcloud storage buckets anywhere-caches resume ID [ID ...] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Resume operation could be used to revert the Paused and Disabled state.
+Once a paused/disabled cache is resumed, the cache will be set to
+RUNNING/CREATING state:
+  1. RUNNING if the cache is active.
+  2. CREATING if the cache is pending creation.
+
+## EXAMPLES
+
+The following command resume the anywhere cache instance of bucket
+`_my-bucket_` having anywhere_cache_id `_my-cache-id_`:
+
+```bash
+gcloud storage buckets anywhere-caches resume my-bucket/my-cache-id
+```
+
+## POSITIONAL ARGUMENTS
+
+- _ID_ [_ID_ ...]
+
+Identifiers for a Anywhere Cache instance. They are combination of bucket_name/anywhere_cache_id. For example : test-bucket/my-cache-id.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

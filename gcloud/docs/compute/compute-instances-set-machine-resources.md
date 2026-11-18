@@ -1,0 +1,78 @@
+# gcloud compute instances set-machine-resources
+
+## NAME
+
+gcloud compute instances set-machine-resources - set machine resources for a Compute Engine virtual machine instance
+
+## SYNOPSIS
+
+```bash
+gcloud compute instances set-machine-resources INSTANCE_NAME [--zone=ZONE] [--accelerator-count=ACCELERATOR_COUNT --accelerator-type=ACCELERATOR_TYPE] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Set machine resources, such as changing the number and/or type of accelerators, for a virtual machine instance.
+
+## EXAMPLES
+
+To change the number of accelerators and/or type of accelerators
+for an instance 'my-instance' in zone 'us-central1-a', run:
+
+```bash
+gcloud compute instances set-machine-resources my-instance \
+    --zone=us-central1-a --accelerator-type=nvidia-h100-8gb \
+    --accelerator-count=2
+```
+
+## POSITIONAL ARGUMENTS
+
+- `INSTANCE_NAME`
+
+Name of the instance to operate on. For details on valid instance names, refer to the criteria documented under the field 'name' at: https://cloud.google.com/compute/docs/reference/rest/v1/instances
+
+## FLAGS
+
+- `--zone=ZONE`
+
+Zone of the instance to operate on. If not specified, you might be prompted to select a zone (interactive mode
+only). ``gcloud`` attempts to identify the appropriate zone by searching for
+resources in your currently active project. If the zone cannot be determined,
+``gcloud`` prompts you for a selection with all available Google Cloud Platform
+zones.
+
+To avoid prompting when this flag is omitted, the user can set the
+`_compute/zone_` property:
+
+```bash
+gcloud config set compute/zone ZONE
+```
+
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+To unset the property, run:
+
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
+
+- `--accelerator-count=ACCELERATOR_COUNT`
+
+The number of accelerators to attach to the instance.
+
+- `--accelerator-type=ACCELERATOR_TYPE`
+
+The type of accelerator to attach to the instance.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

@@ -2,208 +2,205 @@
 
 ## NAME
 
-    gcloud secrets create - create a new secret
+gcloud secrets create - create a new secret
 
 ## SYNOPSIS
 
 ```bash
-    gcloud secrets create SECRET [--data-file=PATH] [--labels=[KEY=VALUE,...]]
-        [--location=LOCATION] [--regional-kms-key-name=KMS-KEY-NAME]
-        [--set-annotations=[KEY=VALUE,...]] [--tags=[KEY=VALUE,...]]
-        [--topics=[TOPICS,...]] [--version-destroy-ttl=VERSION-DESTROY-TTL]
-        [--expire-time=EXPIRE-TIME | --ttl=TTL]
-        [--next-rotation-time=NEXT_ROTATION_TIME
-          --rotation-period=ROTATION_PERIOD]
-        [--replication-policy-file=REPLICATION-POLICY-FILE
-          | --kms-key-name=KMS-KEY-NAME
-          --locations=[LOCATION,...] --replication-policy=POLICY]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud secrets create SECRET [--data-file=PATH] [--labels=[KEY=VALUE,...]] [--location=LOCATION] [--regional-kms-key-name=KMS-KEY-NAME] [--secret-type=SECRET-TYPE] [--set-annotations=[KEY=VALUE,...]] [--tags=[KEY=VALUE,...]] [--topics=[TOPICS,...]] [--version-destroy-ttl=VERSION-DESTROY-TTL] [--expire-time=EXPIRE-TIME | --ttl=TTL] [--next-rotation-time=NEXT_ROTATION_TIME --rotation-period=ROTATION_PERIOD] [--replication-policy-file=REPLICATION-POLICY-FILE | --kms-key-name=KMS-KEY-NAME --locations=[LOCATION,...] --replication-policy=POLICY] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-### Create a secret with the given name and creates a secret version with the
-
-    given data, if any. If a secret already exists with the given name, this
-    command will return an error.
+Create a secret with the given name and creates a secret version with the
+given data, if any. If a secret already exists with the given name, this
+command will return an error.
 
 ## EXAMPLES
 
-### Create a secret with an automatic replication policy without creating any
+Create a secret with an automatic replication policy without creating any
+versions:
 
-    versions:
+```bash
+gcloud secrets create my-secret
+```
 
-        $ gcloud secrets create my-secret
+Create a new secret named 'my-secret' with an automatic replication policy
+and data from a file:
 
-    Create a new secret named 'my-secret' with an automatic replication policy
-    and data from a file:
+```bash
+gcloud secrets create my-secret --data-file=/tmp/secret
+```
 
-        $ gcloud secrets create my-secret --data-file=/tmp/secret
+Create a new secret named 'my-secret' in 'us-central1' with data from a file:
 
-    Create a new secret named 'my-secret' in 'us-central1' with data from a
-    file:
+```bash
+gcloud secrets create my-secret --data-file=/tmp/secret \
+    --replication-policy=user-managed --locations=us-central1
+```
 
-        $ gcloud secrets create my-secret --data-file=/tmp/secret \
-            --replication-policy=user-managed --locations=us-central1
+Create a new secret named 'my-secret' in 'us-central1' and 'us-east1' with
+the value "s3cr3t":
 
-    Create a new secret named 'my-secret' in 'us-central1' and 'us-east1' with
-    the value "s3cr3t":
+```bash
+printf "s3cr3t" | gcloud secrets create my-secret --data-file=- \
+    --replication-policy=user-managed \
+    --locations=us-central1,us-east1
+```
 
-        $ printf "s3cr3t" | gcloud secrets create my-secret --data-file=- \
-            --replication-policy=user-managed \
-            --locations=us-central1,us-east1
+Create a new secret named 'my-secret' in 'us-central1' and 'us-east1' with
+the value "s3cr3t" in PowerShell (Note: PowerShell will add a newline to the
+resulting secret):
 
-    Create a new secret named 'my-secret' in 'us-central1' and 'us-east1' with
-    the value "s3cr3t" in PowerShell (Note: PowerShell will add a newline to
-    the resulting secret):
+```bash
+Write-Output "s3cr3t" | gcloud secrets create my-secret \
+    --data-file=- --replication-policy=user-managed \
+    --locations=us-central1,us-east1
+```
 
-        $ Write-Output "s3cr3t" | gcloud secrets create my-secret \
-            --data-file=- --replication-policy=user-managed \
-            --locations=us-central1,us-east1
+Create a secret with an automatic replication policy and a next rotation time:
 
-### Create a secret with an automatic replication policy and a next rotation
+```bash
+gcloud secrets create my-secret \
+    --next-rotation-time="2030-01-01T15:30:00-05:00"
+```
 
-    time:
+Create a secret with an automatic replication policy and a rotation period:
 
-        $ gcloud secrets create my-secret \
-            --next-rotation-time="2030-01-01T15:30:00-05:00"
+```bash
+gcloud secrets create my-secret \
+    --next-rotation-time="2030-01-01T15:30:00-05:00" \
+    --rotation-period="7200s"
+```
 
-    Create a secret with an automatic replication policy and a rotation period:
+Create a secret with delayed secret version destroy enabled:
 
-        $ gcloud secrets create my-secret \
-            --next-rotation-time="2030-01-01T15:30:00-05:00" \
-            --rotation-period="7200s"
-
-    Create a secret with delayed secret version destroy enabled:
-
-        $ gcloud secrets create my-secret --version-destroy-ttl="86400s"
+```bash
+gcloud secrets create my-secret --version-destroy-ttl="86400s"
+```
 
 ## POSITIONAL ARGUMENTS
 
-     Secret resource - The secret to create. This represents a Cloud resource.
-     (NOTE) Some attributes are not given arguments in this group but can be
-     set in other ways.
+> **Argument Group:** Secret resource - The secret to create. This represents a Cloud resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
 
-     To set the project attribute:
-      * provide the argument SECRET on the command line with a fully
-        specified name;
-      * provide the argument --project on the command line;
-      * set the property core/project.
+To set the `project` attribute:
+* provide the argument `SECRET` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
 
-     This must be specified.
+This must be specified.
 
-       SECRET
-          ID of the secret or fully qualified identifier for the secret.
+- `SECRET`
 
-          To set the secret attribute:
-          + provide the argument SECRET on the command line.
+ID of the secret or fully qualified identifier for the secret.
+
+To set the `secret` attribute:
+* provide the argument `SECRET` on the command line.
 
 ## FLAGS
 
-     --data-file=PATH
-        File path from which to read secret data. Set this to "-" to read the
-        secret data from stdin.
+- `--data-file=PATH`
 
-     --labels=[KEY=VALUE,...]
-        List of label KEY=VALUE pairs to add.
+File path from which to read secret data. Set this to "-" to read the secret data from stdin.
 
-        Keys must start with a lowercase character and contain only hyphens
-        (-), underscores (_), lowercase characters, and numbers. Values must
-        contain only hyphens (-), underscores (_), lowercase characters, and
-        numbers.
+- `--labels=[KEY=VALUE,...]`
 
-     Location resource - The location to create secret. This represents a Cloud
-     resource. (NOTE) Some attributes are not given arguments in this group but
-     can be set in other ways.
+List of label KEY=VALUE pairs to add.
 
-     To set the project attribute:
-      * provide the argument --location on the command line with a fully
-        specified name;
-      * provide the argument --project on the command line;
-      * set the property core/project.
+Keys must start with a lowercase character and contain only hyphens (`-`), underscores (```_```), lowercase characters, and numbers. Values must contain only hyphens (`-`), underscores (```_```), lowercase characters, and numbers.
 
-       --location=LOCATION
-          ID of the location or fully qualified identifier for the location.
+> **Argument Group:** Location resource - The location to create secret. This represents a Cloud resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
 
-          To set the location attribute:
-          + provide the argument --location on the command line.
+To set the `project` attribute:
+* provide the argument `--location` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
 
-     --regional-kms-key-name=KMS-KEY-NAME
-        Regional KMS key with which to encrypt and decrypt the secret. Only
-        valid for regional secrets.
+- `--location=LOCATION`
 
-     Annotations
+ID of the location or fully qualified identifier for the location.
 
-       --set-annotations=[KEY=VALUE,...]
-          List of key-value pairs to set as Annotations. All existing
-          Annotations will be removed first.
+To set the `location` attribute:
+* provide the argument `--location` on the command line.
 
-     --tags=[KEY=VALUE,...]
-        List of tags KEY=VALUE pairs to bind. Each item must be expressed as
-        <tag-key-namespaced-name>=<tag-value-short-name>.
+- `--regional-kms-key-name=KMS-KEY-NAME`
 
-        Example: 123/environment=production,123/costCenter=marketing
+Regional KMS key with which to encrypt and decrypt the secret. Only valid for regional secrets.
 
-     --topics=[TOPICS,...]
-        List of Pub/Sub topics to configure on the secret.
+- `--secret-type=SECRET-TYPE`
 
-     --version-destroy-ttl=VERSION-DESTROY-TTL
-        Secret Version Time To Live (TTL) after destruction request. For secret
-        with TTL>0, version destruction does not happen immediately on calling
-        destroy; instead, the version goes to a disabled state and destruction
-        happens after the TTL expires. See [`gcloud topic datetimes`](../topic/topic-datetimes.md) for
-        information on duration formats.
+The type of the secret. _SECRET-TYPE_ must be one of: *access-key*, *certificate*, *cloud-sql-db-credentials*, *other*, *other-db-credentials*, *secret-type-unspecified*.
 
-     Expiration.
+> **Argument Group:** Annotations
 
-     At most one of these can be specified:
+- `--set-annotations=[KEY=VALUE,...]`
 
-       --expire-time=EXPIRE-TIME
-          Timestamp at which to automatically delete the secret.
+List of key-value pairs to set as Annotations. All existing Annotations will be removed first.
 
-       --ttl=TTL
-          Duration of time (in seconds) from the running of the command until
-          the secret is automatically deleted.
+- `--tags=[KEY=VALUE,...]`
 
-     Rotation.
+List of tags KEY=VALUE pairs to bind.
+Each item must be expressed as
+`<tag-key-namespaced-name>=<tag-value-short-name>`.
 
-       --next-rotation-time=NEXT_ROTATION_TIME
-          Timestamp at which to send rotation notification.
+Example: `123/environment=production,123/costCenter=marketing`
 
-       --rotation-period=ROTATION_PERIOD
-          Duration of time (in seconds) between rotation notifications.
+- `--topics=[TOPICS,...]`
 
-     Replication policy.
+List of Pub/Sub topics to configure on the secret.
 
-     At most one of these can be specified:
+- `--version-destroy-ttl=VERSION-DESTROY-TTL`
 
-       --replication-policy-file=REPLICATION-POLICY-FILE
-          JSON or YAML file to use to read the replication policy. The file
-          must conform to
-          https://cloud.google.com/secret-manager/docs/reference/rest/v1/projects.secrets#replication.Set
-          this to "-" to read from stdin.
+Secret Version Time To Live (TTL) after destruction request. For secret with TTL>0, version destruction does not happen immediately on calling destroy; instead, the version goes to a disabled state and destruction happens after the TTL expires. See `[`gcloud topic datetimes`](../topic/topic-datetimes.md)` for information on duration formats.
 
-       Inline replication arguments.
+> **Argument Group:** Expiration.
 
-         --kms-key-name=KMS-KEY-NAME
-            Global KMS key with which to encrypt and decrypt the secret. Only
-            valid for secrets with an automatic replication policy.
+At most one of these can be specified:
 
-         --locations=[LOCATION,...]
-            Comma-separated list of locations in which the secret should be
-            replicated.
+- `--expire-time=EXPIRE-TIME`
 
-         --replication-policy=POLICY
-            The type of replication policy to apply to this secret. Allowed
-            values are "automatic" and "user-managed". If user-managed then
-            --locations must also be provided.
+Timestamp at which to automatically delete the secret.
+
+- `--ttl=TTL`
+
+Duration of time (in seconds) from the running of the command until the secret is automatically deleted.
+
+> **Argument Group:** Rotation.
+
+- `--next-rotation-time=NEXT_ROTATION_TIME`
+
+Timestamp at which to send rotation notification.
+
+- `--rotation-period=ROTATION_PERIOD`
+
+Duration of time (in seconds) between rotation notifications.
+
+> **Argument Group:** Replication policy.
+
+At most one of these can be specified:
+
+- `--replication-policy-file=REPLICATION-POLICY-FILE`
+
+JSON or YAML file to use to read the replication policy. The file must conform to https://cloud.google.com/secret-manager/docs/reference/rest/v1/projects.secrets#replication.Set this to "-" to read from stdin.
+
+::: Or at least one of these can be specified:
+
+:::: Inline replication arguments.
+
+- `--kms-key-name=KMS-KEY-NAME`
+
+Global KMS key with which to encrypt and decrypt the secret. Only valid for secrets with an automatic replication policy.
+
+- `--locations=[LOCATION,...]`
+
+Comma-separated list of locations in which the secret should be replicated.
+
+- `--replication-policy=POLICY`
+
+The type of replication policy to apply to this secret. Allowed values are "automatic" and "user-managed". If user-managed then --locations must also be provided.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

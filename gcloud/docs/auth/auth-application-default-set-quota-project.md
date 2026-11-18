@@ -1,0 +1,44 @@
+# gcloud auth application-default set-quota-project
+
+## NAME
+
+gcloud auth application-default set-quota-project - update or add a quota project in application default credentials (ADC)
+
+## SYNOPSIS
+
+```bash
+gcloud auth application-default set-quota-project QUOTA_PROJECT_ID [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+A quota project is a Google Cloud Project that will be used for billing
+and quota limits.
+
+Before running this command, an ADC must already be generated using
+[`gcloud auth application-default login`](auth-application-default-login.md).
+The quota project defined in the ADC will be used by the Google client
+libraries.
+The existing application default credentials must have the
+`serviceusage.services.use` permission on the given project.
+
+## EXAMPLES
+
+To update the quota project in application default credentials to
+`my-quota-project`, run:
+
+```bash
+gcloud auth application-default set-quota-project my-quota-project
+```
+
+## POSITIONAL ARGUMENTS
+
+- `QUOTA_PROJECT_ID`
+
+Quota project ID to add to application default credentials. If a quota project already exists, it will be updated.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

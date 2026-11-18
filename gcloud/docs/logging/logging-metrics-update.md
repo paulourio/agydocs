@@ -1,0 +1,101 @@
+# gcloud logging metrics update
+
+## NAME
+
+gcloud logging metrics update - update the definition of a logs-based metric
+
+## SYNOPSIS
+
+```bash
+gcloud logging metrics update METRIC_NAME (--config-from-file=PATH_TO_FILE | --bucket-name=BUCKET_NAME --description=DESCRIPTION --log-filter=LOG_FILTER) [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Update the description or the filter expression of an existing
+logs-based metric.
+
+For more information, see the logs-based metrics overview at:
+<https://cloud.google.com/logging/docs/logs-based-metrics>.
+
+## EXAMPLES
+
+To update the description of a metric called high_severity_count, run:
+
+```bash
+gcloud logging metrics update high_severity_count \
+    --description="Count of high-severity log entries."
+```
+
+To update the filter expression of the metric, run:
+
+```bash
+gcloud logging metrics update high_severity_count \
+    --log-filter="severity >= WARNING"
+```
+
+Detailed information about filters can be found at:
+<https://cloud.google.com/logging/docs/view/logging-query-language>
+
+For advanced features such as user-defined labels and distribution
+metrics, update using a config file:
+
+```bash
+gcloud logging metrics update high_severity_count \
+    --config-from-file=$PATH_TO_FILE
+```
+
+The config file should be in YAML format. Detailed information about
+how to configure metrics can be found at:
+<https://cloud.google.com/logging/docs/reference/v2/rest/v2/projects.metrics#LogMetric>.
+
+For an example of the file structure for a distribution metric, see:
+<https://cloud.google.com/logging/docs/logs-based-metrics/distribution-metrics#example>.
+
+Any top-level fields in the LogMetric definition that aren't specified
+in the config file will not be updated in the metric.
+
+To update the bucket associated with a bucket log-based metric, run:
+
+```bash
+gcloud logging metrics update my-bucket-metric \
+    --bucket-name="NEW_BUCKET_NAME"
+```
+
+## POSITIONAL ARGUMENTS
+
+- `METRIC_NAME`
+
+The name of the log-based metric to update.
+
+## REQUIRED FLAGS
+
+> **Argument Group:** Data about the metric to update.
+
+Exactly one of these must be specified:
+
+- `--config-from-file=PATH_TO_FILE`
+
+A path to a YAML file specifying the updates to be made to the logs-based metric. For an example of the file structure, see https://cloud.google.com/logging/docs/logs-based-metrics/distribution-metrics#example. Use a full or relative path to a local file containing the value of config.
+
+::: Or at least one of these can be specified:
+
+:::: Arguments to specify information about simple counter logs-based metrics.
+
+- `--bucket-name=BUCKET_NAME`
+
+The Log Bucket name which owns the log-based metric.
+
+- `--description=DESCRIPTION`
+
+A new description for the metric. If omitted, the description is not changed.
+
+- `--log-filter=LOG_FILTER`
+
+A new filter string for the metric. If omitted, the filter is not changed.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

@@ -2,387 +2,404 @@
 
 ## NAME
 
-    gcloud storage cp - upload, download, and copy Cloud Storage objects
+gcloud storage cp - upload, download, and copy Cloud Storage objects
 
 ## SYNOPSIS
 
 ```bash
-    gcloud storage cp [SOURCE ...] DESTINATION
-        [--additional-headers=HEADER=VALUE] [--all-versions, -A]
-        [--no-clobber, -n] [--content-md5=MD5_DIGEST] [--continue-on-error, -c]
-        [--daisy-chain, -D] [--do-not-decompress] [--include-managed-folders]
-        [--manifest-path=MANIFEST_PATH, -L MANIFEST_PATH]
-        [--preserve-posix, -P] [--print-created-message, -v]
-        [--read-paths-from-stdin, -I] [--recursive, -R, -r]
-        [--skip-unsupported, -U]
-        [--storage-class=STORAGE_CLASS, -s STORAGE_CLASS]
-        [--canned-acl=PREDEFINED_ACL, --predefined-acl=PREDEFINED_ACL,
-          -a PREDEFINED_ACL --[no-]preserve-acl, -p]
-        [--gzip-in-flight=[FILE_EXTENSIONS,...], -j [FILE_EXTENSIONS,...]
-          | --gzip-in-flight-all, -J
-          | --gzip-local=[FILE_EXTENSIONS,...], -z [FILE_EXTENSIONS,...]
-          | --gzip-local-all, -Z] [--ignore-symlinks | --preserve-symlinks]
-        [--decryption-keys=[DECRYPTION_KEY,...]
-          --encryption-key=ENCRYPTION_KEY]
-        [--cache-control=CACHE_CONTROL
-          --content-disposition=CONTENT_DISPOSITION
-          --content-encoding=CONTENT_ENCODING
-          --content-language=CONTENT_LANGUAGE --content-type=CONTENT_TYPE
-          --custom-time=CUSTOM_TIME --clear-custom-metadata
-          | --custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...]
-          | --remove-custom-metadata=[METADATA_KEYS,...]
-          --update-custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...]]
-        [--if-generation-match=GENERATION
-          --if-metageneration-match=METAGENERATION]
-        [--retain-until=DATETIME --retention-mode=RETENTION_MODE]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud storage cp [SOURCE ...] DESTINATION [--additional-headers=HEADER=VALUE] [--all-versions, -A] [--no-clobber, -n] [--content-md5=MD5_DIGEST] [--continue-on-error, -c] [--daisy-chain, -D] [--do-not-decompress] [--include-managed-folders] [--manifest-path=MANIFEST_PATH, -L MANIFEST_PATH] [--preserve-posix, -P] [--print-created-message, -v] [--read-paths-from-stdin, -I] [--recursive, -R, -r] [--skip-unsupported, -U] [--storage-class=STORAGE_CLASS, -s STORAGE_CLASS] [--canned-acl=PREDEFINED_ACL, --predefined-acl=PREDEFINED_ACL, -a PREDEFINED_ACL --[no-]preserve-acl, -p] [--gzip-in-flight=[FILE_EXTENSIONS,...], -j [FILE_EXTENSIONS,...] | --gzip-in-flight-all, -J | --gzip-local=[FILE_EXTENSIONS,...], -z [FILE_EXTENSIONS,...] | --gzip-local-all, -Z] [--ignore-symlinks | --preserve-symlinks] [--decryption-keys=[DECRYPTION_KEY,...] --encryption-key=ENCRYPTION_KEY] [--cache-control=CACHE_CONTROL --content-disposition=CONTENT_DISPOSITION --content-encoding=CONTENT_ENCODING --content-language=CONTENT_LANGUAGE --content-type=CONTENT_TYPE --custom-time=CUSTOM_TIME --clear-custom-contexts | --custom-contexts=[CUSTOM_CONTEXTS_KEYS_AND_VALUES,...] | --custom-contexts-file=CUSTOM_CONTEXTS_FILE | --remove-custom-contexts=[CUSTOM_CONTEXTS_KEYS,...] --update-custom-contexts=[CUSTOM_CONTEXTS_KEYS_AND_VALUES,...] --clear-custom-metadata | --custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...] | --remove-custom-metadata=[METADATA_KEYS,...] --update-custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...]] [--if-generation-match=GENERATION --if-metageneration-match=METAGENERATION] [--retain-until=DATETIME --retention-mode=RETENTION_MODE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Copy data between your local file system and the cloud, within the cloud,
-    and between cloud storage providers.
+Copy data between your local file system and the cloud, within the cloud,
+and between cloud storage providers.
+
+Please Note - By default, the `cp` command does not follow directory symlinks.
+You can use the `--preserve-symlinks` flag to follow directory symlinks.
 
 ## EXAMPLES
 
-### The following command uploads all text files from the local directory to a
+The following command uploads all text files from the local directory to a
+bucket:
 
-    bucket:
+```bash
+gcloud storage cp *.txt gs://my-bucket
+```
 
-        $ gcloud storage cp *.txt gs://my-bucket
+The following command downloads all text files from a bucket to your
+current directory:
 
-### The following command downloads all text files from a bucket to your
+```bash
+gcloud storage cp gs://my-bucket/*.txt .
+```
 
-    current directory:
+The following command transfers all text files from a bucket to a
+different cloud storage provider:
 
-        $ gcloud storage cp gs://my-bucket/*.txt .
+```bash
+gcloud storage cp gs://my-bucket/*.txt s3://my-bucket
+```
 
-### The following command transfers all text files from a bucket to a different
+Use the `--recursive` option to copy an entire directory tree. The
+following command uploads the directory tree `_dir_`:
 
-    cloud storage provider:
+```bash
+gcloud storage cp --recursive dir gs://my-bucket
+```
 
-        $ gcloud storage cp gs://my-bucket/*.txt s3://my-bucket
+Recursive listings are similar to adding `**` to a query, except
+`**` matches only cloud objects and will not match prefixes. For
+example, the following would not match `_gs://my-bucket/dir/log.txt_`
 
-    Use the --recursive option to copy an entire directory tree. The following
-    command uploads the directory tree dir:
+```bash
+gcloud storage cp gs://my-bucket/**/dir dir
+```
 
-        $ gcloud storage cp --recursive dir gs://my-bucket
+`**` retrieves a flat list of objects in a single API call. However, `**`
+matches folders for non-cloud queries. For example, a folder `_dir_`
+would be copied in the following.
 
-    Recursive listings are similar to adding ** to a query, except ** matches
-    only cloud objects and will not match prefixes. For example, the following
-    would not match gs://my-bucket/dir/log.txt
+```bash
+gcloud storage cp ~/Downloads/**/dir gs://my-bucket
+```
 
-        $ gcloud storage cp gs://my-bucket/**/dir dir
+The contexts are preserved when copying to Google Cloud Storage. To overwrite
+contexts on the destination object, use `--custom-contexts` or
+`--custom-contexts-file`. For example:
 
-    ** retrieves a flat list of objects in a single API call. However, **
-    matches folders for non-cloud queries. For example, a folder dir would be
-    copied in the following.
-
-        $ gcloud storage cp ~/Downloads/**/dir gs://my-bucket
+```bash
+gcloud storage cp gs://my-bucket/object \
+    gs://destination-bucket/object \
+    --custom-contexts=key1=value1,key2=value2
+```
 
 ## POSITIONAL ARGUMENTS
 
-     [SOURCE ...]
-        The source path(s) to copy.
+- [_SOURCE_ ...]
 
-     DESTINATION
-        The destination path.
+The source path(s) to copy.
+
+- `DESTINATION`
+
+The destination path.
 
 ## FLAGS
 
-     --additional-headers=HEADER=VALUE
-        Includes arbitrary headers in storage API calls. Accepts a comma
-        separated list of key=value pairs, e.g. header1=value1,header2=value2.
-        Overrides the default storage/additional_headers property value for
-        this command invocation.
+- `--additional-headers=HEADER=VALUE`
 
-     --all-versions, -A
-        Copy all source versions from a source bucket or folder. If not set,
-        only the live version of each source object is copied.
+Includes arbitrary headers in storage API calls. Accepts a comma separated list of key=value pairs, e.g. `header1=value1,header2=value2`. Overrides the default *storage/additional_headers* property value for this command invocation.
 
-        Note: This option is only useful when the destination bucket has Object
-        Versioning enabled. Additionally, the generation numbers of copied
-        versions do not necessarily match the order of the original generation
-        numbers.
+- **--all-versions**, **-A**
 
-     --no-clobber, -n
-        Do not overwrite existing files or objects at the destination. Skipped
-        items will be printed. This option may perform an additional GET
-        request for cloud objects before attempting an upload.
+Copy all source versions from a source bucket or folder. If not set, only the
+live version of each source object is copied.
 
-     --content-md5=MD5_DIGEST
-        Manually specified MD5 hash digest for the contents of an uploaded
-        file. This flag cannot be used when uploading multiple files. The
-        custom digest is used by the cloud provider for validation.
+Note: This option is only useful when the destination bucket has Object
+Versioning enabled. Additionally, the generation numbers of copied versions do
+not necessarily match the order of the original generation numbers.
 
-     --continue-on-error, -c
-        If any operations are unsuccessful, the command will exit with a
-        non-zero exit status after completing the remaining operations. This
-        flag takes effect only in sequential execution mode (i.e. processor and
-        thread count are set to 1). Parallelism is default.
+- **--no-clobber**, **-n**
 
-     --daisy-chain, -D
-        Copy in "daisy chain" mode, which means copying an object by first
-        downloading it to the machine where the command is run, then uploading
-        it to the destination bucket. The default mode is a "copy in the
-        cloud," where data is copied without uploading or downloading. During a
-        copy in the cloud, a source composite object remains composite at its
-        destination. However, you can use daisy chain mode to change a
-        composite object into a non-composite object. Note: Daisy chain mode is
-        automatically used when copying between providers.
+Do not overwrite existing files or objects at the destination. Skipped items will be printed. This option may perform an additional GET request for cloud objects before attempting an upload.
 
-     --do-not-decompress
-        Do not automatically decompress downloaded gzip files.
+- `--content-md5=MD5_DIGEST`
 
-     --include-managed-folders
-        Includes managed folders in command operations. For transfers, gcloud
-        storage will set up managed folders in the destination with the same
-        IAM policy bindings as the source. Managed folders are only included
-        with recursive cloud-to-cloud transfers. Please note that for
-        hierarchical namespace buckets, managed folders are always included.
-        Hence this flag would not be applicable to hierarchical namespace
-        buckets.
+Manually specified MD5 hash digest for the contents of an uploaded file. This flag cannot be used when uploading multiple files. The custom digest is used by the cloud provider for validation.
 
-     --manifest-path=MANIFEST_PATH, -L MANIFEST_PATH
-        Outputs a manifest log file with detailed information about each item
-        that was copied. This manifest contains the following information for
-        each item:
+- **--continue-on-error**, **-c**
 
-        * Source path.
-        * Destination path.
-        * Source size.
-        * Bytes transferred.
-        * MD5 hash.
-        * Transfer start time and date in UTC and ISO 8601 format.
-        * Transfer completion time and date in UTC and ISO 8601 format.
-        * Final result of the attempted transfer: OK, error, or skipped.
-        * Details, if any.
+If any operations are unsuccessful, the command will exit with a non-zero exit status after completing the remaining operations. This flag takes effect only in sequential execution mode (i.e. processor and thread count are set to 1). Parallelism is default.
 
-        If the manifest file already exists, gcloud storage appends log items
-        to the existing file.
+- **--daisy-chain**, **-D**
 
-        Objects that are marked as "OK" or "skipped" in the existing manifest
-        file are not retried by future commands. Objects marked as "error" are
-        retried.
+Copy in "daisy chain" mode, which means copying an object by first downloading it to the machine where the command is run, then uploading it to the destination bucket. The default mode is a "copy in the cloud," where data is copied without uploading or downloading. During a copy in the cloud, a source composite object remains composite at its destination. However, you can use daisy chain mode to change a composite object into a non-composite object. Note: Daisy chain mode is automatically used when copying between providers.
 
-     --preserve-posix, -P
-        Causes POSIX attributes to be preserved when objects are copied. With
-        this feature enabled, gcloud storage will copy several fields provided
-        by the stat command: access time, modification time, owner UID, owner
-        group GID, and the mode (permissions) of the file.
+- `--do-not-decompress`
 
-        For uploads, these attributes are read off of local files and stored in
-        the cloud as custom metadata. For downloads, custom cloud metadata is
-        set as POSIX attributes on files after they are downloaded.
+Do not automatically decompress downloaded gzip files.
 
-        On Windows, this flag will only set and restore access time and
-        modification time because Windows doesn't have a notion of POSIX UID,
-        GID, and mode.
+- `--include-managed-folders`
 
-     --print-created-message, -v
-        Prints the version-specific URL for each copied object.
+Includes managed folders in command operations. For transfers, gcloud storage will set up managed folders in the destination with the same IAM policy bindings as the source. Managed folders are only included with recursive cloud-to-cloud transfers. Please note that for hierarchical namespace buckets, managed folders are always included. Hence this flag would not be applicable to hierarchical namespace buckets.
 
-     --read-paths-from-stdin, -I
-        Read the list of resources to copy from stdin. No need to enter a
-        source argument if this flag is present. Example: "storage cp -I
-        gs://bucket/destination" Note: To copy the contents of one file
-        directly from stdin, use "-" as the source argument without the "-I"
-        flag.
+- **--manifest-path**=_MANIFEST_PATH_, **-L** _MANIFEST_PATH_
 
-     --recursive, -R, -r
-        Recursively copy the contents of any directories that match the source
-        path expression.
+Outputs a manifest log file with detailed information about each item that
+was copied. This manifest contains the following information for each item:
 
-     --skip-unsupported, -U
-        Skip objects with unsupported object types.
+- Source path.
+- Destination path.
+- Source size.
+- Bytes transferred.
+- MD5 hash.
+- Transfer start time and date in UTC and ISO 8601 format.
+- Transfer completion time and date in UTC and ISO 8601 format.
+- Final result of the attempted transfer: OK, error, or skipped.
+- Details, if any.
 
-     --storage-class=STORAGE_CLASS, -s STORAGE_CLASS
-        Specify the storage class of the destination object. If not specified,
-        the default storage class of the destination bucket is used. This
-        option is not valid for copying to non-cloud destinations.
+If the manifest file already exists, gcloud storage appends log items to the
+existing file.
 
-     --canned-acl=PREDEFINED_ACL, --predefined-acl=PREDEFINED_ACL, -a PREDEFINED_ACL
-        Applies predefined, or "canned," ACLs to a resource. See docs for a
-        list of predefined ACL constants:
-        https://cloud.google.com/storage/docs/access-control/lists#predefined-acl
+Objects that are marked as "OK" or "skipped" in the existing manifest file
+are not retried by future commands. Objects marked as "error" are retried.
 
-     --[no-]preserve-acl, -p
-        Preserves ACLs when copying in the cloud. This option is Cloud
-        Storage-only, and you need OWNER access to all copied objects. If all
-        objects in the destination bucket should have the same ACL, you can
-        also set a default object ACL on that bucket instead of using this
-        flag. Preserving ACLs is the default behavior for updating existing
-        objects. Use --preserve-acl to enable and --no-preserve-acl to disable.
+- **--preserve-posix**, **-P**
 
-     At most one of these can be specified:
+Causes POSIX attributes to be preserved when objects are copied. With this feature enabled,
+gcloud storage will copy several fields provided by the stat command:
+access time, modification time, owner UID, owner group GID, and the mode
+(permissions) of the file.
 
-       --gzip-in-flight=[FILE_EXTENSIONS,...], -j [FILE_EXTENSIONS,...]
-          Applies gzip transport encoding to any file upload whose extension
-          matches the input extension list. This is useful when uploading files
-          with compressible content such as .js, .css, or .html files. This
-          also saves network bandwidth while leaving the data uncompressed in
-          Cloud Storage.
+For uploads, these attributes are read off of local files and stored in the
+cloud as custom metadata. For downloads, custom cloud metadata is set as POSIX
+attributes on files after they are downloaded.
 
-          When you specify the --gzip-in-flight option, files being uploaded
-          are compressed in-memory and on-the-wire only. Both the local files
-          and Cloud Storage objects remain uncompressed. The uploaded objects
-          retain the Content-Type and name of the original files.
+On Windows, this flag will only set and restore access time and modification
+time because Windows doesn't have a notion of POSIX UID, GID, and mode.
 
-       --gzip-in-flight-all, -J
-          Applies gzip transport encoding to file uploads. This option works
-          like the --gzip-in-flight option described above, but it applies to
-          all uploaded files, regardless of extension.
+- **--print-created-message**, **-v**
 
-          CAUTION: If some of the source files don't compress well, such as
-          binary data, using this option may result in longer uploads.
+Prints the version-specific URL for each copied object.
 
-       --gzip-local=[FILE_EXTENSIONS,...], -z [FILE_EXTENSIONS,...]
-          Applies gzip content encoding to any file upload whose extension
-          matches the input extension list. This is useful when uploading files
-          with compressible content such as .js, .css, or .html files. This
-          saves network bandwidth and space in Cloud Storage.
+- **--read-paths-from-stdin**, **-I**
 
-          When you specify the --gzip-local option, the data from files is
-          compressed before it is uploaded, but the original files are left
-          uncompressed on the local disk. The uploaded objects retain the
-          Content-Type and name of the original files. However, the
-          Content-Encoding metadata is set to gzip and the Cache-Control
-          metadata set to no-transform. The data remains compressed on Cloud
-          Storage servers and will not be decompressed on download by gcloud
-          storage because of the no-transform field.
+Read the list of resources to copy from stdin. No need to enter a source argument if this flag is present.
+Example: "storage cp -I gs://bucket/destination".
+The input format must consist of one path (e.g., "Documents/data/file1.txt") or one object URL (e.g., "gs://example-bucket/event.log") per line. Use a pipe to send the file list to the command. Example: "cat example-file-list.txt | gcloud storage cp --read-paths-from-stdin gs://example-destination-bucket".
+Note: To copy the contents of one file directly from stdin, use "-" as the source argument without the "-I" flag.
 
-          Since the local gzip option compresses data prior to upload, it is
-          not subject to the same compression buffer bottleneck of the
-          in-flight gzip option.
+- **--recursive**, **-R**, **-r**
 
-       --gzip-local-all, -Z
-          Applies gzip content encoding to file uploads. This option works like
-          the --gzip-local option described above, but it applies to all
-          uploaded files, regardless of extension.
+Recursively copy the contents of any directories that match the source path expression.
 
-          CAUTION: If some of the source files don't compress well, such as
-          binary data, using this option may result in files taking up more
-          space in the cloud than they would if left uncompressed.
+- **--skip-unsupported**, **-U**
 
-     Flags to influence behavior when handling symlinks. Only one value may be
-     set.
+Skip objects with unsupported object types.
 
-     At most one of these can be specified:
+- **--storage-class**=_STORAGE_CLASS_, **-s** _STORAGE_CLASS_
 
-       --ignore-symlinks
-          Ignore file symlinks instead of copying what they point to.
+Specify the storage class of the destination object. If not specified, the default storage class of the destination bucket is used. This option is not valid for copying to non-cloud destinations.
 
-       --preserve-symlinks
-          Preserve symlinks instead of copying what they point to. With this
-          feature enabled, uploaded symlinks will be represented as
-          placeholders in the cloud whose content consists of the linked path.
-          Inversely, such placeholders will be converted to symlinks when
-          downloaded while this feature is enabled, as described at
-          https://cloud.google.com/storage-transfer/docs/metadata-preservation#posix_to.
+- **--canned-acl**=_PREDEFINED_ACL_, **--predefined-acl**=_PREDEFINED_ACL_, **-a** _PREDEFINED_ACL_
 
-          Directory symlinks are only followed if this flag is specified.
+Applies predefined, or "canned," ACLs to a resource. See docs for a list of predefined ACL constants: https://cloud.google.com/storage/docs/access-control/lists#predefined-acl
 
-          CAUTION: No validation is applied to the symlink target paths. Once
-          downloaded, preserved symlinks will point to whatever path was
-          specified by the placeholder, regardless of the location or
-          permissions of the path, or whether it actually exists.
+- **--[no-]preserve-acl**, **-p**
 
-          This feature is not supported on Windows.
+Preserves ACLs when copying in the cloud. This option is Cloud Storage-only, and you need OWNER access to all copied objects. If all objects in the destination bucket should have the same ACL, you can also set a default object ACL on that bucket instead of using this flag.
+Preserving ACLs is the default behavior for updating existing objects. Use *--preserve-acl* to enable and *--no-preserve-acl* to disable.
+
+> **Argument Group:** At most one of these can be specified:
+
+- **--gzip-in-flight**=[_FILE_EXTENSIONS_,...], **-j** [_FILE_EXTENSIONS_,...]
+
+Applies gzip transport encoding to any file upload whose
+extension matches the input extension list. This is useful when
+uploading files with compressible content such as .js, .css,
+or .html files. This also saves network bandwidth while
+leaving the data uncompressed in Cloud Storage.
+
+When you specify the `--gzip-in-flight` option, files being
+uploaded are compressed in-memory and on-the-wire only. Both the local
+files and Cloud Storage objects remain uncompressed. The
+uploaded objects retain the `Content-Type` and name of the
+original files.
+
+- **--gzip-in-flight-all**, **-J**
+
+Applies gzip transport encoding to file uploads. This option
+works like the `--gzip-in-flight` option described above,
+but it applies to all uploaded files, regardless of extension.
+
+CAUTION: If some of the source files don't compress well, such
+as binary data, using this option may result in longer uploads.
+
+- **--gzip-local**=[_FILE_EXTENSIONS_,...], **-z** [_FILE_EXTENSIONS_,...]
+
+Applies gzip content encoding to any file upload whose
+extension matches the input extension list. This is useful when
+uploading files with compressible content such as .js, .css,
+or .html files. This saves network bandwidth and space in Cloud Storage.
+
+When you specify the `--gzip-local` option, the data from
+files is compressed before it is uploaded, but the original files are left
+uncompressed on the local disk. The uploaded objects retain the `Content-Type`
+and name of the original files. However, the `Content-Encoding` metadata
+is set to `gzip` and the `Cache-Control` metadata set to `no-transform`.
+The data remains compressed on Cloud Storage servers and will not be
+decompressed on download by gcloud storage because of the `no-transform`
+field.
+
+Since the local gzip option compresses data prior to upload, it is not subject
+to the same compression buffer bottleneck of the in-flight gzip option.
+
+- **--gzip-local-all**, **-Z**
+
+Applies gzip content encoding to file uploads. This option
+works like the `--gzip-local` option described above,
+but it applies to all uploaded files, regardless of extension.
+
+CAUTION: If some of the source files don't compress well, such as binary data,
+using this option may result in files taking up more space in the cloud than
+they would if left uncompressed.
+
+> **Argument Group:** Flags to influence behavior when handling symlinks. Only one value may be set.
+
+At most one of these can be specified:
+
+- `--ignore-symlinks`
+
+Ignore file symlinks instead of copying what they point to.
+
+- `--preserve-symlinks`
+
+Preserve symlinks instead of copying what they point to. With this feature
+enabled, uploaded symlinks will be represented as placeholders in the cloud
+whose content consists of the linked path. Inversely, such placeholders will be
+converted to symlinks when downloaded while this feature is enabled, as
+described at https://cloud.google.com/storage-transfer/docs/metadata-preservation#posix_to.
+
+Directory symlinks are only followed if this flag is specified.
+
+CAUTION: No validation is applied to the symlink target paths. Once downloaded,
+preserved symlinks will point to whatever path was specified by the placeholder,
+regardless of the location or permissions of the path, or whether it actually
+exists.
+
+This feature is not supported on Windows.
 
 ## ENCRYPTION FLAGS
 
-     --decryption-keys=[DECRYPTION_KEY,...]
-        A comma-separated list of customer-supplied encryption keys (RFC 4648
-        section 4 base64-encoded AES256 strings) that will be used to decrypt
-        Cloud Storage objects. Data encrypted with a customer-managed
-        encryption key (CMEK) is decrypted automatically, so CMEKs do not need
-        to be listed here.
+- `--decryption-keys=[DECRYPTION_KEY,...]`
 
-     --encryption-key=ENCRYPTION_KEY
-        The encryption key to use for encrypting target objects. The specified
-        encryption key can be a customer-supplied encryption key (An RFC 4648
-        section 4 base64-encoded AES256 string), or a customer-managed
-        encryption key of the form
-        projects/{project}/locations/{location}/keyRings/{key-ring}/cryptoKeys/{crypto-key}.
-        The specified key also acts as a decryption key, which is useful when
-        copying or moving encrypted data to a new location. Using this flag in
-        an objects update command triggers a rewrite of target objects.
+A comma-separated list of customer-supplied encryption keys (RFC 4648 section 4 base64-encoded AES256 strings) that will be used to decrypt Cloud Storage objects. Data encrypted with a customer-managed encryption key (CMEK) is decrypted automatically, so CMEKs do not need to be listed here.
+
+- `--encryption-key=ENCRYPTION_KEY`
+
+The encryption key to use for encrypting target objects. The specified encryption key can be a customer-supplied encryption key (An RFC 4648 section 4 base64-encoded AES256 string), or a customer-managed encryption key of the form `projects/{project}/locations/{location}/keyRings/{key-ring}/cryptoKeys/{crypto-key}`. The specified key also acts as a decryption key, which is useful when copying or moving encrypted data to a new location. Using this flag in an `objects update` command triggers a rewrite of target objects.
 
 ## OBJECT METADATA FLAGS
 
-     --cache-control=CACHE_CONTROL
-        How caches should handle requests and responses.
+- `--cache-control=CACHE_CONTROL`
 
-     --content-disposition=CONTENT_DISPOSITION
-        How content should be displayed.
+How caches should handle requests and responses.
 
-     --content-encoding=CONTENT_ENCODING
-        How content is encoded (e.g. gzip).
+- `--content-disposition=CONTENT_DISPOSITION`
 
-     --content-language=CONTENT_LANGUAGE
-        Content's language (e.g. en signifies "English").
+How content should be displayed.
 
-     --content-type=CONTENT_TYPE
-        Type of data contained in the object (e.g. text/html).
+- `--content-encoding=CONTENT_ENCODING`
 
-     --custom-time=CUSTOM_TIME
-        Custom time for Cloud Storage objects in RFC 3339 format.
+How content is encoded (e.g. `_gzip_`).
 
-     At most one of these can be specified:
+- `--content-language=CONTENT_LANGUAGE`
 
-       --clear-custom-metadata
-          Clears all custom metadata on objects. When used with
-          --preserve-posix, POSIX attributes will still be stored in custom
-          metadata.
+Content's language (e.g. `_en_` signifies "English").
 
-       --custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...]
-          Sets custom metadata on objects. When used with --preserve-posix,
-          POSIX attributes are also stored in custom metadata.
+- `--content-type=CONTENT_TYPE`
 
-       Flags that preserve unspecified existing metadata cannot be used with
-       --custom-metadata or --clear-custom-metadata, but can be specified
-       together:
+Type of data contained in the object (e.g. `_text/html_`).
 
-         --remove-custom-metadata=[METADATA_KEYS,...]
-            Removes individual custom metadata keys from objects. This flag can
-            be used with --update-custom-metadata. When used with
-            --preserve-posix, POSIX attributes specified by this flag are not
-            preserved.
+- `--custom-time=CUSTOM_TIME`
 
-         --update-custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...]
-            Adds or sets individual custom metadata key value pairs on objects.
-            Existing custom metadata not specified with this flag is not
-            changed. This flag can be used with --remove-custom-metadata. When
-            keys overlap with those provided by --preserve-posix, values
-            specified by this flag are used.
+Custom time for Cloud Storage objects in RFC 3339 format.
+
+> **Argument Group:** Group that allow users to handle object contexts.
+
+At most one of these can be specified:
+
+- `--clear-custom-contexts`
+
+Clears all custom contexts on objects.
+
+- `--custom-contexts=[CUSTOM_CONTEXTS_KEYS_AND_VALUES,...]`
+
+Sets custom contexts on objects. The existing custom contexts (if any) would be overwritten.
+
+- `--custom-contexts-file=CUSTOM_CONTEXTS_FILE`
+
+Path to a local JSON or YAML file containing custom contexts one wants to set on
+an object. For example:
+
+1. The following JSON document shows two key value
+pairs, i.e. (key1, value1) and (key2, value2):
+
+  ```
+    {
+      "key1": {"value": "value1"},
+      "key2": {"value": "value2"}
+    }
+  ```
+
+2. The following YAML document shows two key value
+pairs, i.e. (key1, value1) and (key2, value2):
+
+  ```
+    key1:
+      value: value1
+    key2:
+      value: value2
+  ```
+
+Note: Currently object contexts only supports string format for values.
+
+::: Or at least one of these can be specified:
+
+:::: Flags that preserve the existing contexts on the object, and can be specified together. However they cannot be specified with `--clear-custom-contexts`, `--custom-contexts` or `--custom-contexts-file`. If `--update-custom-contexts` and `--remove-custom-contexts` are specified together, the `--remove-custom-contexts` would be applied first on object.
+
+- `--remove-custom-contexts=[CUSTOM_CONTEXTS_KEYS,...]`
+
+Removes the custom contexts on the object, if an entry is not found, it would be ignored.
+
+- `--update-custom-contexts=[CUSTOM_CONTEXTS_KEYS_AND_VALUES,...]`
+
+Updates the custom contexts on the object, if an entry is found, it would be overwritten, otherwise the entry would be added.
+
+> **Argument Group:** At most one of these can be specified:
+
+- `--clear-custom-metadata`
+
+Clears all custom metadata on objects. When used with `--preserve-posix`, POSIX attributes will still be stored in custom metadata.
+
+- `--custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...]`
+
+Sets custom metadata on objects. When used with `--preserve-posix`, POSIX attributes are also stored in custom metadata.
+
+::: Or at least one of these can be specified:
+
+:::: Flags that preserve unspecified existing metadata cannot be used with `--custom-metadata` or `--clear-custom-metadata`, but can be specified together:
+
+- `--remove-custom-metadata=[METADATA_KEYS,...]`
+
+Removes individual custom metadata keys from objects. This flag can be used with `--update-custom-metadata`. When used with `--preserve-posix`, POSIX attributes specified by this flag are not preserved.
+
+- `--update-custom-metadata=[CUSTOM_METADATA_KEYS_AND_VALUES,...]`
+
+Adds or sets individual custom metadata key value pairs on objects. Existing custom metadata not specified with this flag is not changed. This flag can be used with `--remove-custom-metadata`. When keys overlap with those provided by `--preserve-posix`, values specified by this flag are used.
 
 ## PRECONDITION FLAGS
 
-     --if-generation-match=GENERATION
-        Execute only if the generation matches the generation of the requested
-        object.
+- `--if-generation-match=GENERATION`
 
-     --if-metageneration-match=METAGENERATION
-        Execute only if the metageneration matches the metageneration of the
-        requested object.
+Execute only if the generation matches the generation of the requested object.
+
+- `--if-metageneration-match=METAGENERATION`
+
+Execute only if the metageneration matches the metageneration of the requested object.
 
 ## RETENTION FLAGS
 
-     --retain-until=DATETIME
-        Ensures the destination object is retained until the specified time in
-        RFC 3339 format.
+- `--retain-until=DATETIME`
 
-     --retention-mode=RETENTION_MODE
-        Sets the destination object retention mode to either "Locked" or
-        "Unlocked". When retention mode is "Locked", the retain until time can
-        only be increased. RETENTION_MODE must be one of: Locked, Unlocked.
+Ensures the destination object is retained until the specified time in RFC 3339 format.
+
+- `--retention-mode=RETENTION_MODE`
+
+Sets the destination object retention mode to either "Locked" or "Unlocked". When retention mode is "Locked", the retain until time can only be increased. _RETENTION_MODE_ must be one of: *Locked*, *Unlocked*.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

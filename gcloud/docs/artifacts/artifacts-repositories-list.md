@@ -1,0 +1,154 @@
+# gcloud artifacts repositories list
+
+## NAME
+
+gcloud artifacts repositories list - list repositories in the specified project
+
+## SYNOPSIS
+
+```bash
+gcloud artifacts repositories list [--location=LOCATION] [--filter=EXPRESSION] [--limit=LIMIT] [--page-size=PAGE_SIZE] [--sort-by=[FIELD,...]] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+List all Artifact Registry repositories in the specified project.
+
+To specify the maximum number of repositories to list, use the --limit flag.
+
+## EXAMPLES
+
+The following command lists a maximum of five repositories:
+
+```bash
+gcloud artifacts repositories list --limit=5
+```
+
+To list repositories with name as `my_repo`:
+
+```bash
+gcloud artifacts repositories list \
+  --filter='name="projects/my-project/locations/us/repositories/my\
+```
+
+  _repo"'
+
+To list repositories with a given partial name, use `*` to match any character in name:
+
+```bash
+gcloud artifacts repositories list \
+  --filter='name="projects/my-project/locations/us/repositories/*r\
+```
+
+  epo"'
+
+```bash
+gcloud artifacts repositories list \
+  --filter='name="projects/my-project/locations/us/repositories/my\
+```
+
+  _*"'
+
+To list files that have annotations:
+
+```bash
+gcloud artifacts repositories list --filter=annotations:*
+```
+
+To list repositories with annotations pair as [annotation_key: annotation_value]
+
+```bash
+gcloud artifacts repositories list \
+  --filter='annotations.annotation_key:annotation_value'
+```
+
+To list repositories with annotations containing key as `my_key`:
+
+```bash
+gcloud artifacts repositories list --filter='annotations.my_key'
+```
+
+If the key or value contains special characters, such as `my.key` or `my.value`, backtick("`") is required:
+
+```bash
+gcloud artifacts repositories list --filter='annotations.`my.key`'
+```
+
+```bash
+gcloud artifacts repositories list \
+  --filter='annotations.`my.key`:`my.value`'
+```
+
+To list repositories with given partial annotation key or value, use `*` to match any character:
+
+```bash
+gcloud artifacts repositories list \
+  --filter='annotations.*key:`*.value`'
+```
+
+To list repositories ordered by create_time:
+
+```bash
+gcloud artifacts repositories list --sort-by=create_time
+```
+
+To list repositories ordered by update_time reversely:
+
+```bash
+gcloud artifacts repositories list--sort-by=~update_time
+```
+
+## FLAGS
+
+> **Argument Group:** Location resource - The Artifact Registry repository location. You can also set --location=all to list repositories across all locations. If you omit this flag, the default location is used if you set the artifacts/location property. Otherwise, omitting this flag lists repositories across all locations. This represents a Cloud resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
+
+To set the `project` attribute:
+* provide the argument `--location` on the command line with a fully specified name;
+* set the property `artifacts/location` with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
+
+- `--location=LOCATION`
+
+ID of the location or fully qualified identifier for the location.
+
+To set the `location` attribute:
+* provide the argument `--location` on the command line;
+* set the property `artifacts/location`.
+
+## LIST COMMAND FLAGS
+
+- `--filter=EXPRESSION`
+
+Apply a Boolean filter _EXPRESSION_ to each resource item to be listed.
+If the expression evaluates `True`, then that item is listed. For more
+details and examples of filter expressions, run [`gcloud topic filters`](../topic/topic-filters.md). This
+flag interacts with other flags that are applied in this order: *--flatten*,
+*--sort-by*, *--filter*, *--limit*.
+
+- `--limit=LIMIT`
+
+Maximum number of resources to list. The default is *unlimited*.
+This flag interacts with other flags that are applied in this order:
+*--flatten*, *--sort-by*, *--filter*, *--limit*.
+
+- `--page-size=PAGE_SIZE`
+
+Some services group resource list output into pages. This flag specifies
+the maximum number of resources per page. The default is determined by the
+service if it supports paging, otherwise it is *unlimited* (no paging).
+Paging may be applied before or after *--filter* and *--limit* depending
+on the service.
+
+- `--sort-by=[FIELD,...]`
+
+Comma-separated list of resource field key names to sort by. The
+default order is ascending. Prefix a field with ``~'' for descending
+order on that field. This flag interacts with other flags that are applied
+in this order: *--flatten*, *--sort-by*, *--filter*, *--limit*.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

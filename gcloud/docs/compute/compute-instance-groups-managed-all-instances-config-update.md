@@ -2,90 +2,86 @@
 
 ## NAME
 
-    gcloud compute instance-groups managed all-instances-config update - update
-        the all-instances configuration of a managed instance group
+gcloud compute instance-groups managed all-instances-config update - update the all-instances configuration of a managed instance group
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instance-groups managed all-instances-config update NAME
-        [--labels=KEY=VALUE,[KEY=VALUE,...]]
-        [--metadata=KEY=VALUE,[KEY=VALUE,...]] [--region=REGION | --zone=ZONE]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instance-groups managed all-instances-config update NAME [--labels=KEY=VALUE,[KEY=VALUE,...]] [--metadata=KEY=VALUE,[KEY=VALUE,...]] [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instance-groups managed all-instances-config update updates
-    the group's all-instances configuration and applies it only to new
-    instances that are added to the group.
+*gcloud compute instance-groups managed all-instances-config update* updates the group's all-instances configuration and applies
+it only to new instances that are added to the group.
 
-### To apply a revised all-instances configuration to existing instances in the
+To apply a revised all-instances configuration to existing instances
+in the group, use one of the following methods:
 
-    group, use one of the following methods:
-
-      o Update instances using the update-instances command.
-      o Recreate instances using the recreate-instances command.
-      o Use the rolling-action start-update command.
-      o Use the API to set the group's updatePolicy.type to PROACTIVE.
+- Update instances using the `update-instances` command.
+- Recreate instances using the `recreate-instances` command.
+- Use the `rolling-action start-update` command.
+- Use the API to set the group's `updatePolicy.type` to `PROACTIVE`.
 
 ## EXAMPLES
 
-    To update an all-instances configuration in order to override the group's
-    instance template for a label with the key label-key and metadata with the
-    key metadata-key in group my-group, run:
+To update an all-instances configuration in order to override the
+group's instance template for a label with the key `label-key`
+and metadata with the key `metadata-key` in group `my-group`, run:
 
-        $ gcloud compute instance-groups managed all-instances-config \
-            update my-group \
-            --metadata=metadata-key=metadata-override-value \
-            --labels=qlabel-key=label-override-value
+```bash
+gcloud compute instance-groups managed all-instances-config \
+    update my-group \
+    --metadata=metadata-key=metadata-override-value \
+    --labels=qlabel-key=label-override-value
+```
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the managed instance group to update the all instances
-        configuration for.
+- `NAME`
+
+Name of the managed instance group to update the all instances configuration for.
 
 ## FLAGS
 
-     --labels=KEY=VALUE,[KEY=VALUE,...]
-        Add labels to the group's all instances configuration.
+- `--labels=KEY=VALUE,[KEY=VALUE,...]`
 
-     --metadata=KEY=VALUE,[KEY=VALUE,...]
-        Add metadata to the group's all instances configuration.
+Add labels to the group's all instances configuration.
 
-     At most one of these can be specified:
+- `--metadata=KEY=VALUE,[KEY=VALUE,...]`
 
-       --region=REGION
-          Region of the managed instance group to update the all instances
-          configuration for. If not specified, you might be prompted to select
-          a region (interactive mode only).
+Add metadata to the group's all instances configuration.
 
-          A list of regions can be fetched by running:
+> **Argument Group:** At most one of these can be specified:
 
-              $ gcloud compute regions list
+- `--region=REGION`
 
-          Overrides the default compute/region property value for this command
-          invocation.
+Region of the managed instance group to update the all instances configuration for. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-       --zone=ZONE
-          Zone of the managed instance group to update the all instances
-          configuration for. If not specified, you might be prompted to select
-          a zone (interactive mode only).
+A list of regions can be fetched by running:
 
-          A list of zones can be fetched by running:
+```bash
+gcloud compute regions list
+```
 
-              $ gcloud compute zones list
+Overrides the default *compute/region* property value for this command invocation.
 
-          Overrides the default compute/zone property value for this command
-          invocation.
+- `--zone=ZONE`
+
+Zone of the managed instance group to update the all instances configuration for. If not specified, you might be prompted to select a zone (interactive mode
+only).
+
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+Overrides the default *compute/zone* property value for this command invocation.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

@@ -1,0 +1,83 @@
+# gcloud run worker-pools delete
+
+## NAME
+
+gcloud run worker-pools delete - delete a worker-pool
+
+## SYNOPSIS
+
+```bash
+gcloud run worker-pools delete (WORKER_POOL : --region=REGION) [--async] [--endpoint-mode=ENDPOINT_MODE] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Delete a worker-pool.
+
+## EXAMPLES
+
+To delete a worker-pool:
+
+```bash
+gcloud run worker-pools delete <worker-pool-name>
+```
+
+## POSITIONAL ARGUMENTS
+
+> **Argument Group:** WorkerPool resource - WorkerPool to delete. The arguments in this group can be used to specify the attributes of this resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
+
+To set the `project` attribute:
+* provide the argument `WORKER_POOL` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
+
+This must be specified.
+
+- `WORKER_POOL`
+
+ID of the WorkerPool or fully qualified identifier for the WorkerPool.
+
+To set the `worker-pool` attribute:
+* provide the argument `WORKER_POOL` on the command line.
+
+This positional argument must be specified if any of the other arguments in this group are specified.
+
+- `--region=REGION`
+
+The Cloud region for the WorkerPool. Overrides the default `run/region` property value for this command invocation.
+
+To set the `region` attribute:
+* provide the argument `WORKER_POOL` on the command line with a fully specified name;
+* provide the argument `--region` on the command line;
+* set the property `run/region`;
+* specify the region from an interactive prompt.
+
+## FLAGS
+
+- `--async`
+
+Return immediately, without waiting for the operation in progress to
+complete.
+
+- `--endpoint-mode=ENDPOINT_MODE`
+
+Specifies endpoint mode for a given command. Regional endpoints
+provide enhanced data residency and reliability by ensuring your
+request is handled entirely within the specified Google Cloud region.
+This differs from global endpoints, which may process parts of the
+request outside the target region. Overrides the default *regional/endpoint_mode* property value for this command invocation. _ENDPOINT_MODE_ must be one of:
+
+- **global**: (Default) Use global rather than regional endpoints.
+- **regional**: Only use regional endpoints. An error will be raised if a regional endpoint is not available for a given command.
+- **regional-preferred**: Use regional endpoints when available, otherwise use global endpoints. Recommended for most users.
+:::
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.
+
+## REGIONAL ENDPOINTS
+
+This command supports regional endpoints. To use regional endpoints for this command, use the `--endpoint-mode=regional-preferred` flag. To use regional endpoints by default, run `[`gcloud config set`](../config/config-set.md)  regional/endpoint_mode regional-preferred`.

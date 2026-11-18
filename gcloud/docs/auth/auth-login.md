@@ -2,180 +2,174 @@
 
 ## NAME
 
-    gcloud auth login - authorize gcloud to access the Cloud Platform with
-        Google user credentials
+gcloud auth login - authorize gcloud to access the Cloud Platform with Google user credentials
 
 ## SYNOPSIS
 
 ```bash
-    gcloud auth login [ACCOUNT] [--no-activate] [--brief] [--no-browser]
-        [--cred-file=CRED_FILE] [--enable-gdrive-access] [--force]
-        [--no-launch-browser] [--login-config=LOGIN_CONFIG] [--update-adc]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud auth login [ACCOUNT_NAME] [--no-activate] [--brief] [--no-browser] [--cred-file=CRED_FILE] [--enable-gdrive-access] [--force] [--no-launch-browser] [--login-config=LOGIN_CONFIG] [--update-adc] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-### Obtains access credentials for your user account via a web-based
+Obtains access credentials for your user account via a web-based authorization
+flow. When this command completes successfully, it sets the active account
+in the current configuration to the account specified. If no configuration
+exists, it creates a configuration named default.
 
-    authorization flow. When this command completes successfully, it sets the
-    active account in the current configuration to the account specified. If no
-    configuration exists, it creates a configuration named default.
+If valid credentials for an account are already available from a prior
+authorization, the account is set to active without rerunning the flow.
 
-### If valid credentials for an account are already available from a prior
+Use `[`gcloud auth list`](auth-list.md)` to view credentialed accounts.
 
-    authorization, the account is set to active without rerunning the flow.
+If you'd rather authorize without a web browser but still interact with
+the command line, use the `--no-browser` flag. To authorize without
+a web browser and non-interactively, create a service account with the
+appropriate scopes using the
+[Google Cloud Console](https://console.cloud.google.com) and use
+`[`gcloud auth activate-service-account`](auth-activate-service-account.md)` with the corresponding JSON key file.
 
-    Use gcloud auth list to view credentialed accounts.
+In addition to Google user credentials, authorization using workload identity
+federation, workforce identity federation, or service account keys is also
+supported.
 
-    If you'd rather authorize without a web browser but still interact with the
-    command line, use the --no-browser flag. To authorize without a web browser
-    and non-interactively, create a service account with the appropriate scopes
-    using the Google Cloud Console (https://console.cloud.google.com) and use
-    gcloud auth activate-service-account with the corresponding JSON key file.
+For authorization with external accounts or service accounts, the
+`--cred-file` flag must be specified with the path
+to the workload identity credential configuration file or service account key
+file (JSON).
 
-    In addition to Google user credentials, authorization using workload
-    identity federation, workforce identity federation, or service account keys
-    is also supported.
+Login with workload and workforce identity federation is also supported in
+both gsutil and bq. This command is the recommended way of using external
+accounts.
 
-    For authorization with external accounts or service accounts, the
-    --cred-file flag must be specified with the path to the workload identity
-    credential configuration file or service account key file (JSON).
+For more information on workload identity federation, see:
+<https://cloud.google.com/iam/docs/workload-identity-federation>.
 
-### Login with workload and workforce identity federation is also supported in
+For more information on workforce identity federation, see:
+<https://cloud.google.com/iam/docs/workforce-identity-federation>.
 
-    both gsutil and bq. This command is the recommended way of using external
-    accounts.
-
-    For more information on workload identity federation, see:
-    https://cloud.google.com/iam/docs/workload-identity-federation.
-
-    For more information on workforce identity federation, see:
-    https://cloud.google.com/iam/docs/workforce-identity-federation.
-
-    For more information on authorization and credential types, see:
-    https://cloud.google.com/sdk/docs/authorizing.
+For more information on authorization and credential types, see:
+<https://cloud.google.com/sdk/docs/authorizing>.
 
 ## EXAMPLES
 
-    To obtain access credentials for your user account, run:
+To obtain access credentials for your user account, run:
 
-        $ gcloud auth login
+```bash
+gcloud auth login
+```
 
-### To obtain access credentials using workload or workforce identity
+To obtain access credentials using workload or workforce identity federation,
+run:
 
-    federation, run:
+```bash
+gcloud auth login --cred-file=/path/to/configuration/file
+```
 
-        $ gcloud auth login --cred-file=/path/to/configuration/file
+To obtain access credentials using a browser-based sign-in flow with workforce
+identity federation, run:
 
-### To obtain access credentials using a browser-based sign-in flow with
-
-    workforce identity federation, run:
-
-        $ gcloud auth login --login-config=/path/to/configuration/file
+```bash
+gcloud auth login --login-config=/path/to/configuration/file
+```
 
 ## POSITIONAL ARGUMENTS
 
-     [ACCOUNT]
-        User account used for authorization. When the account specified has
-        valid credentials in the local credential store these credentials will
-        be re-used, otherwise a new credential will be fetched. If you need to
-        fetch a new credential for an account with valid credentials stored,
-        run the command with the --force flag.
+- [_ACCOUNT_NAME_]
+
+User account used for authorization. When the account specified has valid credentials in the local credential store these credentials will be re-used, otherwise a new credential will be fetched. If you need to fetch a new credential for an account with valid credentials stored, run the command with the --force flag.
 
 ## FLAGS
 
-     --activate
-        Set the new account to active. Enabled by default, use --no-activate to
-        disable.
+- `--activate`
 
-     --brief
-        Minimal user output.
+Set the new account to active. Enabled by default, use *--no-activate* to disable.
 
-     --browser
-        If you want to authorize the gcloud CLI on a machine that doesn't have
-        a browser and you can install the gcloud CLI on another machine with a
-        browser, use the --no-browser flag.
+- `--brief`
 
-        1. To initiate authorization, enter the following command:
+Minimal user output.
 
-            gcloud auth login --no-browser
+- `--browser`
 
-        2. Copy the long command that begins with gcloud auth login
-        --remote-bootstrap=".
+If you want to authorize the gcloud CLI on a machine that doesn't
+have a browser and you can install the gcloud CLI on another machine
+with a browser, use the `--no-browser` flag.
 
-        3. Paste and run this command on the command line of a different,
-        trusted machine that has local installations of both a web browser and
-        the gcloud CLI tool version 372.0 or later.
+1.  To initiate authorization, enter the following command:
 
-        4. Copy the long URL output from the machine with the web browser.
+    ```
+    gcloud auth login --no-browser
+    ```
 
-        5. Paste the long URL back to the first machine under the prompt,
-        "Enter the output of the above command", and press Enter to complete
-        the authorization.
+2.  Copy the long command that begins with `gcloud auth login --remote-bootstrap="`.
 
-        Enabled by default, use --no-browser to disable.
+3.  Paste and run this command on the command line of a different,
+    trusted machine that has local installations of both a web browser
+    and the gcloud CLI tool version 372.0 or later.
 
-     --cred-file=CRED_FILE
-        Path to the external account configuration file (workload identity
-        pool, generated by the Cloud Console or gcloud iam
-        workload-identity-pools create-cred-config) or service account
-        credential key file (JSON).
+4.  Copy the long URL output from the machine with the web browser.
 
-     --enable-gdrive-access
-        Enable Google Drive access.
+5.  Paste the long URL back to the first machine under the prompt,
+    "Enter the output of the above command", and press Enter to complete
+    the authorization.
 
-     --force
-        Re-run the web authorization flow even if the given account has valid
-        credentials.
+Enabled by default, use *--no-browser* to disable.
 
-     --launch-browser
-        Launch a browser for authorization. If not enabled or if it is not
-        possible to launch a browser, prints a URL to standard output to be
-        copied.
+- `--cred-file=CRED_FILE`
 
-        If you want to authorize the gcloud CLI on a machine that doesn't have
-        a browser and you cannot install the gcloud CLI on another machine with
-        a browser, use the --no-launch-browser flag. The --no-launch-browser
-        flag prevents the command from automatically opening a web browser.
+Path to the external account configuration file (workload identity pool, generated by the Cloud Console or `[`gcloud iam workload-identity-pools create-cred-config`](../iam/iam-workload-identity-pools-create-cred-config.md)`) or service account credential key file (JSON).
 
-        1. To initiate authorization, enter the following command:
+- `--enable-gdrive-access`
 
-            gcloud auth login --no-launch-browser
+Enable Google Drive access.
 
-        2. Copy the long URL that begins with
-        https://accounts.google.com/o/oauth2/auth...
+- `--force`
 
-        3. Paste this URL into the browser of a different, trusted machine that
-        has a web browser.
+Re-run the web authorization flow even if the given account has valid credentials.
 
-        4. Copy the authorization code from the machine with the web browser.
+- `--launch-browser`
 
-        5. Paste the authorization code back to the first machine at the
-        prompt, "Enter authorization code", and press Enter to complete the
-        authorization.
+Launch a browser for authorization. If not enabled or if it
+is not possible to launch a browser, prints a URL to standard output
+to be copied.
 
-        Enabled by default, use --no-launch-browser to disable.
+If you want to authorize the gcloud CLI on a
+machine that doesn't have a browser and you cannot install the
+gcloud CLI on another machine with a browser, use the
+`--no-launch-browser` flag.
+The `--no-launch-browser` flag prevents the command from automatically
+opening a web browser.
 
-     --login-config=LOGIN_CONFIG
-        Path to the workforce identity federation login configuration file
-        which can be generated using the gcloud iam workforce-pools
-        create-login-config command. Overrides the default
-        auth/login_config_file property value for this command invocation.
+1.  To initiate authorization, enter the following command:
 
-     --update-adc
-        Write the obtained credentials to the well-known location for
-        Application Default Credentials (ADC). Run $ gcloud auth
-        application-default --help to learn more about ADC. Any credentials
-        previously generated by gcloud auth application-default login will be
-        overwritten.
+    ```
+    gcloud auth login --no-launch-browser
+    ```
+
+2.  Copy the long URL that begins with
+    `https://accounts.google.com/o/oauth2/auth... `
+
+3.  Paste this URL into the browser of a different, trusted machine that
+    has a web browser.
+
+4.  Copy the authorization code from the machine with the web browser.
+
+5.  Paste the authorization code back to the first machine at the prompt,
+    "Enter authorization code", and press Enter
+    to complete the authorization.
+
+Enabled by default, use *--no-launch-browser* to disable.
+
+- `--login-config=LOGIN_CONFIG`
+
+Path to the workforce identity federation login configuration file which can be generated using the `[`gcloud iam workforce-pools create-login-config`](../iam/iam-workforce-pools-create-login-config.md)` command. Overrides the default *auth/login_config_file* property value for this command invocation.
+
+- `--update-adc`
+
+Write the obtained credentials to the well-known location for Application Default Credentials (ADC). Run `gcloud auth application-default` --help to learn more about ADC. Any credentials previously generated by `[`gcloud auth application-default login`](auth-application-default-login.md)` will be overwritten.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

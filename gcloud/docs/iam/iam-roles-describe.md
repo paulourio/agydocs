@@ -2,76 +2,77 @@
 
 ## NAME
 
-    gcloud iam roles describe - show metadata for a role
+gcloud iam roles describe - show metadata for a role
 
 ## SYNOPSIS
 
 ```bash
-    gcloud iam roles describe ROLE_ID
-        [--organization=ORGANIZATION | --project=PROJECT_ID]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud iam roles describe ROLE_ID [--organization=ORGANIZATION | --project=PROJECT_ID] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    This command shows metadata for a role.
+This command shows metadata for a role.
 
-    This command can fail for the following reasons:
-      o The role specified does not exist.
-      o The active user does not have permission to access the given role.
+This command can fail for the following reasons:
+* The role specified does not exist.
+* The active user does not have permission to access the given role.
 
 ## EXAMPLES
 
-    To print metadata for the role spanner.databaseAdmin of the organization
-    1234567, run:
+To print metadata for the role `_spanner.databaseAdmin_` of the organization
+`_1234567_`, run:
 
-        $ gcloud iam roles describe roles/spanner.databaseAdmin \
-            --organization=1234567
+```bash
+gcloud iam roles describe roles/spanner.databaseAdmin \
+    --organization=1234567
+```
 
-    To print metadata for the role spanner.databaseAdmin of the project
-    myproject, run:
+To print metadata for the role `_spanner.databaseAdmin_` of the project
+`_myproject_`, run:
 
-        $ gcloud iam roles describe roles/spanner.databaseAdmin \
-            --project=myproject
+```bash
+gcloud iam roles describe roles/spanner.databaseAdmin \
+    --project=myproject
+```
 
-    To print metadata for a predefined role, spanner.databaseAdmin, run:
+To print metadata for a predefined role, `_spanner.databaseAdmin_`, run:
 
-        $ gcloud iam roles describe roles/spanner.databaseAdmin
+```bash
+gcloud iam roles describe roles/spanner.databaseAdmin
+```
 
 ## POSITIONAL ARGUMENTS
 
-     ROLE_ID
-        ID of the role to describe. Curated roles example: roles/viewer. Custom
-        roles example: CustomRole. For custom roles, you must also specify the
-        --organization or --project flag.
+- `ROLE_ID`
+
+ID of the role to describe. Curated roles example: roles/viewer. Custom roles example: CustomRole. For custom roles, you must also specify the `--organization` or `--project` flag.
 
 ## FLAGS
 
-     At most one of these can be specified:
+> **Argument Group:** At most one of these can be specified:
 
-       --organization=ORGANIZATION
-          Organization of the role you want to describe.
+- `--organization=ORGANIZATION`
 
-       --project=PROJECT_ID
-          Project of the role you want to describe.
+Organization of the role you want to describe.
 
-          The Google Cloud project ID to use for this invocation. If omitted,
-          then the current project is assumed; the current project can be
-          listed using gcloud config list --format='text(core.project)' and can
-          be set using gcloud config set project PROJECTID.
+- `--project=PROJECT_ID`
 
-          --project and its fallback core/project property play two roles in
-          the invocation. It specifies the project of the resource to operate
-          on. It also specifies the project for API enablement check, quota,
-          and billing. To specify a different project for quota and billing,
-          use --billing-project or billing/quota_project property.
+Project of the role you want to describe.
+
+The Google Cloud project ID to use for this invocation. If
+omitted, then the current project is assumed; the current project can
+be listed using `gcloud config list --format='text(core.project)'`
+and can be set using `gcloud config set project PROJECTID`.
+
+`--project` and its fallback `core/project` property play two roles
+in the invocation: they specify both the project of the resource to
+operate on, and the project for API enablement checks, quota, and
+billing. To specify a different project for quota and billing, use
+the `--billing-project` flag or the `billing/quota_project` property.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

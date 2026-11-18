@@ -1,0 +1,43 @@
+# gcloud kms keys delete
+
+## NAME
+
+gcloud kms keys delete - delete a key
+
+## SYNOPSIS
+
+```bash
+gcloud kms keys delete KEY [--keyring=KEYRING] [--location=LOCATION] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+The following command deletes key `frodo` within keyring `fellowship` and
+location `us-east1`:
+
+```bash
+gcloud kms keys delete frodo --location=us-east1 \
+    --keyring=fellowship
+```
+
+## POSITIONAL ARGUMENTS
+
+- `KEY`
+
+Name of the key to delete.
+
+## FLAGS
+
+- `--keyring=KEYRING`
+
+Key ring of the key.
+
+- `--location=LOCATION`
+
+Location of the key.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

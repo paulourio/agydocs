@@ -2,41 +2,42 @@
 
 ## NAME
 
-    gcloud storage buckets get-iam-policy - get the IAM policy for a bucket
+gcloud storage buckets get-iam-policy - get the IAM policy for a bucket
 
 ## SYNOPSIS
 
 ```bash
-    gcloud storage buckets get-iam-policy URL [GCLOUD_WIDE_FLAG ...]
-
+gcloud storage buckets get-iam-policy URL [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Get the IAM policy for a bucket. For more information, see Cloud Identity
-    and Access Management
-    (https://cloud.google.com/storage/docs/access-control/iam).
+Get the IAM policy for a bucket. For more information, see [Cloud
+Identity and Access
+Management](https://cloud.google.com/storage/docs/access-control/iam).
 
 ## EXAMPLES
 
-    To get the IAM policy for BUCKET:
+To get the IAM policy for BUCKET:
 
-        $ gcloud storage buckets get-iam-policy gs://BUCKET
+```bash
+gcloud storage buckets get-iam-policy gs://BUCKET
+```
 
-    To output the IAM policy for BUCKET to a file:
+To output the IAM policy for BUCKET to a file:
 
-        $ gcloud storage buckets get-iam-policy gs://BUCKET > policy.txt
+```bash
+gcloud storage buckets get-iam-policy gs://BUCKET > policy.txt
+```
 
 ## POSITIONAL ARGUMENTS
 
-     URL
-        Request IAM policy for this bucket.
+- `URL`
+
+Request IAM policy for this bucket.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

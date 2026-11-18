@@ -2,140 +2,143 @@
 
 ## NAME
 
-    gcloud compute routers nats rules update - update a Rule in a Compute
-        Engine NAT
+gcloud compute routers nats rules update - update a Rule in a Compute Engine NAT
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute routers nats rules update RULE_NUMBER --nat=NAT
-        --router=ROUTER [--async] [--match=MATCH] [--region=REGION]
-        [--source-nat-active-ips=IP_ADDRESS,[IP_ADDRESS,...]]
-        [--source-nat-active-ranges=SUBNETWORK,[SUBNETWORK,...]]
-        [--clear-source-nat-drain-ips
-          | --source-nat-drain-ips=IP_ADDRESS,[IP_ADDRESS,...]]
-        [--clear-source-nat-drain-ranges
-          | --source-nat-drain-ranges=SUBNETWORK,[SUBNETWORK,...]]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute routers nats rules update RULE_NUMBER --nat=NAT --router=ROUTER [--async] [--match=MATCH] [--region=REGION] [--source-nat-active-ips=IP_ADDRESS,[IP_ADDRESS,...]] [--source-nat-active-ranges=SUBNETWORK,[SUBNETWORK,...]] [--clear-source-nat-drain-ips | --source-nat-drain-ips=IP_ADDRESS,[IP_ADDRESS,...]] [--clear-source-nat-drain-ranges | --source-nat-drain-ranges=SUBNETWORK,[SUBNETWORK,...]] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute routers nats rules update is used to update a Rule in a
-    Compute Engine NAT.
+*gcloud compute routers nats rules update* is used to update a Rule in a Compute Engine NAT.
 
 ## EXAMPLES
 
-### To drain connections established using address-1 and use address-2 for all
+To drain connections established using address-1 and use address-2 for
+all new connections matching Rule 1 in NAT nat-1, run:
 
-    new connections matching Rule 1 in NAT nat-1, run:
-
-        $ gcloud compute routers nats rules update 1 --nat=nat1 \
-            --router=my-router --region=us-central1 \
-            --source-nat-drain-ips=address-1 \
-            --source-nat-active-ips=address-2
+```bash
+gcloud compute routers nats rules update 1 --nat=nat1 \
+    --router=my-router --region=us-central1 \
+    --source-nat-drain-ips=address-1 \
+    --source-nat-active-ips=address-2
+```
 
 ## POSITIONAL ARGUMENTS
 
-     RULE_NUMBER
-        Number that uniquely identifies the Rule to update
+- `RULE_NUMBER`
+
+Number that uniquely identifies the Rule to update
 
 ## REQUIRED FLAGS
 
-     --nat=NAT
-        Name of the NAT that contains the Rule
+- `--nat=NAT`
 
-     --router=ROUTER
-        Router to use for NAT.
+Name of the NAT that contains the Rule
+
+- `--router=ROUTER`
+
+Router to use for NAT.
 
 ## OPTIONAL FLAGS
 
-     --async
-        Return immediately, without waiting for the operation in progress to
-        complete.
+- `--async`
 
-     --match=MATCH
-        CEL Expression used to identify traffic to which this rule applies.
+Return immediately, without waiting for the operation in progress to
+complete.
 
-        * Supported attributes (Public NAT): destination.ip
-        * Supported attributes (Private NAT): nexthop.hub
-        * Supported methods (Public Nat): inIpRange
-        * Supported operators (Public NAT): ||, ==
-        * Supported operators (Private NAT): ==
+- `--match=MATCH`
 
-        Examples of allowed Match expressions (Public NAT):
-        * 'inIpRange(destination.ip, "203.0.113.0/24")''
-        * 'destination.ip == "203.0.113.7"'
-        * 'destination.ip == "203.0.113.7" || inIpRange(destination.ip,
-          "203.0.113.16/25")'
+CEL Expression used to identify traffic to which this rule applies.
 
-        Example of allowed Match expression (Private NAT):
-        * nexthop.hub ==
-          "//networkconnectivity.googleapis.com/projects/p1/locations/global/hubs/h1"
+* Supported attributes (Public NAT): destination.ip
+* Supported attributes (Private NAT): nexthop.hub
+* Supported methods (Public Nat): inIpRange
+* Supported operators (Public NAT): ||, ==
+* Supported operators (Private NAT): ==
 
-     --region=REGION
-        Region of the NAT containing the Rule to update. If not specified, you
-        might be prompted to select a region (interactive mode only).
+Examples of allowed Match expressions (Public NAT):
+* 'inIpRange(destination.ip, "203.0.113.0/24")''
+* 'destination.ip == "203.0.113.7"'
+* 'destination.ip == "203.0.113.7" || inIpRange(destination.ip, "203.0.113.16/25")'
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/region property:
+Example of allowed Match expression (Private NAT):
+* nexthop.hub == "//networkconnectivity.googleapis.com/projects/p1/locations/global/hubs/h1"
 
-            $ gcloud config set compute/region REGION
+- `--region=REGION`
 
-        A list of regions can be fetched by running:
+Region of the NAT containing the Rule to update. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-            $ gcloud compute regions list
+To avoid prompting when this flag is omitted, you can set the
+`_compute/region_` property:
 
-        To unset the property, run:
+```bash
+gcloud config set compute/region REGION
+```
 
-            $ gcloud config unset compute/region
+A list of regions can be fetched by running:
 
-        Alternatively, the region can be stored in the environment variable
-        CLOUDSDK_COMPUTE_REGION.
+```bash
+gcloud compute regions list
+```
 
-     --source-nat-active-ips=IP_ADDRESS,[IP_ADDRESS,...]
-        External IP Addresses to use for connections matching this rule. This
-        flag is supported only for Public NAT and is required when creating a
-        Public NAT gateway.
+To unset the property, run:
 
-        These must be valid reserved external IP addresses in the same region.
+```bash
+gcloud config unset compute/region
+```
 
-     --source-nat-active-ranges=SUBNETWORK,[SUBNETWORK,...]
-        Subnetworks from which addresses are used for connections matching this
-        rule. This flag is supported only for Private NAT and is required when
-        creating a Private NAT gateway.
+Alternatively, the region can be stored in the environment
+variable `_CLOUDSDK_COMPUTE_REGION_`.
 
-        These must be subnetwork resources in the same region, with purpose set
-        to PRIVATE_NAT.
+- `--source-nat-active-ips=IP_ADDRESS,[IP_ADDRESS,...]`
 
-     At most one of these can be specified:
+External IP Addresses to use for connections matching this rule. This flag
+is supported only for Public NAT and is required when creating a Public NAT
+gateway.
 
-       --clear-source-nat-drain-ips
-          Clear drained IPs from the rule
+These must be valid reserved external IP addresses in the same region.
 
-       --source-nat-drain-ips=IP_ADDRESS,[IP_ADDRESS,...]
-          External IP Addresses to drain connections on.
+- `--source-nat-active-ranges=SUBNETWORK,[SUBNETWORK,...]`
 
-          These must be external IPs previously used as active IPs on this
-          rule. No new connections will be established using these IPs.
+Subnetworks from which addresses are used for connections matching this
+rule. This flag is supported only for Private NAT and is required when
+creating a Private NAT gateway.
 
-     At most one of these can be specified:
+These must be subnetwork resources in the same region, with purpose set to
+PRIVATE_NAT.
 
-       --clear-source-nat-drain-ranges
-          Clear drained ranges from the rule
+> **Argument Group:** At most one of these can be specified:
 
-       --source-nat-drain-ranges=SUBNETWORK,[SUBNETWORK,...]
-          Subnetwork ranges to drain connections on.
+- `--clear-source-nat-drain-ips`
 
-          These must be subnetworks previously used as active ranges on this
-          rule. No new connections will be established using these ranges.
+Clear drained IPs from the rule
+
+- `--source-nat-drain-ips=IP_ADDRESS,[IP_ADDRESS,...]`
+
+External IP Addresses to drain connections on.
+
+These must be external IPs previously used as active IPs on this rule.
+No new connections will be established using these IPs.
+
+> **Argument Group:** At most one of these can be specified:
+
+- `--clear-source-nat-drain-ranges`
+
+Clear drained ranges from the rule
+
+- `--source-nat-drain-ranges=SUBNETWORK,[SUBNETWORK,...]`
+
+Subnetwork ranges to drain connections on.
+
+These must be subnetworks previously used as active ranges on this rule.
+No new connections will be established using these ranges.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

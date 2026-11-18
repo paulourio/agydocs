@@ -2,140 +2,140 @@
 
 ## NAME
 
-    gcloud run services add-iam-policy-binding - add IAM policy binding to a
-        Cloud Run service
+gcloud run services add-iam-policy-binding - add IAM policy binding to a Cloud Run service
 
 ## SYNOPSIS
 
 ```bash
-    gcloud run services add-iam-policy-binding SERVICE --member=PRINCIPAL
-        --role=ROLE [--region=REGION]
-        [--condition=[KEY=VALUE,...] | --condition-from-file=PATH_TO_FILE]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud run services add-iam-policy-binding SERVICE --member=PRINCIPAL --role=ROLE [--endpoint-mode=ENDPOINT_MODE] [--region=REGION] [--condition=[KEY=VALUE,...] | --condition-from-file=PATH_TO_FILE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Add an IAM policy binding to the IAM policy of a Cloud Run service. One
-    binding consists of a member, and a role.
+Add an IAM policy binding to the IAM policy of a Cloud Run service. One binding consists of a member,
+and a role.
 
 ## EXAMPLES
 
-    To add an IAM policy binding for the role of 'roles/run.invoker' for the
-    user 'test-user@gmail.com' with service 'my-service' and region
-    'us-central1', run:
+To add an IAM policy binding for the role of 'roles/run.invoker' for the user 'test-user@gmail.com'
+with service 'my-service' and region 'us-central1', run:
 
-        $ gcloud run services add-iam-policy-binding my-service \
-            --region='us-central1' --member='user:test-user@gmail.com' \
-            --role='roles/run.invoker'
+```bash
+gcloud run services add-iam-policy-binding my-service \
+    --region='us-central1' --member='user:test-user@gmail.com' \
+    --role='roles/run.invoker'
+```
 
-    See https://cloud.google.com/iam/docs/managing-policies for details of
-    policy role and member types.
+See https://cloud.google.com/iam/docs/managing-policies for details of
+policy role and member types.
 
 ## POSITIONAL ARGUMENTS
 
-     Service resource - The service for which to add IAM policy binding to.
-     This represents a Cloud resource. (NOTE) Some attributes are not given
-     arguments in this group but can be set in other ways.
+> **Argument Group:** Service resource - The service for which to add IAM policy binding to. This represents a Cloud resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
 
-     To set the project attribute:
-      * provide the argument service on the command line with a fully
-        specified name;
-      * provide the argument --project on the command line;
-      * set the property core/project.
+To set the `project` attribute:
+* provide the argument `service` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`. 
 
-     To set the region attribute:
-      * provide the argument service on the command line with a fully
-        specified name;
-      * provide the argument --region on the command line;
-      * set the property run/region;
-      * specify from a list of available regions in a prompt.
+To set the `region` attribute:
+* provide the argument `service` on the command line with a fully specified name;
+* provide the argument `--region` on the command line;
+* set the property `run/region`;
+* specify from a list of available regions in a prompt.
 
-     This must be specified.
+This must be specified.
 
-       SERVICE
-          ID of the service or fully qualified identifier for the service.
+- `SERVICE`
 
-          To set the service attribute:
-          + provide the argument service on the command line.
+ID of the service or fully qualified identifier for the service.
+
+To set the `service` attribute:
+* provide the argument `service` on the command line.
 
 ## REQUIRED FLAGS
 
-     --member=PRINCIPAL
-        The principal to add the binding for. Should be of the form
-        user|group|serviceAccount:email or domain:domain.
+- `--member=PRINCIPAL`
 
-        Examples: user:test-user@gmail.com, group:admins@example.com,
-        serviceAccount:test123@example.domain.com, or
-        domain:example.domain.com.
+The principal to add the binding for. Should be of the form `user|group|serviceAccount:email` or
+`domain:domain`.
 
-        Some resources also accept the following special values:
-        * allUsers - Special identifier that represents anyone who is on the
-          internet, with or without a Google account.
-        * allAuthenticatedUsers - Special identifier that represents anyone
-          who is authenticated with a Google account or a service account.
+Examples: `user:test-user@gmail.com`, `group:admins@example.com`,
+`serviceAccount:test123@example.domain.com`, or
+`domain:example.domain.com`.
 
-     --role=ROLE
-        Role name to assign to the principal. The role name is the complete
-        path of a predefined role, such as roles/logging.viewer, or the role ID
-        for a custom role, such as
-        organizations/{ORGANIZATION_ID}/roles/logging.viewer.
+Some resources also accept the following special values:
+* `allUsers` - Special identifier that represents anyone who is on the internet,
+   with or without a Google account.
+* `allAuthenticatedUsers` - Special identifier that represents anyone who is
+   authenticated with a Google account or a service account.
+
+- `--role=ROLE`
+
+Role name to assign to the principal. The role name is the complete path of
+a predefined role, such as `roles/logging.viewer`, or the role ID for a
+custom role, such as `organizations/{ORGANIZATION_ID}/roles/logging.viewer`.
 
 ## OPTIONAL FLAGS
 
-     --region=REGION
-        Region in which the resource can be found. Alternatively, set the
-        property [run/region].
+- `--endpoint-mode=ENDPOINT_MODE`
 
-     At most one of these can be specified:
+Specifies endpoint mode for a given command. Regional endpoints
+provide enhanced data residency and reliability by ensuring your
+request is handled entirely within the specified Google Cloud region.
+This differs from global endpoints, which may process parts of the
+request outside the target region. Overrides the default *regional/endpoint_mode* property value for this command invocation. _ENDPOINT_MODE_ must be one of:
 
-       --condition=[KEY=VALUE,...]
-          A condition to include in the binding. When the condition is
-          explicitly specified as None (--condition=None), a binding without a
-          condition is added. When the condition is specified and is not None,
-          --role cannot be a basic role. Basic roles are roles/editor,
-          roles/owner, and roles/viewer. For more on conditions, refer to the
-          conditions overview guide:
-          https://cloud.google.com/iam/docs/conditions-overview
+- **global**: (Default) Use global rather than regional endpoints.
+- **regional**: Only use regional endpoints. An error will be raised if a regional endpoint is not available for a given command.
+- **regional-preferred**: Use regional endpoints when available, otherwise use global endpoints. Recommended for most users.
+:::
 
-          When using the --condition flag, include the following key-value
-          pairs:
+- `--region=REGION`
 
-           expression
-              (Required) Condition expression that evaluates to True or False.
-              This uses a subset of Common Expression Language syntax.
+Region in which the resource can be found. Alternatively, set the property [run/region].
 
-              If the condition expression includes a comma, use a different
-              delimiter to separate the key-value pairs. Specify the delimiter
-              before listing the key-value pairs. For example, to specify a
-              colon (:) as the delimiter, do the following:
-              --condition=^:^title=TITLE:expression=EXPRESSION. For more
-              information, see
-              https://cloud.google.com/sdk/gcloud/reference/topic/escaping.
+> **Argument Group:** At most one of these can be specified:
 
-           title
-              (Required) A short string describing the purpose of the
-              expression.
+- `--condition=[KEY=VALUE,...]`
 
-           description
-              (Optional) Additional description for the expression.
+A condition to include in the binding. When the condition is explicitly
+specified as `None` (`--condition=None`), a binding without a condition is
+added. When the condition is specified and is not `None`, `--role` cannot be a
+basic role. Basic roles are `roles/editor`, `roles/owner`, and `roles/viewer`.
+For more on conditions, refer to the conditions overview guide:
+https://cloud.google.com/iam/docs/conditions-overview
 
-       --condition-from-file=PATH_TO_FILE
-          Path to a local JSON or YAML file that defines the condition. To see
-          available fields, see the help for --condition. Use a full or
-          relative path to a local file containing the value of condition.
+When using the `--condition` flag, include the following key-value pairs:
+
+- **expression**: (Required) Condition expression that evaluates to True or False.
+This uses a subset of Common Expression Language syntax.
+
+If the condition expression includes a comma, use a different delimiter to
+separate the key-value pairs. Specify the delimiter before listing the
+key-value pairs. For example, to specify a colon (`:`) as the delimiter, do the
+following: `--condition=^:^title=TITLE:expression=EXPRESSION`. For more
+information, see https://cloud.google.com/sdk/gcloud/reference/topic/escaping.
+
+- **title**: (Required) A short string describing the purpose of the expression.
+
+- **description**: (Optional) Additional description for the expression.
+
+- `--condition-from-file=PATH_TO_FILE`
+
+Path to a local JSON or YAML file that defines the condition.
+To see available fields, see the help for `--condition`. Use a full or relative path to a local file containing the value of condition.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.
 
 ## API REFERENCE
 
-    This command uses the run/v1 API. The full documentation for this API can
-    be found at: https://cloud.google.com/run/
+This command uses the *run/v1* API. The full documentation for this API can be found at: https://cloud.google.com/run/
+
+## REGIONAL ENDPOINTS
+
+This command supports regional endpoints. To use regional endpoints for this command, use the `--endpoint-mode=regional-preferred` flag. To use regional endpoints by default, run `[`gcloud config set`](../config/config-set.md)  regional/endpoint_mode regional-preferred`.

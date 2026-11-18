@@ -1,0 +1,162 @@
+# gcloud compute disks convert
+
+## NAME
+
+gcloud compute disks convert - convert a Compute Engine Persistent Disk volume to a Hyperdisk volume
+
+## SYNOPSIS
+
+```bash
+gcloud compute disks convert DISK_NAME --target-disk-type=TARGET_DISK_TYPE [--kms-key=KMS_KEY : --kms-keyring=KMS_KEYRING --kms-location=KMS_LOCATION --kms-project=KMS_PROJECT] [--region=REGION | --zone=ZONE] [GCLOUD_WIDE_FLAG ...]
+```
+
+## DESCRIPTION
+
+Convert Compute Engine Persistent Disk volumes to Hyperdisk volumes.
+
+*gcloud compute disks convert* converts a Compute Engine Persistent Disk volume to a Hyperdisk
+volume.
+
+This command performs a series of steps to convert the disk:
+
+- Creates a temporary snapshot of the original disk.
+- Creates a temporary disk of the target disk type from the snapshot.
+- Deletes the original disk.
+- Recreates the original disk with the target disk type using the temporary disk.
+- Deletes the temporary disk and the temporary snapshot.
+
+If the command fails or is interrupted during the conversion process,
+it will attempt to clean up any temporary resources it had created. If the
+command fails before the original disk is deleted (step 3), the original disk
+is not converted and remains unchanged. You can safely rerun the command. If the
+automatic cleanup fails, the command outputs instructions on how to manually
+clean up any temporary snapshot or disk. If the command fails after the
+original disk is deleted but before the original disk succeeds in recreation
+(step 4), the command outputs manual instructions on how to recreate the original
+disk from the temporary disk or snapshot. In this state, do not simply rerun the
+command; follow the provided manual steps.
+
+To monitor the progress of the underlying operations or check the status,
+you can use the `[`gcloud compute operations list`](compute-operations-list.md)` command.
+
+## EXAMPLES
+
+The following command converts a Persistent Disk volume to a Hyperdisk Balanced volume:
+
+        $ gcloud compute disks convert my-disk-1 --zone=ZONE \
+      --target-disk-type=hyperdisk-balanced
+
+## POSITIONAL ARGUMENTS
+
+- `DISK_NAME`
+
+Name of the disk to operate on.
+
+## REQUIRED FLAGS
+
+- `--target-disk-type=TARGET_DISK_TYPE`
+
+Specifies the type of Hyperdisk to convert to, for example,
+        to convert a Hyperdisk Balanced volume, specify `hyperdisk-balanced`. To get a
+        list of available disk types, run ``gcloud compute disk-types list``.
+
+## OPTIONAL FLAGS
+
+> **Argument Group:** Key resource - The Cloud KMS (Key Management Service) cryptokey that will be used to protect the disk. The 'Compute Engine Service Agent' service account must hold permission 'Cloud KMS CryptoKey Encrypter/Decrypter'. The arguments in this group can be used to specify the attributes of this resource.
+
+- `--kms-key=KMS_KEY`
+
+ID of the key or fully qualified identifier for the key.
+
+To set the `kms-key` attribute:
+* provide the argument `--kms-key` on the command line.
+
+This flag argument must be specified if any of the other arguments in this group are specified.
+
+- `--kms-keyring=KMS_KEYRING`
+
+The KMS keyring of the key.
+
+To set the `kms-keyring` attribute:
+* provide the argument `--kms-key` on the command line with a fully specified name;
+* provide the argument `--kms-keyring` on the command line.
+
+- `--kms-location=KMS_LOCATION`
+
+The Google Cloud location for the key.
+
+To set the `kms-location` attribute:
+* provide the argument `--kms-key` on the command line with a fully specified name;
+* provide the argument `--kms-location` on the command line;
+* provide the argument `--region` on the command line.
+
+- `--kms-project=KMS_PROJECT`
+
+The Google Cloud project for the key.
+
+To set the `kms-project` attribute:
+* provide the argument `--kms-key` on the command line with a fully specified name;
+* provide the argument `--kms-project` on the command line;
+* set the property `core/project`.
+
+> **Argument Group:** At most one of these can be specified:
+
+- `--region=REGION`
+
+Region of the disk to operate on. If not specified, you might be prompted to select a region (interactive mode
+only).
+
+To avoid prompting when this flag is omitted, you can set the
+`_compute/region_` property:
+
+```bash
+gcloud config set compute/region REGION
+```
+
+A list of regions can be fetched by running:
+
+```bash
+gcloud compute regions list
+```
+
+To unset the property, run:
+
+```bash
+gcloud config unset compute/region
+```
+
+Alternatively, the region can be stored in the environment
+variable `_CLOUDSDK_COMPUTE_REGION_`.
+
+- `--zone=ZONE`
+
+Zone of the disk to operate on. If not specified and the `_compute/zone_` property isn't set, you
+might be prompted to select a zone (interactive mode only).
+
+To avoid prompting when this flag is omitted, you can set the
+`_compute/zone_` property:
+
+```bash
+gcloud config set compute/zone ZONE
+```
+
+A list of zones can be fetched by running:
+
+```bash
+gcloud compute zones list
+```
+
+To unset the property, run:
+
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
+
+## GCLOUD WIDE FLAGS
+
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
+
+Run *`gcloud help` for details.

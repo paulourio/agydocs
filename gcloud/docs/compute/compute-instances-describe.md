@@ -2,75 +2,79 @@
 
 ## NAME
 
-    gcloud compute instances describe - describe a virtual machine instance
+gcloud compute instances describe - describe a virtual machine instance
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute instances describe INSTANCE_NAME [--zone=ZONE]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute instances describe INSTANCE_NAME [--zone=ZONE] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute instances describe displays all data associated with a
-    Compute Engine virtual machine instance.
+*gcloud compute instances describe* displays all data associated with a Compute
+Engine virtual machine instance.
 
-    It's possible to limit the the scope of the description by using the
-    '--format' flag. For details, see Filtering and formatting fun with gcloud
-    (https://cloud.google.com/blog/products/gcp/filtering-and-formatting-fun-with).
+It's possible to limit the the scope of the description by using the
+'--format' flag. For details, see
+[Filtering and formatting fun with gcloud](https://cloud.google.com/blog/products/gcp/filtering-and-formatting-fun-with).
 
 ## EXAMPLES
 
-    To describe an instance named test-instance, run:
+To describe an instance named `_test-instance_`, run:
 
-        $ gcloud compute instances describe test-instance
+```bash
+gcloud compute instances describe test-instance
+```
 
-    To output only a set of fields from the available information, specify it
-    using the '--format' flag:
+To output only a set of fields from the available information, specify
+it  using the '--format' flag:
 
-        $ gcloud compute instances describe test-instance \
-            --format="yaml(name,status,disks)"
+```bash
+gcloud compute instances describe test-instance \
+    --format="yaml(name,status,disks)"
+```
 
 ## POSITIONAL ARGUMENTS
 
-     INSTANCE_NAME
-        Name of the instance to describe. For details on valid instance names,
-        refer to the criteria documented under the field 'name' at:
-        https://cloud.google.com/compute/docs/reference/rest/v1/instances
+- `INSTANCE_NAME`
+
+Name of the instance to describe. For details on valid instance names, refer to the criteria documented under the field 'name' at: https://cloud.google.com/compute/docs/reference/rest/v1/instances
 
 ## FLAGS
 
-     --zone=ZONE
-        Zone of the instance to describe. If not specified, you might be
-        prompted to select a zone (interactive mode only). gcloud attempts to
-        identify the appropriate zone by searching for resources in your
-        currently active project. If the zone cannot be determined, gcloud
-        prompts you for a selection with all available Google Cloud Platform
-        zones.
+- `--zone=ZONE`
 
-        To avoid prompting when this flag is omitted, the user can set the
-        compute/zone property:
+Zone of the instance to describe. If not specified, you might be prompted to select a zone (interactive mode
+only). ``gcloud`` attempts to identify the appropriate zone by searching for
+resources in your currently active project. If the zone cannot be determined,
+``gcloud`` prompts you for a selection with all available Google Cloud Platform
+zones.
 
-            $ gcloud config set compute/zone ZONE
+To avoid prompting when this flag is omitted, the user can set the
+`_compute/zone_` property:
 
-        A list of zones can be fetched by running:
+```bash
+gcloud config set compute/zone ZONE
+```
 
-            $ gcloud compute zones list
+A list of zones can be fetched by running:
 
-        To unset the property, run:
+```bash
+gcloud compute zones list
+```
 
-            $ gcloud config unset compute/zone
+To unset the property, run:
 
-        Alternatively, the zone can be stored in the environment variable
-        CLOUDSDK_COMPUTE_ZONE.
+```bash
+gcloud config unset compute/zone
+```
+
+Alternatively, the zone can be stored in the environment variable
+`_CLOUDSDK_COMPUTE_ZONE_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

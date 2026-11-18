@@ -2,62 +2,74 @@
 
 ## NAME
 
-    gcloud run jobs delete - delete a job
+gcloud run jobs delete - delete a job
 
 ## SYNOPSIS
 
 ```bash
-    gcloud run jobs delete JOB [--[no-]async] [--region=REGION]
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud run jobs delete JOB [--[no-]async] [--endpoint-mode=ENDPOINT_MODE] [--region=REGION] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Delete a job.
+Delete a job.
 
 ## EXAMPLES
 
-    To delete a job:
+To delete a job:
 
-        $ gcloud run jobs delete job-name
+```bash
+gcloud run jobs delete job-name
+```
 
 ## POSITIONAL ARGUMENTS
 
-     Job resource - Job to delete. This represents a Cloud resource. (NOTE)
-     Some attributes are not given arguments in this group but can be set in
-     other ways.
+> **Argument Group:** Job resource - Job to delete. This represents a Cloud resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
 
-     To set the project attribute:
-      * provide the argument JOB on the command line with a fully specified
-        name;
-      * provide the argument --project on the command line;
-      * set the property core/project.
+To set the `project` attribute:
+* provide the argument `JOB` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
 
-     This must be specified.
+This must be specified.
 
-       JOB
-          ID of the Job or fully qualified identifier for the Job.
+- `JOB`
 
-          To set the jobs attribute:
-          + provide the argument JOB on the command line.
+ID of the Job or fully qualified identifier for the Job.
+
+To set the `jobs` attribute:
+* provide the argument `JOB` on the command line.
 
 ## FLAGS
 
-     --[no-]async
-        Return immediately, without waiting for the operation in progress to
-        complete. Defaults to --no-async. Use --async to enable and --no-async
-        to disable.
+- `--[no-]async`
 
-     --region=REGION
-        Region in which the resource can be found. Alternatively, set the
-        property [run/region].
+Return immediately, without waiting for the operation in progress to
+complete. Defaults to --no-async. Use *--async* to enable and *--no-async* to disable.
+
+- `--endpoint-mode=ENDPOINT_MODE`
+
+Specifies endpoint mode for a given command. Regional endpoints
+provide enhanced data residency and reliability by ensuring your
+request is handled entirely within the specified Google Cloud region.
+This differs from global endpoints, which may process parts of the
+request outside the target region. Overrides the default *regional/endpoint_mode* property value for this command invocation. _ENDPOINT_MODE_ must be one of:
+
+- **global**: (Default) Use global rather than regional endpoints.
+- **regional**: Only use regional endpoints. An error will be raised if a regional endpoint is not available for a given command.
+- **regional-preferred**: Use regional endpoints when available, otherwise use global endpoints. Recommended for most users.
+:::
+
+- `--region=REGION`
+
+Region in which the resource can be found. Alternatively, set the property [run/region].
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.
+
+## REGIONAL ENDPOINTS
+
+This command supports regional endpoints. To use regional endpoints for this command, use the `--endpoint-mode=regional-preferred` flag. To use regional endpoints by default, run `[`gcloud config set`](../config/config-set.md)  regional/endpoint_mode regional-preferred`.

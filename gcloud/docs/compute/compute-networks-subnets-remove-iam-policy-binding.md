@@ -2,103 +2,92 @@
 
 ## NAME
 
-    gcloud compute networks subnets remove-iam-policy-binding - remove an IAM
-        policy binding from a Compute Engine subnetwork
+gcloud compute networks subnets remove-iam-policy-binding - remove an IAM policy binding from a Compute Engine subnetwork
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute networks subnets remove-iam-policy-binding
-        (SUBNETWORK : --region=REGION) --member=PRINCIPAL --role=ROLE
-        [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute networks subnets remove-iam-policy-binding (SUBNETWORK : --region=REGION) --member=PRINCIPAL --role=ROLE [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Remove an IAM policy binding from a Compute Engine subnetwork.
+Remove an IAM policy binding from a Compute Engine subnetwork.
 
 ## EXAMPLES
 
-### To remove an IAM policy binding for the role of
+To remove an IAM policy binding for the role of 'roles/compute.securityAdmin' for the user 'test-user@gmail.com'
+with subnetwork 'my-subnet' and region 'REGION', run:
 
-    'roles/compute.securityAdmin' for the user 'test-user@gmail.com' with
-    subnetwork 'my-subnet' and region 'REGION', run:
+```bash
+gcloud compute networks subnets remove-iam-policy-binding \
+    my-subnet --region=REGION --member='user:test-user@gmail.com' \
+    --role='roles/compute.securityAdmin'
+```
 
-        $ gcloud compute networks subnets remove-iam-policy-binding \
-            my-subnet --region=REGION --member='user:test-user@gmail.com' \
-            --role='roles/compute.securityAdmin'
-
-    See https://cloud.google.com/iam/docs/managing-policies for details of
-    policy role and member types.
+See https://cloud.google.com/iam/docs/managing-policies for details of
+policy role and member types.
 
 ## POSITIONAL ARGUMENTS
 
-     Subnetwork resource - The subnetwork for which to remove the IAM policy
-     from. The arguments in this group can be used to specify the attributes of
-     this resource. (NOTE) Some attributes are not given arguments in this
-     group but can be set in other ways.
+> **Argument Group:** Subnetwork resource - The subnetwork for which to remove the IAM policy from. The arguments in this group can be used to specify the attributes of this resource. (NOTE) Some attributes are not given arguments in this group but can be set in other ways.
 
-     To set the project attribute:
-      * provide the argument subnetwork on the command line with a fully
-        specified name;
-      * provide the argument --project on the command line;
-      * set the property core/project.
+To set the `project` attribute:
+* provide the argument `subnetwork` on the command line with a fully specified name;
+* provide the argument `--project` on the command line;
+* set the property `core/project`.
 
-     This must be specified.
+This must be specified.
 
-       SUBNETWORK
-          ID of the subnetwork or fully qualified identifier for the
-          subnetwork.
+- `SUBNETWORK`
 
-          To set the subnetwork attribute:
-          + provide the argument subnetwork on the command line.
+ID of the subnetwork or fully qualified identifier for the subnetwork.
 
-          This positional argument must be specified if any of the other
-          arguments in this group are specified.
+To set the `subnetwork` attribute:
+* provide the argument `subnetwork` on the command line.
 
-       --region=REGION
-          The name of the Google Compute Engine region.
+This positional argument must be specified if any of the other arguments in this group are specified.
 
-          To set the region attribute:
-          + provide the argument subnetwork on the command line with a fully
-            specified name;
-          + provide the argument --region on the command line;
-          + set the property compute/region.
+- `--region=REGION`
+
+The name of the Google Compute Engine region.
+
+To set the `region` attribute:
+* provide the argument `subnetwork` on the command line with a fully specified name;
+* provide the argument `--region` on the command line;
+* set the property `compute/region`.
 
 ## REQUIRED FLAGS
 
-     --member=PRINCIPAL
-        The principal to remove the binding for. Should be of the form
-        user|group|serviceAccount:email or domain:domain.
+- `--member=PRINCIPAL`
 
-        Examples: user:test-user@gmail.com, group:admins@example.com,
-        serviceAccount:test123@example.domain.com, or
-        domain:example.domain.com.
+The principal to remove the binding for. Should be of the form `user|group|serviceAccount:email` or
+`domain:domain`.
 
-        Deleted principals have an additional deleted: prefix and a ?uid=UID
-        suffix, where UID is a unique identifier for the principal. Example:
-        deleted:user:test-user@gmail.com?uid=123456789012345678901.
+Examples: `user:test-user@gmail.com`, `group:admins@example.com`,
+`serviceAccount:test123@example.domain.com`, or
+`domain:example.domain.com`.
 
-        Some resources also accept the following special values:
-        * allUsers - Special identifier that represents anyone who is on the
-          internet, with or without a Google account.
-        * allAuthenticatedUsers - Special identifier that represents anyone
-          who is authenticated with a Google account or a service account.
+Deleted principals have an additional `deleted:` prefix and a `?uid=UID` suffix,
+where `_UID_` is a unique identifier for the principal. Example:
+`deleted:user:test-user@gmail.com?uid=123456789012345678901`.
 
-     --role=ROLE
-        The role to remove the principal from.
+Some resources also accept the following special values:
+* `allUsers` - Special identifier that represents anyone who is on the internet,
+   with or without a Google account.
+* `allAuthenticatedUsers` - Special identifier that represents anyone who is
+   authenticated with a Google account or a service account.
+
+- `--role=ROLE`
+
+The role to remove the principal from.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.
 
 ## API REFERENCE
 
-    This command uses the compute/v1 API. The full documentation for this API
-    can be found at: https://cloud.google.com/compute/
+This command uses the *compute/v1* API. The full documentation for this API can be found at: https://cloud.google.com/compute/

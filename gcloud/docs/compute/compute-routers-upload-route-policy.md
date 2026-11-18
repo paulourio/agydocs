@@ -2,76 +2,80 @@
 
 ## NAME
 
-    gcloud compute routers upload-route-policy - upload a route policy into a
-        Compute Engine router
+gcloud compute routers upload-route-policy - upload a route policy into a Compute Engine router
 
 ## SYNOPSIS
 
 ```bash
-    gcloud compute routers upload-route-policy NAME --file-name=FILE_NAME
-        [--file-format=FILE_FORMAT] [--policy-name=POLICY_NAME]
-        [--region=REGION] [GCLOUD_WIDE_FLAG ...]
-
+gcloud compute routers upload-route-policy NAME --file-name=FILE_NAME [--file-format=FILE_FORMAT] [--policy-name=POLICY_NAME] [--region=REGION] [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    gcloud compute routers upload-route-policy uploads a route policy into a
-    Compute Engine router.
+*gcloud compute routers upload-route-policy* uploads a route policy into a Compute Engine router.
 
 ## EXAMPLES
 
-    To upload a route policy my-import-policy from a file my-import-policy.yaml
-    into a router my-router in region us-central1, run:
+To upload a route policy `my-import-policy` from a file `my-import-policy.yaml` into a router `my-router` in region `us-central1`, run:
 
-        $ gcloud compute routers upload-route-policy my-router \
-        --region=us-central1 --policy-name=my-import-policy \
-        --file-name=my-import-policy.yaml"
+```bash
+gcloud compute routers upload-route-policy my-router \
+```
+
+      --region=us-central1 --policy-name=my-import-policy \
+      --file-name=my-import-policy.yaml"
 
 ## POSITIONAL ARGUMENTS
 
-     NAME
-        Name of the router to upload.
+- `NAME`
+
+Name of the router to upload.
 
 ## REQUIRED FLAGS
 
-     --file-name=FILE_NAME
-        Local path to the file defining the policy
+- `--file-name=FILE_NAME`
+
+Local path to the file defining the policy
 
 ## OPTIONAL FLAGS
 
-     --file-format=FILE_FORMAT
-        Format of the file passed to --file-name. FILE_FORMAT must be one of:
-        json, yaml.
+- `--file-format=FILE_FORMAT`
 
-     --policy-name=POLICY_NAME
-        Name of the route policy to add/replace.
+Format of the file passed to --file-name. _FILE_FORMAT_ must be one of: *json*, *yaml*.
 
-     --region=REGION
-        Region of the router to upload. If not specified, you might be prompted
-        to select a region (interactive mode only).
+- `--policy-name=POLICY_NAME`
 
-        To avoid prompting when this flag is omitted, you can set the
-        compute/region property:
+Name of the route policy to add/replace.
 
-            $ gcloud config set compute/region REGION
+- `--region=REGION`
 
-        A list of regions can be fetched by running:
+Region of the router to upload. If not specified, you might be prompted to select a region (interactive mode
+only).
 
-            $ gcloud compute regions list
+To avoid prompting when this flag is omitted, you can set the
+`_compute/region_` property:
 
-        To unset the property, run:
+```bash
+gcloud config set compute/region REGION
+```
 
-            $ gcloud config unset compute/region
+A list of regions can be fetched by running:
 
-        Alternatively, the region can be stored in the environment variable
-        CLOUDSDK_COMPUTE_REGION.
+```bash
+gcloud compute regions list
+```
+
+To unset the property, run:
+
+```bash
+gcloud config unset compute/region
+```
+
+Alternatively, the region can be stored in the environment
+variable `_CLOUDSDK_COMPUTE_REGION_`.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.

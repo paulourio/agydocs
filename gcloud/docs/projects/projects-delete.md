@@ -2,51 +2,47 @@
 
 ## NAME
 
-    gcloud projects delete - delete a project
+gcloud projects delete - delete a project
 
 ## SYNOPSIS
 
 ```bash
-    gcloud projects delete PROJECT_ID_OR_NUMBER [GCLOUD_WIDE_FLAG ...]
-
+gcloud projects delete PROJECT_ID_OR_NUMBER [GCLOUD_WIDE_FLAG ...]
 ```
 
 ## DESCRIPTION
 
-    Deletes the project with the given project ID.
+Deletes the project with the given project ID.
 
-    This command can fail for the following reasons:
-      o The project specified does not exist.
-      o The active account does not have IAM role role/owner or another IAM
-        role with the resourcemanager.projects.delete permission for the given
-        project.
+This command can fail for the following reasons:
+* The project specified does not exist.
+* The active account does not have IAM role `role/owner` or another IAM role
+  with the `resourcemanager.projects.delete` permission for the given project.
 
-### See Access control for projects using IAM
-
-    (https://cloud.google.com/resource-manager/docs/access-control-proj) for
-    more information.
+See [Access control for projects using
+IAM](https://cloud.google.com/resource-manager/docs/access-control-proj) for
+more information.
 
 ## EXAMPLES
 
-    The following command deletes the project with the ID example-foo-bar-1:
+The following command deletes the project with the ID `example-foo-bar-1`:
 
-        $ gcloud projects delete example-foo-bar-1
+```bash
+gcloud projects delete example-foo-bar-1
+```
 
 ## POSITIONAL ARGUMENTS
 
-     PROJECT_ID_OR_NUMBER
-        ID or number for the project you want to delete.
+- `PROJECT_ID_OR_NUMBER`
+
+ID or number for the project you want to delete.
 
 ## GCLOUD WIDE FLAGS
 
-    These flags are available to all commands: --access-token-file, --account,
-    --billing-project, --configuration, --flags-file, --flatten, --format,
-    --help, --impersonate-service-account, --log-http, --project, --quiet,
-    --trace-token, --user-output-enabled, --verbosity.
+These flags are available to all commands: --access-token-file, --account, --billing-project, --configuration, --flags-file, --flatten, --format, --help, --impersonate-service-account, --log-http, --project, --quiet, --trace-token, --user-output-enabled, --verbosity.
 
-    Run $ gcloud help for details.
+Run *`gcloud help` for details.
 
 ## SEE ALSO
 
-    See https://support.google.com/cloud/answer/6251787 for information on
-    creating or deleting projects from the Google Cloud Platform Console.
+See https://support.google.com/cloud/answer/6251787 for information on creating or deleting projects from the Google Cloud Platform Console.
