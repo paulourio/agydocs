@@ -35,13 +35,10 @@ WITH
     SELECT credit_scorecard_val,
            bad_qty,
            good_qty,
-           COALESCE(
-             SUM(bad_qty) OVER (
-               ORDER BY credit_scorecard_val ASC
-                ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
-             ),
-             0
-           ) AS prev_cum_bad_qty,
+           (SUM(bad_qty) OVER (
+              ORDER BY credit_scorecard_val ASC
+               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+           )).IFNULL(0) AS prev_cum_bad_qty,
            SUM(bad_qty) OVER (
              ORDER BY credit_scorecard_val ASC
               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
@@ -59,17 +56,17 @@ WITH
   )
 SELECT tot_good_qty,
        tot_bad_qty,
-       ROUND(
-         SAFE_DIVIDE(
-           auc_numerator_val,
-           CAST(tot_good_qty AS FLOAT64) * CAST(tot_bad_qty AS FLOAT64)
-         ),
-         4
-       ) AS auc_val,
-       ROUND(2.0 * SAFE_DIVIDE(
-               auc_numerator_val,
-               CAST(tot_good_qty AS FLOAT64) * CAST(tot_bad_qty AS FLOAT64)
-             ) - 1.0, 4) AS gini_val
+       SAFE_DIVIDE(
+         auc_numerator_val,
+         CAST(tot_good_qty AS FLOAT64) * CAST(tot_bad_qty AS FLOAT64)
+       ).ROUND(4) AS auc_val,
+       WITH(
+         raw_auc AS SAFE_DIVIDE(
+                      auc_numerator_val,
+                      CAST(tot_good_qty AS FLOAT64) * CAST(tot_bad_qty AS FLOAT64)
+                    ),
+         (2.0 * raw_auc - 1.0).ROUND(4)
+       ) AS gini_val
   FROM auc_calc;
 
 -- ----------------------------------------------------------------------------
@@ -111,7 +108,7 @@ WITH
            CROSS JOIN
            totals AS t
   )
-SELECT ROUND(MAX(ABS(cum_bad_p - cum_good_p)) * 100.0, 2) AS max_ks_pct
+SELECT (MAX(ABS(cum_bad_p - cum_good_p)) * 100.0).ROUND(2) AS max_ks_pct
   FROM cumulative_cdf;
 
 -- ----------------------------------------------------------------------------
@@ -139,11 +136,8 @@ WITH
   ),
   -- Step 1: Derive decile boundaries from baseline distribution
   decile_boundaries AS (
-    SELECT boundary_arr
-      FROM (
-             SELECT APPROX_QUANTILES(credit_scorecard_val, 10) AS boundary_arr
-               FROM baseline_scores
-           )
+    SELECT APPROX_QUANTILES(credit_scorecard_val, 10) AS boundary_arr
+      FROM baseline_scores
   ),
   -- Step 2: Assign each baseline score to its decile bin
   baseline_binned AS (
@@ -290,21 +284,15 @@ WITH
   -- Floor empty bins at 0.0001 to prevent LN(0) singularity while capturing collapse
   psi_bins AS (
     SELECT bin_id,
-           GREATEST(
-             SAFE_DIVIDE(
-               expected_qty,
-               SUM(expected_qty) OVER ()
-             ),
-             0.0001
-           ) AS expected_p,
-           GREATEST(
-             SAFE_DIVIDE(
-               actual_qty,
-               SUM(actual_qty) OVER ()
-             ),
-             0.0001
-           ) AS actual_p
+           SAFE_DIVIDE(
+             expected_qty,
+             SUM(expected_qty) OVER ()
+           ).GREATEST(0.0001) AS expected_p,
+           SAFE_DIVIDE(
+             actual_qty,
+             SUM(actual_qty) OVER ()
+           ).GREATEST(0.0001) AS actual_p
       FROM aligned_counts
   )
-SELECT ROUND(SUM((actual_p - expected_p) * LN(actual_p / expected_p)), 4) AS psi_val
+SELECT SUM((actual_p - expected_p) * LN(actual_p / expected_p)).ROUND(4) AS psi_val
   FROM psi_bins;

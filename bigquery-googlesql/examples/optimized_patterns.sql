@@ -26,7 +26,7 @@ WITH
      WHERE is_active_ind = TRUE
        AND region_cd = 'US-WEST'
   )
-SELECT o.order_id, o.customer_id, ROUND(o.order_amt * (1.0 - p.discount_rt), 2) AS discounted_amt
+SELECT o.order_id, o.customer_id, (o.order_amt * (1.0 - p.discount_rt)).ROUND(2) AS discounted_amt
   FROM `enterprise.retail_sales_04_anl.order_fact` AS o
        INNER JOIN
        active_promotions AS p
@@ -69,12 +69,27 @@ SELECT tenant_id,
  WHERE request_dt = CURRENT_DATE()
  GROUP BY tenant_id;
 
--- Pattern 5: Chained Function Calls with Sensible FLOAT64 Precision Rounding
--- Evaluates scalar transformations from left to right using dot notation (.)
+-- Pattern 5: Chained Function Calls on Scalars and Post-Aggregate Outputs
+-- Evaluates scalar and post-aggregate transformations from left to right using dot notation (.)
 -- and enforces contextual decimal precision on resulting table fields.
 SELECT customer_id,
-       (customer_nm).TRIM().UPPER()                            AS normalized_nm,
-       (order_amt * (1.0 - discount_rt)).ROUND(2)              AS net_revenue_amt,
-       (((order_amt - cost_amt) / order_amt) * 100.0).ROUND(2) AS profit_margin_pct
+       (customer_nm).TRIM().UPPER()                                                    AS normalized_nm,
+       (order_amt * (1.0 - discount_rt)).ROUND(2)                                      AS net_revenue_amt,
+       SAFE_DIVIDE(order_amt - cost_amt, order_amt).IFNULL(0.0).GREATEST(0.0).ROUND(4) AS profit_margin_rt
   FROM `enterprise.retail_sales_04_anl.order_fact`
  WHERE order_dt = CURRENT_DATE();
+
+-- Pattern 6: Inline WITH() Variable Assignment and Post-Aggregate Chaining
+-- Binds local intermediate variables once inside WITH() to avoid duplicating complex
+-- aggregate subexpressions across numerators and denominators.
+SELECT customer_id,
+       MAX(order_amt).ROUND(2) AS peak_order_amt,
+       SUM(order_amt).ROUND(2) AS gross_spend_amt,
+       WITH(
+         net_sales_amt AS SUM(order_amt) - SUM(refund_amt),
+         fee_tot_amt   AS SUM(platform_fee_amt) + SUM(payment_fee_amt),
+         SAFE_DIVIDE(net_sales_amt - fee_tot_amt, net_sales_amt).IFNULL(0.0).GREATEST(0.0).ROUND(4)
+       ) AS net_margin_rt
+  FROM `enterprise.retail_sales_04_anl.order_fact`
+ WHERE order_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
+ GROUP BY customer_id;

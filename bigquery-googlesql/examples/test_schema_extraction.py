@@ -59,6 +59,107 @@ def _create_sqlite_bq_harness() -> sqlite3.Connection:
     return conn
 
 
+def _desugar_googlesql_expressions(sql: str) -> str:
+    """Desugars GoogleSQL chained function calls (.FN()) and inline WITH() for SQLite testing."""
+    out = sql
+    # 1. Desugar chained calls: <base_expr>.<FN>(<args>) -> <FN>(<base_expr>, <args>)
+    chain_re = re.compile(r"\)\.([A-Z_][A-Z0-9_]*)\(")
+    while True:
+        m = chain_re.search(out)
+        if not m:
+            break
+        close_paren_idx = m.start()
+        fn_name = m.group(1)
+        args_start_idx = m.end()
+
+        # Walk backward from close_paren_idx to find matching '('
+        depth = 0
+        open_paren_idx = close_paren_idx
+        while open_paren_idx >= 0:
+            ch = out[open_paren_idx]
+            if ch == ")":
+                depth += 1
+            elif ch == "(":
+                depth -= 1
+                if depth == 0:
+                    break
+            open_paren_idx -= 1
+
+        # Include any leading function identifier before '(' (e.g. SAFE_DIVIDE, SUM)
+        base_start_idx = open_paren_idx
+        while base_start_idx > 0 and (
+            out[base_start_idx - 1].isalnum() or out[base_start_idx - 1] == "_"
+        ):
+            base_start_idx -= 1
+
+        # Walk forward from args_start_idx to find matching ')' of .FN(...)
+        depth = 1
+        args_end_idx = args_start_idx
+        while args_end_idx < len(out):
+            ch = out[args_end_idx]
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            args_end_idx += 1
+
+        base_expr = out[base_start_idx : close_paren_idx + 1]
+        fn_args = out[args_start_idx:args_end_idx].strip()
+        replacement = (
+            f"{fn_name}({base_expr}, {fn_args})"
+            if fn_args
+            else f"{fn_name}({base_expr})"
+        )
+        out = out[:base_start_idx] + replacement + out[args_end_idx + 1 :]
+
+    # 2. Desugar inline WITH(var AS expr, ..., result_expr)
+    with_re = re.compile(r"\bWITH\(\s*")
+    while True:
+        m = with_re.search(out)
+        if not m:
+            break
+        start_idx = m.start()
+        body_start = m.end()
+        depth = 1
+        idx = body_start
+        parts: list[str] = []
+        chunk_start = body_start
+        while idx < len(out):
+            ch = out[idx]
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    parts.append(out[chunk_start:idx].strip())
+                    break
+            elif ch == "," and depth == 1:
+                parts.append(out[chunk_start:idx].strip())
+                chunk_start = idx + 1
+            idx += 1
+
+        result_expr = parts[-1]
+        bindings: list[tuple[str, str]] = []
+        for assign in parts[:-1]:
+            var_nm, _, var_expr = assign.partition(" AS ")
+            var_nm = var_nm.strip()
+            var_expr = var_expr.strip()
+            for prev_nm, prev_expr in bindings:
+                var_expr = re.sub(
+                    rf"\b{re.escape(prev_nm)}\b", f"({prev_expr})", var_expr
+                )
+            bindings.append((var_nm, var_expr))
+        for var_nm, var_expr in bindings:
+            result_expr = re.sub(
+                rf"\b{re.escape(var_nm)}\b", f"({var_expr})", result_expr
+            )
+        out = out[:start_idx] + f"({result_expr})" + out[idx + 1 :]
+
+    return out
+
+
 def _evaluate_psi_sql(
     baseline_bins: list[int],
     monitoring_bins: list[int],
@@ -67,10 +168,12 @@ def _evaluate_psi_sql(
     _, _, psi_stmt = _load_scorecard_statements()
     tail_idx = psi_stmt.index("bin_spine AS (")
     psi_tail = "WITH RECURSIVE\n  " + psi_stmt[tail_idx:]
-    sqlite_psi_query = re.sub(
-        r"SELECT\s+bin_id\s+FROM\s+UNNEST\(GENERATE_ARRAY\(1,\s*10\)\)\s+AS\s+bin_id",
-        "SELECT 1 AS bin_id UNION ALL SELECT bin_id + 1 FROM bin_spine WHERE bin_id < 10",
-        psi_tail,
+    sqlite_psi_query = _desugar_googlesql_expressions(
+        re.sub(
+            r"SELECT\s+bin_id\s+FROM\s+UNNEST\(GENERATE_ARRAY\(1,\s*10\)\)\s+AS\s+bin_id",
+            "SELECT 1 AS bin_id UNION ALL SELECT bin_id + 1 FROM bin_spine WHERE bin_id < 10",
+            psi_tail,
+        )
     )
 
     conn = _create_sqlite_bq_harness()
@@ -95,9 +198,14 @@ def _evaluate_ks_and_auc_sql(
     """Executes the KS and Trapezoidal AUC/Gini CTEs extracted directly from scorecard_metrics.sql."""
     auc_stmt, ks_stmt, _ = _load_scorecard_statements()
 
-    ks_sql = "WITH\n  " + ks_stmt[ks_stmt.index("totals AS (") :]
-    auc_sql = "WITH\n  " + auc_stmt[auc_stmt.index("cumulative_curve AS (") :].replace(
-        "AS FLOAT64", "AS REAL"
+    ks_sql = _desugar_googlesql_expressions(
+        "WITH\n  " + ks_stmt[ks_stmt.index("totals AS (") :]
+    )
+    auc_sql = _desugar_googlesql_expressions(
+        "WITH\n  "
+        + auc_stmt[auc_stmt.index("cumulative_curve AS (") :].replace(
+            "AS FLOAT64", "AS REAL"
+        )
     )
 
     conn = _create_sqlite_bq_harness()
@@ -125,7 +233,8 @@ def _evaluate_end_to_end_row_level_auc_ks(
     auc_stmt, ks_stmt, _ = _load_scorecard_statements()
 
     def _adapt_full_stmt(stmt: str) -> str:
-        adapted = stmt.replace(
+        adapted = _desugar_googlesql_expressions(stmt)
+        adapted = adapted.replace(
             "`corp-prod.risk_scoring_07_inf.credit_scorecard_pred`",
             '"corp-prod.risk_scoring_07_inf.credit_scorecard_pred"',
         )

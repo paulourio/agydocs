@@ -63,11 +63,11 @@ AS (
   SELECT DATE_TRUNC(order_dt, MONTH) AS summary_month_dt,
          customer_id,
          COUNT(order_id)             AS order_qty,
-         ROUND(SUM(order_amt), 2)    AS spend_tot_amt,
-         ROUND(AVG(order_amt), 2)    AS order_avg_amt
+         SUM(order_amt).ROUND(2)     AS spend_tot_amt,
+         AVG(order_amt).ROUND(2)     AS order_avg_amt
     FROM `corp-prod.ecom_sales_04_anl.customer_order_fact`
    WHERE order_dt >= '2025-01-01'
-   GROUP BY 1, 2
+   GROUP BY ALL
 );
 
 -- Pattern 1.4: Zero-Copy Table Clone & Read-Only Snapshot
@@ -95,8 +95,8 @@ OPTIONS (
 AS (
   SELECT order_dt,
          order_status_cd,
-         COUNT(*)                 AS order_qty,
-         ROUND(SUM(order_amt), 2) AS daily_revenue_amt
+         COUNT(*)                AS order_qty,
+         SUM(order_amt).ROUND(2) AS daily_revenue_amt
     FROM `corp-prod.ecom_sales_04_anl.customer_order_fact`
    GROUP BY order_dt, order_status_cd
 );
@@ -134,7 +134,7 @@ CREATE OR REPLACE FUNCTION `corp-prod.ecom_sales_04_anl.fn_calculate_discount`(
 RETURNS FLOAT64
 DETERMINISTIC
 AS (
-  ROUND(base_price_amt * (1.0 - (discount_pct / 100.0)), 2)
+  (base_price_amt * (1.0 - (discount_pct / 100.0))).ROUND(2)
 );
 
 -- JavaScript UDF for Specialized Transformation
@@ -154,8 +154,8 @@ CREATE OR REPLACE TABLE FUNCTION `corp-prod.ecom_sales_04_anl.tvf_recent_high_sp
 RETURNS TABLE <customer_id INT64, order_qty INT64, spend_tot_amt FLOAT64>
 AS (
   SELECT customer_id,
-         COUNT(order_id)          AS order_qty,
-         ROUND(SUM(order_amt), 2) AS spend_tot_amt
+         COUNT(order_id)         AS order_qty,
+         SUM(order_amt).ROUND(2) AS spend_tot_amt
     FROM `corp-prod.ecom_sales_04_anl.customer_order_fact`
    WHERE order_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL lookback_days_qty DAY)
    GROUP BY customer_id
