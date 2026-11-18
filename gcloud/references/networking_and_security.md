@@ -1,9 +1,9 @@
-# VPC Networking and Secret Management Specification
+# VPC Networking, Artifact Registry, Secret Manager, and KMS Specification
 
-This document specifies virtual network setups, firewall rules, and secret storage in the Google Cloud CLI (`gcloud`). It details VPC boundaries, Cloud NAT egress routing, Secret Manager versions, and Cloud KMS encryption keys.
+This specification defines custom-mode VPC topologies, IAP ingress firewall rules, Cloud NAT egress, Secret Manager payload handling, Cloud KMS CMEK key rings, and Artifact Registry repositories in the Google Cloud CLI (`gcloud`).
 
 ```bash
-# Create a custom VPC network with automatic subnet creation disabled
+# Provision a custom-mode VPC with regional dynamic BGP routing
 gcloud compute networks create core-vpc \
   --project=core-infra-prod \
   --subnet-mode=custom \
@@ -13,12 +13,11 @@ gcloud compute networks create core-vpc \
 
 ---
 
-## 1. Virtual Private Cloud (VPC) Networking
+## 1. Custom VPC Subnets and Cloud NAT Outbound Routing
 
-Production setups provision custom-mode VPC networks with dedicated regional subnets:
+Custom-mode VPCs eliminate default global subnets (`10.128.0.0/9`), isolating CIDR allocations explicitly per region. Enabling Private Google Access (`--enable-private-ip-google-access`) permits VMs without public IPs to reach `*.googleapis.com` APIs over Google's internal backbone, while Cloud NAT provides outbound internet egress without inbound exposure:
 
 ```bash
-# Provision a regional subnet with private Google access enabled
 gcloud compute networks subnets create core-subnet-central \
   --project=core-infra-prod \
   --network=core-vpc \
@@ -27,7 +26,6 @@ gcloud compute networks subnets create core-subnet-central \
   --enable-private-ip-google-access \
   --quiet
 
-# Configure Cloud Router and Cloud NAT for private egress
 gcloud compute routers create core-router \
   --project=core-infra-prod \
   --network=core-vpc \
@@ -43,16 +41,14 @@ gcloud compute routers nats create core-nat \
   --quiet
 ```
 
-Private Google access allows worker nodes lacking external IP addresses to reach storage buckets over internal routes.
-
 ---
 
-## 2. Firewall Rules and Zero-Trust Invariants
+## 2. Zero-Trust Firewall Policies and IAP TCP Forwarding
 
-Firewall rules filter network traffic based on ingress or egress flow, priority, target tags, and CIDR ranges:
+Bind ingress rules to service-account identities, secure Resource Manager tags (`--src-network-context`), or network tags rather than `0.0.0.0/0`. Multi-VPC enterprises evaluate ordered rules centrally via `gcloud compute network-firewall-policies` (`associations create --priority`, `associations update`), while single-VPC projects apply `gcloud compute firewall-rules`. To enable SSH or TCP tunneling to private VMs via Identity-Aware Proxy, allow ingress strictly from Google's IAP forwarder block (`35.235.240.0/20`):
 
 ```bash
-# Permit internal ingress traffic across cluster nodes
+# Allow internal east-west traffic between tagged cluster nodes
 gcloud compute firewall-rules create allow-internal-mesh \
   --project=core-infra-prod \
   --network=core-vpc \
@@ -63,62 +59,65 @@ gcloud compute firewall-rules create allow-internal-mesh \
   --source-ranges=10.10.0.0/20 \
   --target-tags=cluster-node \
   --quiet
-```
 
-Security rules enforce tight perimeters by binding traffic permissions to explicit network tags rather than broad subnets.
+# Allow authenticated IAP TCP tunneling to SSH port 22 on private workers
+gcloud compute firewall-rules create allow-iap-ssh \
+  --project=core-infra-prod \
+  --network=core-vpc \
+  --direction=INGRESS \
+  --priority=1000 \
+  --action=ALLOW \
+  --rules=tcp:22 \
+  --source-ranges=35.235.240.0/20 \
+  --target-tags=worker \
+  --quiet
+```
 
 ---
 
-## 3. Secret Manager and Secret Versions
+## 3. Secret Manager Lifecycle, Rotation, and Binary-Safe Retrieval
 
-Secret Manager stores sensitive tokens, API credentials, and certificates securely:
+Secret Manager separates logical secret containers (`secrets create`, supporting typed credentials via `--secret-type` and automated rotation via `enable-managed-rotation` and `rotate-secret` in `578.0.0`) from immutable payload revisions (`secrets versions add`). Stream secret bytes via `printf '%s'` over `stdin` (`--data-file=-`) to avoid trailing newlines and `echo` flag expansion, and write raw binary payloads via `--out-file` to prevent UTF-8 console transcoding corruption:
 
 ```bash
-# Create a replicated secret container
 gcloud secrets create stripe-api-key \
   --project=core-infra-prod \
   --replication-policy=automatic \
   --labels=environment=prod,tier=backend \
   --quiet
 
-# Append a new secret version from plain text input
-echo -n "sk_live_sample_token_99182" | gcloud secrets versions add stripe-api-key \
+printf '%s' "${STRIPE_SECRET_VALUE}" | gcloud secrets versions add stripe-api-key \
   --project=core-infra-prod \
   --data-file=- \
   --quiet
 
-# Read secret payload directly for local deployment injection
+# Write secret version payload directly to a tmpfs path without stdout UTF-8 re-encoding
 gcloud secrets versions access latest \
   --secret=stripe-api-key \
-  --project=core-infra-prod
-```
+  --project=core-infra-prod \
+  --out-file=/dev/shm/stripe-api-key \
+  --quiet
 
-### 3.1 Granting Secret Access
-Workload identities read secret payloads after receiving the accessor role:
-
-```bash
-# Grant secret accessor rights to a Cloud Run service account
+# Grant secret-level accessor rights (never project-wide secretAccessor)
 gcloud secrets add-iam-policy-binding stripe-api-key \
   --project=core-infra-prod \
-  --member="serviceAccount:run-backend@core-infra-prod.iam.gserviceaccount.com" \
+  --member="serviceAccount:payments-run@core-infra-prod.iam.gserviceaccount.com" \
   --role="roles/secretmanager.secretAccessor" \
   --quiet
 ```
 
 ---
 
-## 4. Cloud KMS Cryptographic Key Rings
+## 4. Cloud KMS CMEK Keys, Artifact Registry, and API Key Restrictions
 
-Cloud KMS manages cryptographic keys used for Customer-Managed Encryption Keys (CMEK):
+Cloud KMS manages symmetric CMEK keys, post-quantum signing keys (`ML-DSA-44`, `ML-DSA-88`), ECDH KEM algorithms (`kem-ecdh-p256`, `kem-ecdh-p384`, `592.0.0`), project-level Autokey (`kms autokey-config`), and key retirement (`kms keys delete`, `558.0.0`). When provisioning service API keys via `gcloud services api-keys create` or `update`, SDK `586.0.0` enforces explicit `--api-target` service restrictions across GA and beta (`--clear-restrictions` was removed):
 
 ```bash
-# Create a regional key ring for database volume encryption
 gcloud kms keyrings create database-keyring \
   --project=core-infra-prod \
   --location=us-central1 \
   --quiet
 
-# Create a symmetric encryption key with automated rotation
 gcloud kms keys create db-primary-key \
   --project=core-infra-prod \
   --keyring=database-keyring \
@@ -127,6 +126,12 @@ gcloud kms keys create db-primary-key \
   --rotation-period=90d \
   --next-rotation-time=2026-06-01T00:00:00Z \
   --quiet
-```
 
-Binding this crypto key to Compute Engine disks protects data at rest using customer keys.
+# Provision a regional Docker OCI repository encrypted with the CMEK key
+gcloud artifacts repositories create apps \
+  --project=core-infra-prod \
+  --location=us-central1 \
+  --repository-format=docker \
+  --kms-key=projects/core-infra-prod/locations/us-central1/keyRings/database-keyring/cryptoKeys/db-primary-key \
+  --quiet
+```

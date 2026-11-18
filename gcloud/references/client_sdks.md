@@ -1,95 +1,102 @@
 # Google Cloud CLI Programmatic SDK Integration
 
-This document specifies patterns for invoking the Google Cloud CLI (`gcloud`) programmatically from Go and Python. It details process execution boundaries, argument vector safety, JSON stream parsing, context cancellation, and deterministic error checks.
+This specification defines patterns for invoking the Google Cloud CLI (`gcloud`) programmatically from Go and Python when native Cloud Client Libraries do not cover administrative CLI workflows. It details `execve` argument vector safety, pre-subcommand global flag ordering, deterministic filter quoting, JSON deserialization, and deadline classification.
 
 ```go
-// Canonical Go execution pattern using argument vectors and context timeout
+// Canonical Go execution: global flags precede subcommands, bounded by context timeout
 ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 defer cancel()
 
-cmd := exec.CommandContext(ctx, "gcloud", "compute", "instances", "list", "--project=core-infra-prod", "--format=json", "--quiet")
+cmd := exec.CommandContext(
+	ctx,
+	"gcloud",
+	"--project=core-infra-prod",
+	"--quiet",
+	"--format=json",
+	"compute", "instances", "list",
+)
 output, err := cmd.Output()
 ```
 
 ---
 
-## 1. Process Execution and Argument Vector Safety
+## 1. Subprocess Isolation and Pre-Subcommand Flag Placement
 
-Programmatic wrappers must invoke the CLI binary directly through argument vectors rather than shell string concatenation. Passing argument slices prevents shell exploits and argument quoting failures:
+Programmatic wrappers invoke `gcloud` directly via OS argument vectors (`exec.CommandContext` in Go, `subprocess.run(..., shell=False)` in Python), enforcing four structural invariants:
 
-- **Bypassing Shell Interpreters:** Invoke `exec.CommandContext` in Go or `subprocess.run(..., shell=False)` in Python. Never concatenate user input into raw shell strings.
-- **Target Project Binding:** Explicitly pass `--project=PROJECT_ID` in the argument slice. Never rely on ambient profile defaults in host environments.
-- **Enforcing Headless Execution:** Append `--quiet` and `--format=json` to all programmatic calls. Set the environment variable `CLOUDSDK_CORE_DISABLE_PROMPTS=1` on the subprocess environment.
-- **Standard Error Splitting:** Separate standard output from standard error streams. Parse structured data from stdout only when the process exits with status code zero.
+- **Zero Shell Interpolation:** Never construct CLI strings for `/bin/sh` (`shell=True`). Passing discrete argument slices prevents shell metacharacter injection on user-supplied resource names or filter values.
+- **Pre-Subcommand Global Flags:** Place `--project`, `--impersonate-service-account`, `--configuration`, `--quiet`, and `--format` **immediately after `gcloud` and before the subcommand path**. Appending global flags at the end of the slice breaks commands using `--` pass-through arguments (such as `gcloud compute ssh vm-01 -- uname -r`) by forwarding `gcloud` flags to the remote guest process.
+- **Mandatory Project Enforcement:** Strip leading release-track prefixes (`alpha`, `beta`, `preview`) and reject API-outcall subcommands locally before spawning a child process whenever `project` is unset (permitting only local groups such as `version`, `info`, `components`, `auth`, `config`, `projects`, and `topic`).
+- **Stream Separation and Prompt Disabling:** Inject `CLOUDSDK_CORE_DISABLE_PROMPTS=1` into the child environment, capture `stdout` and `stderr` into separate buffers, and unmarshal `stdout` only on exit status `0`.
 
 ```
 ┌───────────────────────┐   execve(argv)   ┌──────────────────────────┐
-│ Application Runtime   ├─────────────────►│ gcloud CLI Binary        │
-│ (Go / Python Process) │◄─────────────────┤ Writes JSON to stdout    │
-└───────────────────────┘   Exit Code 0    │ Writes Errors to stderr  │
-                            JSON Payload   └──────────────────────────┘
+│ Application Runtime   ├─────────────────►│ gcloud Binary            │
+│ (Go / Python Client)  │◄─────────────────┤ JSON Stream -> stdout    │
+└───────────────────────┘   Exit Code 0    │ Diagnostics -> stderr    │
+                                           └──────────────────────────┘
 ```
 
 ---
 
-## 2. Structured JSON Stream Parsing
+## 2. Standardized JSON Schema Deserialization
 
-All programmatic listing and inspection calls must request JSON output via `--format=json`. Client applications parse the resulting byte stream into typed data structures.
-
-### 2.1 Go Data Structure Mapping
-Define Go structs with explicit JSON tags corresponding to Google Cloud API resource schemas:
+Always pass `--format=json` and map payloads into typed records matching `gcloud`'s actual output schema. Note that Compute Engine emits Discovery camelCase keys (`machineType`, `creationTimestamp`), whereas `gcloud storage buckets list --format=json` emits standardized snake_case keys (`default_storage_class`, `creation_time`, `uniform_bucket_level_access`) unless `--raw` is requested:
 
 ```go
-type ComputeInstance struct {
-	ID                string            `json:"id"`
-	Name              string            `json:"name"`
-	Zone              string            `json:"zone"`
-	Status            string            `json:"status"`
-	MachineType       string            `json:"machineType"`
-	CreationTimestamp string            `json:"creationTimestamp"`
-	Labels            map[string]string `json:"labels,omitempty"`
+type StorageBucket struct {
+	Name                     string `json:"name"`
+	StorageURL               string `json:"storage_url"`
+	Location                 string `json:"location"`
+	DefaultStorageClass      string `json:"default_storage_class"`
+	CreationTime             string `json:"creation_time"`
+	UniformBucketLevelAccess bool   `json:"uniform_bucket_level_access"`
 }
 ```
 
-### 2.2 Python Typed Dataclass Mapping
-Define Python dataclasses with type annotations to deserialize command payloads:
-
 ```python
 from dataclasses import dataclass
-from typing import Optional
+
 
 @dataclass(frozen=True)
-class ComputeInstance:
-    id: str
+class StorageBucket:
     name: str
-    zone: str
-    status: str
-    machine_type: str
+    storage_url: str
+    location: str
+    default_storage_class: str
+    creation_time: str
+    uniform_bucket_level_access: bool = False
 ```
 
 ---
 
-## 3. Timeout Control and Process Cancellation
+## 3. Deterministic Filter Quoting and Timeout Classification
 
-Infrastructure API calls can stall during network partitions or quota throttling. Software clients must bind all calls to strict timeouts:
+### 3.1 Quoting Multi-Word Filter Literals
+In Calliope filter expressions, unquoted whitespace splits a value into implicit `AND` full-record searches (`displayName=Analytics Worker` evaluates as `displayName=Analytics AND Worker`). Filter builders must sort map keys deterministically and quote/escape any literal containing whitespace, quotes, parentheses, colons, or boolean keywords (`AND`, `OR`, `NOT`).
 
-- **Context Deadlines in Go:** Use `context.WithTimeout` to signal kernel process termination via `SIGKILL` if the command exceeds its budget.
-- **Subprocess Timeouts in Python:** Pass `timeout=float` to `subprocess.run` and catch `subprocess.TimeoutExpired` exceptions.
+### 3.2 Enforcing Default Deadlines and Distinguishing Cancellation
+Wrappers must attach a fallback `DefaultTimeout` whenever callers pass an unbounded `context.Background()`, and distinguish deadline expiration (`context.DeadlineExceeded` / `subprocess.TimeoutExpired`) from explicit caller cancellation (`context.Canceled`):
 
 ```python
-# Safe Python subprocess execution with explicit timeout
 import subprocess
 
-try:
-    res = subprocess.run(
-        ["gcloud", "storage", "buckets", "list", "--project=core-infra-prod", "--format=json", "--quiet"],
-        capture_output=True,
-        text=True,
-        timeout=15.0,
-        check=True,
-    )
-except subprocess.TimeoutExpired:
-    raise TimeoutError("gcloud storage command timed out after 15 seconds")
+res = subprocess.run(
+    [
+        "gcloud",
+        "--project=core-infra-prod",
+        "--quiet",
+        "--format=json",
+        "storage",
+        "buckets",
+        "list",
+    ],
+    capture_output=True,
+    text=True,
+    timeout=15.0,
+    shell=False,
+    check=True,
+)
 ```
 
-This timeout discipline guarantees that hanging CLI calls do not exhaust backend worker pools.
+Consult [`examples/client.go`](../examples/client.go) and [`examples/client.py`](../examples/client.py) for complete tested implementations.

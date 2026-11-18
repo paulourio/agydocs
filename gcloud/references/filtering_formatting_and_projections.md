@@ -1,121 +1,113 @@
 # Resource Filtering, Formatting, and Projections Specification
 
-This document details query expressions, server-side filtering, projection attributes, and output formatting in the Google Cloud CLI (`gcloud`). It specifies the mechanics of `--filter`, `--format`, `--flatten`, and nested resource transforms.
+This specification defines boolean filter compilation, server-side vs. client-side predicate evaluation, output formatters, transform functions, and array flattening in the Google Cloud CLI (`gcloud`).
 
 ```bash
 # Query running instances in us-central1, projecting internal and external IPs
 gcloud compute instances list \
   --project=core-infra-prod \
   --filter="status=RUNNING AND zone:us-central1-*" \
-  --format="table(name, zone.basename(), networkInterfaces[0].networkIP:label=INTERNAL_IP, networkInterfaces[0].accessConfigs[0].natIP:label=EXTERNAL_IP)"
+  --format="table(name, zone.basename(), networkInterfaces[0].networkIP:label=INTERNAL_IP, networkInterfaces[0].accessConfigs[0].natIP:label=EXTERNAL_IP)" \
+  --quiet
 ```
 
 ---
 
-## 1. Dual Execution Architecture: Server vs Client
+## 1. Server-Side vs. Client-Side Evaluation Architecture
 
-The CLI resolves filter expressions through two processing tiers based on backend API features:
+Calliope compiles `--filter` expressions into an abstract syntax tree (`resource_filter`), but execution placement depends strictly on the target service surface:
 
-- **Server-Side Processing:** High-volume services (such as Compute Engine, Cloud Storage, and Cloud Logging) parse filter expressions directly within the Google Cloud storage and indexing engine. The backend prunes non-matching records before transmitting bytes over the network, minimizing egress volume and API latency.
-- **Client-Side Processing:** APIs lacking native filter query parameters return full resource records to the client host. The local CLI runtime parses the complete JSON payload and applies boolean expressions in memory before output rendering.
-- **Client-Side Format Processing:** Output formatting through `--format` executes exclusively on the local machine after receiving API responses.
+- **Server-Side Pushdown (`--filter`):** Discovery APIs with native filter parameters (such as Compute Engine, IAM, and Cloud Asset Inventory) translate supported `--filter` predicates into backend API query strings, pruning non-matching rows before network transmission.
+- **Cloud Storage Prefix Wildcards (`gs://`):** `gcloud storage buckets list` and `gcloud storage objects list` evaluate `--filter` **100% client-side** after retrieving metadata records. To prune large buckets server-side, pass a prefix wildcard URL directly as a positional argument (`gcloud storage objects list gs://my-bucket/logs/2026-*`).
+- **Cloud Logging Positional `LOG_FILTER`:** `gcloud logging read` pushes only its **positional** `LOG_FILTER` argument to the Cloud Logging indexing engine; passing the global `--filter` flag filters downloaded log entries client-side in memory.
+- **Client-Side Projection (`--format` & `--flatten`):** All `--flatten` array expansions and `--format` projections execute locally inside `resource_projector` after API deserialization.
 
 ```
-┌───────────────────────────┐           Server-Side Query           ┌───────────────────────────┐
-│ gcloud Client Host        ├──────────────────────────────────────►│ Cloud API Control Plane   │
-│ Applies --format          │◄──────────────────────────────────────┤ Evaluates --filter on     │
-│ Transforms & Colors Table │         Filtered JSON Payload         │ Storage Index Layers      │
-└───────────────────────────┘                                       └───────────────────────────┘
+┌───────────────────────────┐   Supported API Pushdown     ┌───────────────────────────┐
+│ Calliope Client Host      ├─────────────────────────────►│ Cloud API Control Plane   │
+│ Evaluates --flatten,      │◄─────────────────────────────┤ Prunes via --filter,      │
+│ residual --filter, format │      JSON Resource Stream    │ LOG_FILTER, or gs:// URL  │
+└───────────────────────────┘                              └───────────────────────────┘
 ```
 
 ---
 
-## 2. Filter Expression Syntax
+## 2. Filter Expression Grammar and Quoting Rules
 
-Filter expressions construct boolean logic to select matching resources from API responses.
-
-### 2.1 Comparison Operators
-Expressions support exact, prefix, substring, and regex operators:
+Filter expressions combine `key operator value` terms using uppercase logical operators (`AND`, `OR`, `NOT`). Expressions mixing `AND` and `OR` require explicit parentheses to disambiguate precedence.
 
 | Operator | Syntax Example | Evaluation Semantics |
 | :--- | :--- | :--- |
-| **Exact Equality** | `status=RUNNING` | Matches keys equal to the target string. |
-| **Inequality** | `status!=TERMINATED` | Matches keys not equal to the target string. |
-| **Prefix / Substring** | `name:web-*` | Matches values beginning with or containing target text. |
-| **Regular Expression** | `name ~ "^prod-(app\|api)-[0-9]+$"` | Evaluates PCRE regex patterns against the key value. |
-| **Numerical Comparison** | `disks[0].diskSizeGb >= 500` | Compares integer and floating point values numerically. |
+| **Exact Equality** | `status=RUNNING` | Matches resource attributes equal to the target scalar. |
+| **Inequality** | `status!=TERMINATED` | Excludes records matching the target value. |
+| **Word / Prefix Match** | `zone:us-central1-*` | Anchored case-insensitive word or trailing-wildcard prefix match; `key:*` tests key presence. |
+| **Regular Expression** | `name ~ "^prod-(app\|api)-[0-9]+$"` | Evaluates Python `re` locally and **RE2** on server APIs (avoid PCRE lookarounds/backreferences). |
+| **Numeric & ISO Duration** | `creationTimestamp > -P7D AND sizeGb >= 100` | Compares numeric fields and ISO 8601 relative durations (`-P7D` = 7 days ago). |
 
-### 2.2 Boolean Composition
-Combine multiple comparison terms with uppercase boolean keywords:
+### Quoting Multi-Word Literals
+Unquoted filter values terminate at whitespace, and adjacent bare words evaluate as **implicit `AND` full-record searches**. Always wrap values containing spaces, parentheses, colons, or boolean keywords inside quotes:
 
 ```bash
-# Combine conditions using conjunction and disjunction
+# Quote multi-word string literals inside single-quoted shell arguments
+gcloud iam service-accounts list \
+  --project=core-infra-prod \
+  --filter='displayName="Analytics Background Worker" AND disabled=false' \
+  --format="value(email)" \
+  --quiet
+
+# Combine parenthesized disjunctions with tag array matching
 gcloud compute instances list \
   --project=core-infra-prod \
-  --filter="(status=RUNNING OR status=PROVISIONING) AND tags.items:frontend"
-
-# Filter resources created within the last seven days
-gcloud compute disks list \
-  --project=core-infra-prod \
-  --filter="creationTimestamp > -P7D AND sizeGb > 100"
+  --filter="(status=RUNNING OR status=PROVISIONING) AND tags.items:frontend" \
+  --format="json" \
+  --quiet
 ```
-
-Parentheses clarify evaluation order between logical terms.
 
 ---
 
-## 3. Format Specifiers and Table Projections
+## 3. Output Formatters and Projection Attributes
 
-The `--format` flag translates JSON payloads into structured human-readable tables or machine-readable streams.
+The `--format` flag selects the output serializer and optional column projection list:
 
-### 3.1 Format Types
-The CLI supports multiple serialization formats:
-- **`table`:** Renders tabular columns with automatic terminal width calculation.
-- **`json`:** Emits indented JSON payloads for ingestion by tools or scripts.
-- **`yaml`:** Formats records as structured YAML documents.
-- **`csv`:** Outputs comma-delimited rows suitable for spreadsheet import.
-- **`value(key)`:** Prints raw unquoted string values without headers, ideal for shell variable assignment.
-
-### 3.2 Projection Attributes and Column Modifiers
-Table projections customize column labels, alignments, and sort priority:
+- **`json` / `yaml`:** Structured serialization for programmatic SDKs and configuration diffs; supports key subsets such as `json(name, status)`.
+- **`value(key1, key2)`:** Tab-delimited raw scalar output without headers; use `value[delimiter=','](...)` when fields may be empty or consumed by `IFS` loops.
+- **`csv(key1, key2)`:** RFC 4180 comma-separated output with header row.
+- **`get(key)`:** Extracts raw scalar payloads (such as base64 bytes) without formatting transforms.
+- **`table(...)`:** Aligned human-readable columns supporting `:label=NAME`, `:sort=N` (negative reverses sort), and `:align=left|center|right`.
 
 ```bash
-# Table projection with custom labels and sort ordering
 gcloud compute instances list \
   --project=core-infra-prod \
-  --format="table(name:sort=1, zone.basename():label=ZONE, status.color(green=RUNNING, red=TERMINATED):label=STATUS)"
+  --format="table(name:sort=1, zone.basename():label=ZONE, status.color(green=RUNNING, red=TERMINATED):label=STATUS)" \
+  --quiet
 ```
-
-Common attribute modifiers include:
-- **`:label=STRING`:** Sets the column header title.
-- **`:sort=INTEGER`:** Sets multi-column sort priority, with negative integers reversing order.
-- **`:align=left|center|right`:** Controls column text alignment.
 
 ---
 
 ## 4. Built-In Transform Functions
 
-Transform functions manipulate projection values directly inside format specifiers:
+Transform functions reshape projected attributes inline during formatting:
 
 | Transform Function | Example Invocation | Output Transformation |
 | :--- | :--- | :--- |
-| **`basename()`** | `zone.basename()` | Truncates fully qualified URIs down to their trailing segment. |
-| **`date()`** | `creationTimestamp.date(format='%Y-%m-%d')` | Formats ISO 8601 timestamps into standard calendar strings. |
-| **`color()`** | `status.color(green=RUNNING, red=STOPPED)` | Applies ANSI color escapes based on string match. |
-| **`yesno()`** | `canIpForward.yesno(yes='TRUE', no='FALSE')` | Converts boolean values into custom strings. |
-| **`segment()`** | `id.segment(0)` | Splits string keys by slashes and selects zero-based index tokens. |
+| **`basename()`** | `zone.basename()` | Extracts the trailing segment of a slash-delimited resource URI. |
+| **`date()`** | `creationTimestamp.date(format='%Y-%m-%d')` | Formats RFC 3339 timestamps using `strftime` directives. |
+| **`color()`** | `status.color(green=RUNNING, red=TERMINATED)` | Wraps matching strings in ANSI terminal color sequences. |
+| **`yesno()`** | `canIpForward.yesno(yes='TRUE', no='FALSE')` | Maps truthy and falsy values to explicit output labels. |
+| **`segment(N)`** | `selfLink.segment(6)` | Splits a URI on `/` and returns the zero-indexed path token. |
+| **`list()`** | `tags.items.list(separator=';')` | Joins repeated scalar elements with a custom delimiter. |
 
 ---
 
-## 5. Array Flattening and Unnesting
+## 5. Array Flattening (`--flatten`)
 
-Nested resource arrays (such as IAM policy bindings or multi-NIC network attachments) emit complex structures. The `--flatten` flag expands array elements into discrete top-level rows:
+Nested repeated structures (such as IAM `bindings[].members` or multi-NIC `networkInterfaces[]`) serialize as embedded arrays by default. Supplying `--flatten` unnests each array element into an independent projection record prior to filtering and table rendering:
 
 ```bash
-# Flatten IAM policy bindings to inspect members per role
+# Unnest IAM bindings so each (role, member) pair renders as a distinct sorted row
 gcloud projects get-iam-policy core-infra-prod \
   --flatten="bindings[].members" \
-  --format="table(bindings.role, bindings.members)"
+  --filter="bindings.role=roles/Owner OR bindings.role=roles/Editor" \
+  --format="table(bindings.role:sort=1, bindings.members)" \
+  --quiet
 ```
-
-Using `--flatten` allows downstream filter and format expressions to evaluate repeated fields as scalar attributes.

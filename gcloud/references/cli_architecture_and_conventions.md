@@ -1,105 +1,102 @@
 # Google Cloud CLI Architecture and Command Conventions
 
-The Google Cloud CLI (`gcloud`) provides a command-line interface to manage Google Cloud resources. The client translates commands into REST or gRPC requests sent to regional and global API endpoints.
+The Google Cloud CLI (`gcloud`) translates declarative command trees through its Calliope execution runtime into authenticated REST and gRPC requests against Google Cloud control-plane endpoints (`*.googleapis.com`).
 
 ---
 
 ## 1. Physical Control Plane Architecture
 
-The CLI acts as a structured client interacting with Google Cloud API control planes (`*.googleapis.com`). Understanding this pipeline prevents system failures:
+The CLI operates as a stateful local dispatcher coordinating credential caches, pagination loops, and remote resource controllers:
 
-- **Transport and Wire Formats:** The client serializes parameters into JSON payloads sent over HTTP/2. The CLI parses JSON responses and prints them according to requested format projections.
-- **Local State and Credential Cache:** The CLI stores active profiles, tokens, and property overrides in `~/.config/gcloud`. SQLite databases and YAML files cache active profiles and command lookup trees.
-- **Long-Running Operations (LRO):** Mutating infrastructure actions trigger asynchronous operations within the platform. The CLI polls operation endpoints until the task finishes unless callers append `--async`.
-- **API Quotas and Rate Limiting:** High-frequency scripts send parallel API calls that risk exceeding project read and write quotas. Enterprise scripts must handle HTTP 429 status codes through exponential backoff.
+- **Transport and Wire Serialization:** Calliope serializes CLI flags into Discovery-based JSON over HTTP/2 or protobuf payloads, then streams responses through a client-side projection engine (`resource_printer`).
+- **Local Configuration and SQLite Stores:** Active profile pointers (`active_config`), OAuth2 refresh tokens (`credentials.db`), and access token caches (`access_tokens.db`) reside under `~/.config/gcloud`. Concurrent processes sharing a single config directory race on `active_config` unless callers bind flags explicitly or isolate `CLOUDSDK_CONFIG`.
+- **Pagination Mechanics (`--page-size` vs. `--limit`):** List commands iterate across paginated backend responses using `nextPageToken`. Setting `--page-size=N` bounds individual HTTP payload sizes to avoid gateway timeouts, whereas `--limit=M` truncates total emitted items after client-side or server-side filtering.
+- **Long-Running Operations (LRO) and Quotas:** Mutating calls allocate asynchronous control-plane operation resources. Without `--async`, `gcloud` polls the operation URI until `status=DONE`; high-concurrency scripts must throttle request fan-out to avoid HTTP 429 rate-limit rejections.
 
 ```
-┌─────────────────┐       JSON / REST       ┌────────────────────────┐
-│  gcloud CLI     ├────────────────────────►│  Google Cloud API     │
-│  (Client Host)  │◄────────────────────────┤  Control Plane Endpoints│
-└────────┬────────┘   Structured Response   └───────────┬────────────┘
+┌─────────────────┐       JSON / HTTP/2     ┌────────────────────────┐
+│  Calliope Host  ├────────────────────────►│  Google Cloud API      │
+│  Runtime        │◄────────────────────────┤  Control Plane         │
+└────────┬────────┘   Paginated Responses   └───────────┬────────────┘
          │                                              │
-         ▼ Local Disk Cache                             ▼ Cloud Infrastructure
-  ~/.config/gcloud/                              Compute Engine / GKE / Cloud Run
-  (configurations, tokens)                       (Physical Resources)
+         ▼ Local SQLite & Profiles                      ▼ Reconcile Loops
+  ~/.config/gcloud/                              Compute / GKE / Cloud Run
+  (credentials.db, configurations)               (Regional & Zonal Assets)
 ```
 
 ---
 
 ## 2. Command Grammar and Structural Taxonomy
 
-Every command follows a strict positional hierarchy:
+Every invocation obeys a deterministic positional hierarchy:
 
 ```bash
-gcloud <group> [<subgroup> ...] <command> [POSITIONAL_ARGS] [FLAGS]
+gcloud [GLOBAL_FLAGS] <group> [<subgroup> ...] <command> [POSITIONAL_ARGS] [COMMAND_FLAGS] [-- PASS_THROUGH_ARGS]
 ```
 
-Command components adhere to consistent placement rules:
-- **Root Binary:** The command always begins with `gcloud`.
-- **Command Groups:** Groups represent GCP product domains (`compute`, `container`, `storage`, `iam`). Groups nest hierarchically to isolate sub-resources, such as `compute instances` or `container clusters node-pools`.
-- **Action Command:** Leaf commands specify the verb action (`create`, `list`, `describe`, `update`, `delete`).
-- **Positional Arguments:** Resource identifiers (such as instance names or cluster IDs) appear immediately after the verb.
-- **Flags:** Modifiers govern command behavior. Long flags use double hyphens (`--zone`), while short aliases use single hyphens.
+Command elements follow strict placement rules:
+- **Release Track (Optional):** GA commands omit a track prefix; preview surfaces prepend `beta`, `alpha`, or `preview`. Compute Engine froze feature additions on `alpha` and `beta` in SDK `588.0.0`, launching new preview capabilities under `gcloud preview compute`.
+- **Command Groups:** Groups map to Google Cloud API surfaces (`compute`, `container`, `storage`, `iam`) and nest hierarchically to isolate sub-resources, such as `compute instances`, `container node-pools`, or `compute instance-groups managed`.
+- **Action Verb:** Leaf commands declare the lifecycle operation (`create`, `list`, `describe`, `update`, `delete`, `add-iam-policy-binding`).
+- **Positional Identifier Precedence:** Starting in SDK `594.0.0`, explicit positional resource identifiers (`ACCOUNT_NAME` on `auth`, `ACCOUNT_ID` on `billing accounts`, and `PROJECT_ID` on `compute shared-vpc`) take strict precedence over trailing `--account` or `--project` flags and cannot be omitted where required.
+- **Pass-Through Separator (`--`):** In wrapper commands such as `gcloud compute ssh`, arguments following `--` forward directly to the guest binary; placing global flags ahead of `<group>` prevents flag collisions.
 
 ---
 
-## 3. Universal Global Flags
+## 3. Universal Global Flags and Structured Flag Files
 
-The CLI reserves a standardized set of global flags available across all commands:
+Calliope reserves global flags across every command surface:
 
 | Global Flag | Semantic Purpose | Operational Invariant |
 | :--- | :--- | :--- |
-| `--project=PROJECT_ID` | Overrides the active target GCP project | Mandatory on every command initiating API outcalls. |
-| `--account=ACCOUNT_EMAIL` | Overrides the active user or service account identity | Verifies caller privileges against targeted endpoints. |
-| `--configuration=CONFIG_NAME` | Selects a stored named configuration profile | Isolates credentials and target settings between environments. |
-| `--impersonate-service-account=EMAIL` | Issues short-lived credentials via service account token exchange | Eliminates local private key file storage. |
-| `--billing-project=PROJECT_ID` | Directs API billing and quota charges to a designated project | Enforces cost attribution during cross-project queries. |
-| `--quiet` (`-q`) | Suppresses all interactive input prompts and selects defaults | Mandatory in CI/CD pipelines to prevent process deadlocks. |
-| `--verbosity=LEVEL` | Sets logging detail (`debug`, `info`, `warning`, `error`, `critical`) | Pinpoints HTTP transport errors when set to `debug`. |
-| `--format=FORMAT_SPEC` | Formats output into JSON, YAML, tables, or plain values | Replaces manual text parsing with deterministic projections. |
-| `--filter=EXPRESSION` | Restricts returned resources using server-side expressions | Eliminates client-side pipeline filtering overhead. |
-| `--flags-file=FILE_PATH` | Reads structured CLI arguments from a YAML or JSON file | Avoids shell line-length limits during complex deployments. |
+| `--project=PROJECT_ID` | Binds the target GCP project container | Mandatory on every project-scoped API outcall. |
+| `--impersonate-service-account=EMAIL` | Exchanges caller credentials for 1-hour SA tokens | Eliminates downloadable JSON private key files. |
+| `--billing-project=PROJECT_ID` | Routes quota and API billing attribution | Required for cross-project requester-pays operations. |
+| `--configuration=CONFIG_NAME` | Selects a named local configuration profile | Isolates workstation defaults without mutating `active_config`. |
+| `--quiet` (`-q`) | Disables interactive prompts and accepts defaults | Mandatory in CI/CD pipelines to prevent `stdin` deadlocks. |
+| `--format=FORMAT_SPEC` | Serializes output as JSON, YAML, CSV, table, or value | Replaces brittle regex text scraping with typed projections. |
+| `--filter=EXPRESSION` | Evaluates boolean selection predicates | Pushes predicates to supporting server indexes. |
+| `--flags-file=FILE_PATH` | Loads complex flag dictionaries from YAML or JSON | Eliminates shell quoting errors on nested CEL or label maps. |
+| `--verbosity=LEVEL` | Adjusts diagnostic output (`debug`, `info`, `warning`, `error`) | Combine with `--log-http` to inspect raw wire headers. |
+
+When passing complex IAM conditions or multi-key metadata containing commas and quotes, supply `--flags-file` rather than nested shell escaping:
+
+```bash
+# Load complex instance creation flags deterministically from a YAML dictionary
+gcloud compute instances create worker-prod-01 \
+  --project=core-infra-prod \
+  --zone=us-central1-a \
+  --flags-file=instance-flags.yaml \
+  --quiet
+```
 
 ---
 
-## 4. Scripting Discipline and Headless Runs
+## 4. Headless Scripting Discipline and Exit Codes
 
-Shell scripts must operate deterministically without manual terminal input.
+Automation scripts must decouple execution from mutable workstation state and interactive terminals.
 
-### Mandatory Target Project Declaration
-Every command sending requests to GCP APIs must declare the target project explicitly using `--project=PROJECT_ID`.
-
-Relying on ambient profile defaults causes silent cross-project errors. In shared runner nodes, concurrent jobs mutate profile pointers without locking. A process running commands without an explicit project flag might alter resources in an unintended workspace. Setting `--project=PROJECT_ID` binds every API payload to the intended cloud container.
-
-### Preventing Interactive Terminal Prompts
-Commands encountering ambiguous inputs prompt users for terminal confirmations (such as picking a zone or confirming a delete). These pauses stall headless pipelines.
-
-Pipelines must disable prompts through flags or shell variables:
+### Mandatory Project Binding and Prompt Suppression
+Always pass `--project=PROJECT_ID` alongside `--quiet` (or export `CLOUDSDK_CORE_DISABLE_PROMPTS=1`).
 
 ```bash
-# Enforce non-interactive execution via flag with explicit project
+# Non-interactive deletion bound to an explicit project and zone
 gcloud compute instances delete worker-node-01 \
   --project=core-infra-prod \
   --zone=us-central1-a \
   --quiet
-
-# Enforce non-interactive execution globally across a script
-export CLOUDSDK_CORE_DISABLE_PROMPTS=1
 ```
 
-### Deterministic Exit Codes
-The CLI signals status through standard exit codes:
-- **0:** Command succeeded and resolved the target resource.
-- **1:** General error, parameter failure, or API rejection.
-- **2:** Command syntax error or unparseable argument structure.
-
-Scripts must evaluate exit codes immediately after running commands:
+### Exit Status Contract
+Calliope emits distinct process exit codes:
+- **0:** Command completed and resolved all target resources.
+- **1:** API error, missing resource (`404`), permission denial (`403`), or failed precondition.
+- **2:** CLI syntax error or unrecognized flag rejected locally by `ArgumentInterceptor` prior to network dispatch.
 
 ```bash
 if ! gcloud compute instances describe cache-01 \
   --project=core-infra-prod \
   --zone=us-central1-b >/dev/null 2>&1; then
-  echo "Resource cache-01 does not exist in target zone. Initializing creation..."
   gcloud compute instances create cache-01 \
     --project=core-infra-prod \
     --zone=us-central1-b \
@@ -110,25 +107,22 @@ fi
 
 ---
 
-## 5. Configuration Profiles and Environment Overrides
+## 5. Property Precedence, Container Runtimes, and Diagnostics
 
-The CLI resolves configuration parameters across three priority layers. Command-line flags take precedence over shell environment variables, which in turn supersede profile defaults.
+Calliope resolves configuration properties across three precedence tiers:
 
 ```
-Flag Value (--project) ──► Environment (CLOUDSDK_CORE_PROJECT) ──► Active Profile File
+Explicit CLI Flag (--project) ──► Environment Variable (CLOUDSDK_*) ──► Named Profile File
 ```
 
-Common environment variables control runtime behavior across ephemeral runners:
+In parallel CI runners, isolate credential and profile state per job using `CLOUDSDK_CONFIG`:
 
 ```bash
-# Set active project for session
-export CLOUDSDK_CORE_PROJECT="production-telemetry-prod"
-
-# Set configuration directory to temporary storage
-export CLOUDSDK_CONFIG="/tmp/custom-gcloud-config"
-
-# Disable prompt interruptions
+# Isolate runner state in a job-scoped temporary directory
+export CLOUDSDK_CONFIG="$(mktemp -d)"
 export CLOUDSDK_CORE_DISABLE_PROMPTS=1
+export CLOUDSDK_CORE_PROJECT="core-infra-prod"
 ```
 
-These environment overrides guarantee portable runs across headless test nodes.
+### Bundled Python Isolation and Proxy Diagnostics
+Official `google/cloud-sdk` container images (`:latest`, `:slim`, `:debian_component_based`, and `:alpine`) omit system `python3` and `gcc` binaries (`589.0.0`/`592.0.0`), executing `gcloud`, `bq`, and `gsutil` exclusively on bundled Python `3.14`. Leave `CLOUDSDK_PYTHON`, `CLOUDSDK_BQ_PYTHON`, and `CLOUDSDK_GSUTIL_PYTHON` unset inside container runners; setting `CLOUDSDK_PYTHON=python3` aborts every CLI invocation. Offline manpages (`gcloud-man-pages`) were removed in SDK `590.0.0`; inspect command parameters via `--help` or local Calliope mirrors, and debug corporate TLS proxy certificates via `gcloud info --run-diagnostics --check-certs=compute.googleapis.com` (`564.0.0`).

@@ -1,6 +1,6 @@
 # Google Cloud CLI (gcloud) Skill Setup and Deployment Guide
 
-This guide specifies toolchain tools, setup paths, smoke tests, and rule elevation requirements for the Google Cloud CLI (`gcloud`) skill.
+This guide specifies prerequisite developer tools, installation paths, rule elevation directives, and automated verification checks for the Google Cloud CLI (`gcloud`) skill.
 
 ```
 Skill Deployment Sequence:
@@ -11,33 +11,34 @@ Skill Deployment Sequence:
 
 ## 1. Toolchain Prerequisites
 
-Executing and testing this skill requires five core developer utilities:
+Executing and verifying this skill requires six developer utilities:
 
-- **Google Cloud CLI:** Version 500.0.0 or higher provides the core binary (`gcloud`).
-- **Python Runtime:** Python 3.11 or higher executes the test runner and doc tools.
-- **Go Toolchain:** Go 1.22 or higher compiles and runs SDK client tests.
-- **Shell Formatters & Linters:** `shfmt` and `ruff` format and lint scripts.
-- **Stylometric Quality Gate:** The Go binary `writing/bin/quality_gate` audits Markdown files.
+- **Google Cloud CLI:** Version 594.0.0 (or 554.0.0+ with bundled Python 3.14; external Python requires 3.10+) provides the core binary (`gcloud`) and Calliope specification tree.
+- **Python Runtime:** Python 3.11 or higher executes the documentation ingestion pipeline, SDK client tests, and invariant evaluator.
+- **Go Toolchain:** Go 1.22 or higher compiles and tests the Go reference client wrapper.
+- **Shell & Python Quality Tools:** `shfmt`, `ruff`, and `pyright` enforce deterministic formatting, linting, and static type checking.
+- **Stylometric Quality Gate:** The Go binary `writing/bin/quality_gate` audits persisted Markdown specifications.
 
 ```bash
 # Verify Google Cloud CLI installation and version
 gcloud version
 
-# Verify Go, Python, and shell formatting utilities
+# Verify Go, Python, static typing, and formatting utilities
 go version
 python3 --version
 shfmt -version
 ruff --version
+pyright --version
 ```
 
 ---
 
 ## 2. Skill Setup Paths
 
-Engineers install the skill across workspace or global scopes depending on developer workflows.
+Engineers install the skill across workspace or global scopes depending on repository workflows.
 
 ### 2.1 Workspace Project Setup
-To track the skill in Git alongside infrastructure code, deploy the skill folder into the repository root:
+To version-control the skill alongside project infrastructure scripts, place the directory under `.agents/skills`:
 
 ```bash
 # Target repository root directory
@@ -47,10 +48,10 @@ mkdir -p .agents/skills
 cp -r /path/to/gcloud .agents/skills/gcloud
 ```
 
-Antigravity discovers workspace skills by scanning up from the working folder to the Git root.
+Antigravity discovers workspace skills automatically by walking up from the working directory to the Git root.
 
 ### 2.2 Global User-Level Setup
-To expose the skill across all repositories on a local workstation:
+To expose the skill across every workspace on a developer workstation:
 
 ```bash
 # Establish global configuration directory
@@ -60,26 +61,26 @@ mkdir -p ~/.gemini/config/skills
 ln -s /path/to/gcloud ~/.gemini/config/skills/gcloud
 ```
 
-The runtime exposes the skill router to every agent session launched by the developer.
+The runtime injects the skill metadata into every agent session launched by the user.
 
 ---
 
 ## 3. Elevating Invariants to Direct Agents
 
-Progressive disclosure keeps skills dormant until matching keywords appear in chat prompts. The agent inspects only the top-level name and description until a task demands deep reference docs.
+Progressive disclosure keeps specialized skills dormant until matching domain keywords appear in user turns. Until activated, the agent inspects only the frontmatter name and description.
 
 ### 3.1 Unconstrained Prompt Fallbacks
-When a user prompt lacks exact keywords (such as "delete that staging VM" or "copy my folder to the bucket"), the model often fails to load the specialized skill. In unconstrained turns, the model falls back to base weights.
+When a prompt uses terse phrasing (such as *"snapshot that staging disk"* or *"sync assets to the bucket"*), an unconstrained model may bypass skill activation and fall back to pre-trained weights.
 
-Base model weights exhibit recurring bugs when generating cloud commands:
-- Piping unfiltered resource listings into client-side `grep` or `awk`, burning API quotas.
-- Freezing headless continuous integration runners on interactive terminal prompts.
-- Persisting long-lived service account JSON private keys to disk.
-- Emitting deprecated standalone tools like `gsutil` or obsolete `gcloud docker` commands.
-- Building raw shell strings inside subprocess calls, creating shell injection risks.
+Default model weights exhibit recurring operational defects when generating cloud commands:
+- Piping unfiltered resource listings into client-side `grep` or `awk`, exhausting API read quotas.
+- Freezing headless continuous integration runners on interactive confirmation prompts.
+- Generating or activating static JSON service account private keys on disk.
+- Emitting deprecated standalone tools such as `gsutil` or obsolete `gcloud docker` wrappers.
+- Concatenating raw shell strings inside subprocess calls, introducing command injection hazards.
 
 ### 3.2 Precedence Hierarchy and Layer 2 Rules
-Antigravity evaluates instructions across four strict precedence layers:
+Antigravity resolves behavioral directives across four strict precedence layers:
 
 ```
 ┌────────────────────────────────────────────────────────┐
@@ -93,37 +94,35 @@ Antigravity evaluates instructions across four strict precedence layers:
 └────────────────────────────────────────────────────────┘
 ```
 
-Elevating rules moves core engineering invariants from Layer 3 into Layer 2. Placing invariants in Layer 2 forces the agent to use the `gcloud` skill before generating any cloud command, even when user prompts remain brief or ambiguous.
+Elevating core invariants from Layer 3 into Layer 2 forces autonomous agents to activate the `gcloud` skill before emitting any Google Cloud command, regardless of prompt brevity.
 
 ---
 
 ## 4. Mandatory Agent Rule Block
 
-To elevate skill invariants, copy this markdown rule block into your project rule file (`GEMINI.md` or `.agents/rules/gcloud.md`) or global config (`~/.gemini/config/GEMINI.md`):
+Copy the following directive block into your workspace rule file (`GEMINI.md` or `.agents/rules/gcloud.md`) or global configuration:
 
 ```markdown
 ### Google Cloud Platform & gcloud Engineering Integrity (Mandatory Skill Directives)
 Whenever authoring, revising, optimizing, executing, or reviewing gcloud commands, shell deployment scripts, or GCP programmatic client wrappers:
 - You MUST activate and strictly adhere to the `gcloud` skill (`skills/gcloud/SKILL.md`) and its specialized references.
-- Mandatory Project Parameter: Always declare `--project=PROJECT_ID` on every command initiating API requests.
+- Mandatory Project Parameter: Always declare `--project=PROJECT_ID` on every command initiating project-scoped API requests.
 - Headless Automation: Append `--quiet` (`-q`) or set `export CLOUDSDK_CORE_DISABLE_PROMPTS=1` to suppress interactive prompts.
-- Server-Side Filter Discipline: Prune resources using `--filter="EXPRESSION"`; piping unfiltered output into grep or awk is prohibited.
-- Keyless Identity Assumption: Use service account impersonation (`--impersonate-service-account`); static private JSON keys are prohibited.
-- Toolchain Hygiene: Standardize storage operations on `gcloud storage`; invoking deprecated `gsutil` commands is prohibited.
-- Structured Machine Projections: Extract output fields using `--format="value(...)"` or `--format="json"`; parsing unstructured text is prohibited.
+- Server-Side Filter Discipline: Prune supported APIs using `--filter="EXPRESSION"`, pass positional `LOG_FILTER` to `gcloud logging read`, and use `gs://` prefixes for Cloud Storage; piping unfiltered output into `grep` or `awk` is prohibited.
+- Keyless Identity Assumption: Use service account impersonation (`--impersonate-service-account`) or Workload Identity Federation; static JSON private keys are prohibited.
+- Toolchain Hygiene: Standardize storage operations on `gcloud storage` using snake_case metadata keys (`default_storage_class`, `creation_time`); invoking deprecated `gsutil` commands is prohibited.
+- Structured Machine Projections: Extract output fields using `--format="value(...)"` or `--format="json"`, and verify empty `error.errors` when polling asynchronous `DONE` operations.
 ```
-
-Adding this rule block ensures that every agent session follows production cloud rules.
 
 ---
 
 ## 5. Verification and Test Suite Execution
 
-Run the consolidated smoke test script to verify documentation mirrors, Go clients, Python wrappers, and evaluation runners:
+Run the consolidated verification runner to validate shell scripts, documentation ingestion, link integrity, Go and Python SDK clients, static type annotations, and adversarial invariant checks:
 
 ```bash
-# Execute consolidated verification checks
+# Execute all 21 automated verification checks
 bash gcloud/scripts/verify.sh
 ```
 
-All 18 automated checks must pass before merging pull requests.
+All 21 automated checks must pass with zero warnings or errors before merging changes.
