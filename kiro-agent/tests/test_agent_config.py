@@ -326,7 +326,10 @@ class TestAgentConfig(unittest.TestCase):
         # Scout shell rules must deny dangerous find arguments
         shell_rules = [r for r in rules if r.get("capability") == "shell"]
         shell_denied = [
-            m for r in shell_rules if r.get("effect") == "deny" for m in r.get("match", [])
+            m
+            for r in shell_rules
+            if r.get("effect") == "deny"
+            for m in r.get("match", [])
         ]
         self.assertIn("* -delete*", shell_denied)
         self.assertIn("* -exec*", shell_denied)

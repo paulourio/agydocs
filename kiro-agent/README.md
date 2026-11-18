@@ -20,54 +20,54 @@ This package provides a native custom agent for Kiro IDE and CLI that replicates
 
 The `antigravity` agent configures native Kiro tools to match Google Antigravity runtime behaviors:
 
-1. **Surgical Line-Anchored Modifications**: All targeted file modifications execute via `str_replace`. New files or complete module rewrites execute via `fs_write` atomically.
-2. **Non-Interactive Shell Discipline**: Commands execute non-interactively with `PAGER=cat NO_COLOR=1 CI=1`. Terminal output is sanitized of ANSI escape sequences before evaluating assertions in test suites.
-3. **Working Directory Integrity**: Commands execute from the project root using explicit relative or absolute path arguments. Standalone `cd` commands are avoided in favor of compound commands.
-4. **Clickable Link Generation**: All file paths and code symbols format as clickable github-style links using the `file://` scheme.
-5. **Zero-Tolerance Anti-Cheating**: The agent never comments out, deletes, or weakens test assertions. Git commits bypassing pre-commit hooks via `--no-verify`, `-n`, or hook redirection are blocked by declarative deny rules.
-6. **Mandatory Gate 0 Quality Gate**: The agent guarantees zero formatting debt, zero linter warnings, clean static typing, and 100% passing test suites before declaring work complete.
-7. **Steering Priority Semantics**: Steering files represent RFC 2119 mandatory requirements (MUST, MUST NOT) that override general model defaults. Context-heavy domain protocols load automatically on demand.
-8. **Subagent and Workflow Delegation**: Multi-stage tasks delegate to deterministic workflows or isolated subagents. Repository reconnaissance delegates to the read-only `antigravity-scout` subagent.
+1. **Surgical Line-Anchored Edits**: All targeted file edits run via `str_replace`. New files or complete module rewrites run via `fs_write` atomically.
+2. **Non-Interactive Shell Discipline**: Commands run non-interactively with `PAGER=cat NO_COLOR=1 CI=1`. Test harnesses strip ANSI escape sequences from terminal output before checking assertions.
+3. **Working Directory Integrity**: Commands run from the project root using explicit relative or absolute path arguments. Compound commands replace standalone `cd` calls.
+4. **Clickable File Links**: All file paths and code symbols format as clickable github-style links using the `file://` scheme.
+5. **Zero-Tolerance Anti-Cheating**: The agent never comments out, deletes, or weakens test assertions. Declarative deny rules block git commits that bypass pre-commit hooks via `--no-verify`, `-n`, or hook redirection.
+6. **Mandatory Gate 0 Quality Gate**: The agent guarantees zero formatting debt, zero linter warnings, clean static typing, and 100% passing test suites before marking work complete.
+7. **Steering Priority Semantics**: Steering files enforce RFC 2119 mandatory requirements (MUST, MUST NOT) that override general model defaults. Context-heavy domain protocols load on demand.
+8. **Subagent and Workflow Routing**: Multi-stage tasks route to deterministic workflows or isolated subagents. Repository reconnaissance routes to the read-only `antigravity-scout` subagent.
 
 ---
 
-## 2. Workflows and Multi-Agent Orchestration
+## 2. Workflows and Multi-Agent Pipelines
 
-Kiro 1.2 introduces native workflow orchestration and inter-agent messaging. The `antigravity` agent coordinates deterministic workflows alongside ad-hoc subagent delegation.
+Kiro 1.2 provides native workflow pipelines and inter-agent messaging. The `antigravity` agent coordinates deterministic workflows alongside ad-hoc subagent calls.
 
 ### Enabling Workflows in Kiro IDE
-Workflows require explicit enablement in workspace (`.kiro/settings.json`) or global (`~/.kiro/settings.json`) settings:
+Enable workflows explicitly in workspace (`.kiro/settings.json`) or global (`~/.kiro/settings.json`) settings:
 ```json
 {
   "kiroAgent.workflows.enabled": true
 }
 ```
 
-### Delegation Architecture and Tool Routing
-Kiro enforces contextual tool availability based on session depth:
+### Tool Routing by Session Depth
+Kiro scopes tool access based on session depth:
 
-| Context | Available Orchestration Tools | Prohibited Operations |
+| Context | Available Tools | Prohibited Calls |
 | :--- | :--- | :--- |
 | **Root Interactive Session** | `run_workflow`, `inspect_workflow`, `validate_workflow`, `send_message` | Top-level `invoke_sub_agent` (suppressed by Kiro when workflows are enabled) |
 | **Workflow Step Session** | `invoke_sub_agent`, `orchestrate_subagent`, `send_message` | Recursive `run_workflow` calls |
 
 ### Bundled Workflow Recipes
-The package bundles declarative workflow definitions deployed to `.kiro/workflows/` or `~/.kiro/workflows/`:
+The package ships declarative workflow files deployed to `.kiro/workflows/` or `~/.kiro/workflows/`:
 
 1. **Zero-Debt Quality Gate (`zero-debt-gate.workflow.json`)**:
-   - Executes non-interactive format validation, unit test verification, and stylometric audits.
-   - Iteratively remediates root causes within a bounded loop (up to 5 iterations) without weakening assertions.
+   - Runs non-interactive formatters, unit tests, and stylometric audits.
+   - Fixes root causes iteratively within a bounded loop (up to 5 passes) without weakening assertions.
 
 2. **Three-Layer Independent Peer Review (`peer-review.workflow.json`)**:
-   - Coordinates Layer 0 verifiable execution traces, Layer 1 adversarial verification, and Layer 2 severity triage.
+   - Runs Layer 0 verifiable execution traces, Layer 1 adversarial checks, and Layer 2 severity triage.
    - Captures Layer 0 structured findings non-destructively through step output and reconciles confirmed findings in Layer 2.
 
 ### Step Signaling Protocol
-Workflow steps report outcome states through `send_message` and structured artifacts:
-- `severity: "success"`: Emits a success notification into the parent session context.
-- `severity: "warning"`: Emits an advisory warning without halting turn progression.
-- `severity: "error"`: Emits an error notification indicating failure or blockers.
-- Step execution loops advance deterministically via `stopCondition` (such as `fileCheck` in `zero-debt-gate` or `completionSignal`).
+Workflow steps report outcomes through `send_message` and structured artifacts:
+- `severity: "success"`: Sends a success message into the parent session context.
+- `severity: "warning"`: Sends an advisory warning without halting the turn.
+- `severity: "error"`: Sends an error alert reporting failures or blockers.
+- Step loops advance deterministically via `stopCondition` (such as `fileCheck` in `zero-debt-gate` or `completionSignal`).
 
 ---
 

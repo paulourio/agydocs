@@ -9,6 +9,7 @@ Derives `antigravity.prompt.md` and `antigravity.json` deterministically from
 import json
 import sys
 from pathlib import Path
+
 import yaml
 
 AGENT_DIR = Path(__file__).resolve().parent.parent
@@ -65,20 +66,31 @@ def build(check_only: bool = False) -> int:
 
     if check_only:
         drift = False
-        if not TARGET_PROMPT_MD.exists() or TARGET_PROMPT_MD.read_text(encoding="utf-8") != body:
+        if (
+            not TARGET_PROMPT_MD.exists()
+            or TARGET_PROMPT_MD.read_text(encoding="utf-8") != body
+        ):
             print(f"Drift detected in {TARGET_PROMPT_MD}", file=sys.stderr)
             drift = True
-        if not TARGET_JSON.exists() or TARGET_JSON.read_text(encoding="utf-8") != json_str:
+        if (
+            not TARGET_JSON.exists()
+            or TARGET_JSON.read_text(encoding="utf-8") != json_str
+        ):
             print(f"Drift detected in {TARGET_JSON}", file=sys.stderr)
             drift = True
         if drift:
-            print("Run 'python3 scripts/build.py' or 'make build' to synchronize representations.", file=sys.stderr)
+            print(
+                "Run 'python3 scripts/build.py' or 'make build' to synchronize representations.",
+                file=sys.stderr,
+            )
             return 1
         return 0
 
     TARGET_PROMPT_MD.write_text(body, encoding="utf-8")
     TARGET_JSON.write_text(json_str, encoding="utf-8")
-    print(f"Built {TARGET_PROMPT_MD.name} and {TARGET_JSON.name} from {CANONICAL_MD.name}")
+    print(
+        f"Built {TARGET_PROMPT_MD.name} and {TARGET_JSON.name} from {CANONICAL_MD.name}"
+    )
     return 0
 
 
