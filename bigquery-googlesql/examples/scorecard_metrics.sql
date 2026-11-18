@@ -50,15 +50,26 @@ WITH
   ),
   -- Step 3: Integrate trapezoidal area under ROC curve with exact tie adjustment
   auc_calc AS (
-    SELECT SUM(good_qty)                                      AS tot_good_qty,
-           MAX(cum_bad_qty)                                   AS tot_bad_qty,
-           SUM(good_qty * (prev_cum_bad_qty + 0.5 * bad_qty)) AS auc_numerator_val
+    SELECT SUM(good_qty)    AS tot_good_qty,
+           MAX(cum_bad_qty) AS tot_bad_qty,
+           SUM(
+             CAST(good_qty AS FLOAT64) * (prev_cum_bad_qty + 0.5 * bad_qty)
+           ) AS auc_numerator_val
       FROM cumulative_curve
   )
 SELECT tot_good_qty,
        tot_bad_qty,
-       ROUND(auc_numerator_val / NULLIF(tot_good_qty * tot_bad_qty, 0), 4)               AS auc_val,
-       ROUND(2.0 * (auc_numerator_val / NULLIF(tot_good_qty * tot_bad_qty, 0)) - 1.0, 4) AS gini_val
+       ROUND(
+         SAFE_DIVIDE(
+           auc_numerator_val,
+           CAST(tot_good_qty AS FLOAT64) * CAST(tot_bad_qty AS FLOAT64)
+         ),
+         4
+       ) AS auc_val,
+       ROUND(2.0 * SAFE_DIVIDE(
+               auc_numerator_val,
+               CAST(tot_good_qty AS FLOAT64) * CAST(tot_bad_qty AS FLOAT64)
+             ) - 1.0, 4) AS gini_val
   FROM auc_calc;
 
 -- ----------------------------------------------------------------------------
@@ -88,8 +99,14 @@ WITH
   ),
   cumulative_cdf AS (
     SELECT s.credit_scorecard_val,
-           SUM(s.bad_qty) OVER (ORDER BY s.credit_scorecard_val ASC) / t.tot_bad_qty   AS cum_bad_p,
-           SUM(s.good_qty) OVER (ORDER BY s.credit_scorecard_val ASC) / t.tot_good_qty AS cum_good_p
+           SAFE_DIVIDE(
+             SUM(s.bad_qty) OVER (ORDER BY s.credit_scorecard_val ASC),
+             t.tot_bad_qty
+           ) AS cum_bad_p,
+           SAFE_DIVIDE(
+             SUM(s.good_qty) OVER (ORDER BY s.credit_scorecard_val ASC),
+             t.tot_good_qty
+           ) AS cum_good_p
       FROM score_level_agg AS s
            CROSS JOIN
            totals AS t
@@ -104,8 +121,8 @@ SELECT ROUND(MAX(ABS(cum_bad_p - cum_good_p)) * 100.0, 2) AS max_ks_pct
 -- monitoring (actual) population using decile bins derived from the baseline
 -- score distribution. PSI = SUM((actual_p - expected_p) * LN(actual_p / expected_p)).
 -- Interpretation: PSI < 0.10 stable, 0.10-0.25 moderate shift, > 0.25 significant drift.
--- Uses APPROX_QUANTILES to derive decile boundaries from the baseline period,
--- then bins both populations against those boundaries in a single pass.
+-- Drives final evaluation from an explicit 10-bin spine (GENERATE_ARRAY(1, 10))
+-- with LEFT JOIN so empty monitoring or baseline bins apply the 0.0001 floor.
 WITH
   baseline_scores AS (
     SELECT credit_scorecard_val
@@ -122,9 +139,9 @@ WITH
   ),
   -- Step 1: Derive decile boundaries from baseline distribution
   decile_boundaries AS (
-    SELECT boundaries
+    SELECT boundary_arr
       FROM (
-             SELECT APPROX_QUANTILES(credit_scorecard_val, 10) AS boundaries
+             SELECT APPROX_QUANTILES(credit_scorecard_val, 10) AS boundary_arr
                FROM baseline_scores
            )
   ),
@@ -132,47 +149,47 @@ WITH
   baseline_binned AS (
     SELECT CASE
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(1)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(1)]
              THEN
                1
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(2)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(2)]
              THEN
                2
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(3)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(3)]
              THEN
                3
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(4)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(4)]
              THEN
                4
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(5)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(5)]
              THEN
                5
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(6)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(6)]
              THEN
                6
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(7)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(7)]
              THEN
                7
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(8)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(8)]
              THEN
                8
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(9)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(9)]
              THEN
                9
 
@@ -188,47 +205,47 @@ WITH
   monitoring_binned AS (
     SELECT CASE
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(1)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(1)]
              THEN
                1
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(2)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(2)]
              THEN
                2
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(3)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(3)]
              THEN
                3
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(4)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(4)]
              THEN
                4
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(5)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(5)]
              THEN
                5
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(6)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(6)]
              THEN
                6
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(7)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(7)]
              THEN
                7
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(8)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(8)]
              THEN
                8
 
              WHEN
-               s.credit_scorecard_val <= b.boundaries[OFFSET(9)]
+               s.credit_scorecard_val <= b.boundary_arr[OFFSET(9)]
              THEN
                9
 
@@ -240,7 +257,11 @@ WITH
            CROSS JOIN
            decile_boundaries AS b
   ),
-  -- Step 4: Compute bin proportions for both populations
+  -- Step 4: Materialize explicit 1..10 decile spine and aggregate observed counts
+  bin_spine AS (
+    SELECT bin_id
+      FROM UNNEST(GENERATE_ARRAY(1, 10)) AS bin_id
+  ),
   baseline_dist AS (
     SELECT bin_id, COUNT(*) AS bin_qty
       FROM baseline_binned
@@ -251,22 +272,39 @@ WITH
       FROM monitoring_binned
      GROUP BY bin_id
   ),
-  -- Step 5: Join distributions and compute per-bin PSI contribution
-  -- Floor proportions at 0.0001 to prevent LN(0) singularity
+  aligned_counts AS (
+    SELECT s.bin_id,
+           COALESCE(e.bin_qty, 0) AS expected_qty,
+           COALESCE(a.bin_qty, 0) AS actual_qty
+      FROM bin_spine AS s
+
+           LEFT JOIN
+           baseline_dist AS e
+           ON s.bin_id = e.bin_id
+
+           LEFT JOIN
+           monitoring_dist AS a
+           ON s.bin_id = a.bin_id
+  ),
+  -- Step 5: Compute full-population bin proportions across all 10 deciles
+  -- Floor empty bins at 0.0001 to prevent LN(0) singularity while capturing collapse
   psi_bins AS (
-    SELECT e.bin_id,
+    SELECT bin_id,
            GREATEST(
-             e.bin_qty / SUM(e.bin_qty) OVER (),
+             SAFE_DIVIDE(
+               expected_qty,
+               SUM(expected_qty) OVER ()
+             ),
              0.0001
            ) AS expected_p,
            GREATEST(
-             a.bin_qty / SUM(a.bin_qty) OVER (),
+             SAFE_DIVIDE(
+               actual_qty,
+               SUM(actual_qty) OVER ()
+             ),
              0.0001
            ) AS actual_p
-      FROM baseline_dist AS e
-           INNER JOIN
-           monitoring_dist AS a
-           ON e.bin_id = a.bin_id
+      FROM aligned_counts
   )
 SELECT ROUND(SUM((actual_p - expected_p) * LN(actual_p / expected_p)), 4) AS psi_val
   FROM psi_bins;

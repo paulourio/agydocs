@@ -1,6 +1,6 @@
 // Package main implements a production-grade BigQuery schema extractor,
-// dry-run cost calculator, and optional live query execution harness using
-// the official Google Cloud BigQuery Go SDK (cloud.google.com/go/bigquery).
+// dry-run cost calculator, Storage Write API stream helper, and optional live
+// query execution harness using the official Google Cloud BigQuery Go SDK.
 package main
 
 import (
@@ -9,11 +9,118 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"regexp"
 	"time"
 
 	"cloud.google.com/go/bigquery"
+	"cloud.google.com/go/bigquery/storage/managedwriter"
 	"google.golang.org/api/iterator"
 )
+
+const (
+	// BytesPerTiB is 1 binary tebibyte (1024^4 = 1,099,511,627,776 bytes).
+	BytesPerTiB int64 = 1 << 40
+	// MinBillableBytes is BigQuery's 10 MiB minimum billing floor per query.
+	MinBillableBytes int64 = 10 << 20
+	// PricePerTiBUSD is standard BigQuery on-demand analysis pricing ($6.25 / TiB).
+	PricePerTiBUSD float64 = 6.25
+	// DefaultRPCTimeout bounds metadata, dry-run, and stream RPC calls.
+	DefaultRPCTimeout = 30 * time.Second
+)
+
+var (
+	validProjectIDRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.:-]*$`)
+	validDatasetIDRe = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
+	validTableIDRe   = regexp.MustCompile(`^[A-Za-z0-9_$-]+$`)
+	validColumnIDRe  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+)
+
+// formatManagedWriterTable formats a BigQuery table resource string for managedwriter.
+func formatManagedWriterTable(projectID, datasetID, tableID string) string {
+	return fmt.Sprintf("projects/%s/datasets/%s/tables/%s", projectID, datasetID, tableID)
+}
+
+// calculateOnDemandCostUSD computes effective billable bytes and on-demand USD cost per TiB.
+func calculateOnDemandCostUSD(bytesProcessed, bytesBilled int64) (int64, float64) {
+	var effectiveBilled int64
+	switch {
+	case bytesBilled > 0:
+		effectiveBilled = bytesBilled
+	case bytesProcessed > 0:
+		effectiveBilled = max(bytesProcessed, MinBillableBytes)
+	default:
+		effectiveBilled = 0
+	}
+	costUSD := (float64(effectiveBilled) / float64(BytesPerTiB)) * PricePerTiBUSD
+	return effectiveBilled, costUSD
+}
+
+// buildColumnScanQuery builds a column-level projection query that scans physical column bytes
+// rather than resolving purely from table footer metadata like SELECT COUNT(*).
+func buildColumnScanQuery(projectID, datasetID, tableID string, schema bigquery.Schema) (string, error) {
+	if len(schema) == 0 {
+		return "", errors.New("table schema has zero columns")
+	}
+	if !validProjectIDRe.MatchString(projectID) {
+		return "", fmt.Errorf("invalid project identifier %q", projectID)
+	}
+	if !validDatasetIDRe.MatchString(datasetID) {
+		return "", fmt.Errorf("invalid dataset identifier %q", datasetID)
+	}
+	if !validTableIDRe.MatchString(tableID) {
+		return "", fmt.Errorf("invalid table identifier %q", tableID)
+	}
+	firstCol := schema[0].Name
+	if !validColumnIDRe.MatchString(firstCol) {
+		return "", fmt.Errorf("invalid column identifier %q", firstCol)
+	}
+	return fmt.Sprintf(
+		"SELECT COUNT(`%s`) AS non_null_qty FROM `%s.%s.%s`",
+		firstCol,
+		projectID,
+		datasetID,
+		tableID,
+	), nil
+}
+
+// StreamDefaultRows opens a Storage Write API _default stream (at-least-once, immediate availability)
+// via managedwriter and appends pre-serialized protobuf row payloads.
+func StreamDefaultRows(
+	ctx context.Context,
+	projectID, datasetID, tableID string,
+	rowPayloads [][]byte,
+	extraOpts ...managedwriter.WriterOption,
+) (int64, error) {
+	mwClient, err := managedwriter.NewClient(ctx, projectID)
+	if err != nil {
+		return 0, fmt.Errorf("creating managedwriter client: %w", err)
+	}
+	defer func() { _ = mwClient.Close() }()
+
+	destTable := formatManagedWriterTable(projectID, datasetID, tableID)
+	opts := []managedwriter.WriterOption{
+		managedwriter.WithDestinationTable(destTable),
+		managedwriter.WithType(managedwriter.DefaultStream),
+	}
+	opts = append(opts, extraOpts...)
+
+	ms, err := mwClient.NewManagedStream(ctx, opts...)
+	if err != nil {
+		return 0, fmt.Errorf("opening default managed stream for %s: %w", destTable, err)
+	}
+	defer func() { _ = ms.Close() }()
+
+	appendRes, err := ms.AppendRows(ctx, rowPayloads)
+	if err != nil {
+		return 0, fmt.Errorf("appending rows to %s: %w", destTable, err)
+	}
+
+	offset, err := appendRes.GetResult(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("awaiting append result for %s: %w", destTable, err)
+	}
+	return offset, nil
+}
 
 func main() {
 	projectID := flag.String("project", "", "GCP Project ID")
@@ -21,11 +128,35 @@ func main() {
 	tableID := flag.String("table", "", "BigQuery Table ID")
 	outputFile := flag.String("output", "schema.json", "Output JSON schema file path")
 	runLive := flag.Bool("run-live", false, "Execute live query against BigQuery (incurs compute costs)")
-	demoWrite := flag.Bool("demo-write-api", false, "Display Storage Write API ManagedWriter pattern for Go")
+	demoWrite := flag.Bool("demo-write-api", false, "Display Storage Write API ManagedWriter configuration")
 	flag.Parse()
 
 	if *demoWrite {
-		storageWriteAPIDemo()
+		p := *projectID
+		if p == "" {
+			p = "my-project"
+		}
+		d := *datasetID
+		if d == "" {
+			d = "telem_traffic_01_lnd"
+		}
+		t := *tableID
+		if t == "" {
+			t = "event_fact"
+		}
+		fmt.Println("=== Storage Write API ManagedWriter Default Stream (Go) ===")
+		fmt.Printf("Destination Resource : %s\n", formatManagedWriterTable(p, d, t))
+		fmt.Printf("Stream Type          : %v (immediate commit, at-least-once)\n", managedwriter.DefaultStream)
+		if *runLive {
+			streamCtx, cancel := context.WithTimeout(context.Background(), DefaultRPCTimeout)
+			defer cancel()
+			offset, err := StreamDefaultRows(streamCtx, p, d, t, nil)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Error streaming rows: %v\n", err)
+				os.Exit(1)
+			}
+			fmt.Printf("Appended at stream offset: %d\n", offset)
+		}
 		return
 	}
 
@@ -34,17 +165,20 @@ func main() {
 		os.Exit(1)
 	}
 
-	ctx := context.Background()
-	client, err := bigquery.NewClient(ctx, *projectID)
+	baseCtx := context.Background()
+	rpcCtx, rpcCancel := context.WithTimeout(baseCtx, DefaultRPCTimeout)
+	defer rpcCancel()
+
+	client, err := bigquery.NewClient(rpcCtx, *projectID)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error creating BigQuery client: %v\n", err)
 		os.Exit(1)
 	}
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 
 	// 1. Schema Extraction to Canonical JSON
 	tableRef := client.Dataset(*datasetID).Table(*tableID)
-	meta, err := tableRef.Metadata(ctx)
+	meta, err := tableRef.Metadata(rpcCtx)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error fetching table metadata: %v\n", err)
 		os.Exit(1)
@@ -56,19 +190,23 @@ func main() {
 		os.Exit(1)
 	}
 
-	if err := os.WriteFile(*outputFile, jsonBytes, 0644); err != nil {
+	if err := os.WriteFile(*outputFile, jsonBytes, 0o644); err != nil {
 		fmt.Fprintf(os.Stderr, "Error saving schema file: %v\n", err)
 		os.Exit(1)
 	}
 	fmt.Printf("Extracted schema saved to %s (%d fields)\n", *outputFile, len(meta.Schema))
 
-	// 2. Perform Cost-Estimation Dry Run
-	querySQL := fmt.Sprintf("SELECT COUNT(*) AS total_row_qty FROM `%s.%s.%s`", *projectID, *datasetID, *tableID)
+	// 2. Perform Cost-Estimation Dry Run on Physical Column Stripe
+	querySQL, err := buildColumnScanQuery(*projectID, *datasetID, *tableID, meta.Schema)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error building dry-run query: %v\n", err)
+		os.Exit(1)
+	}
 	query := client.Query(querySQL)
 	query.DryRun = true
 
 	// Invariant: Dry run queries must call Run(), never Read()
-	job, err := query.Run(ctx)
+	job, err := query.Run(rpcCtx)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error submitting dry run: %v\n", err)
 		os.Exit(1)
@@ -83,11 +221,13 @@ func main() {
 
 	stats, ok := status.Statistics.Details.(*bigquery.QueryStatistics)
 	if ok {
+		effectiveBilled, costUSD := calculateOnDemandCostUSD(stats.TotalBytesProcessed, stats.TotalBytesBilled)
 		fmt.Printf("Dry Run Successful:\n")
-		fmt.Printf("  Total Bytes Processed: %d bytes (%.2f MB)\n",
-			stats.TotalBytesProcessed, float64(stats.TotalBytesProcessed)/(1024*1024))
-		fmt.Printf("  Total Bytes Billed:    %d bytes (%.2f MB)\n",
-			stats.TotalBytesBilled, float64(stats.TotalBytesBilled)/(1024*1024))
+		fmt.Printf("  Total Bytes Processed: %d bytes (%.4f GiB)\n",
+			stats.TotalBytesProcessed, float64(stats.TotalBytesProcessed)/(1024*1024*1024))
+		fmt.Printf("  Total Bytes Billed:    %d bytes (%.2f MiB)\n",
+			effectiveBilled, float64(effectiveBilled)/(1024*1024))
+		fmt.Printf("  Estimated Cost (USD):  $%.4f (@ $6.25 / TiB)\n", costUSD)
 	}
 
 	// 3. Optional Live Execution with Context Timeout and Iterator Paging
@@ -96,7 +236,7 @@ func main() {
 		return
 	}
 
-	execCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	execCtx, cancel := context.WithTimeout(baseCtx, DefaultRPCTimeout)
 	defer cancel()
 
 	liveQuery := client.Query(querySQL)
@@ -124,33 +264,4 @@ func main() {
 		}
 		fmt.Printf("Live Query Output: %v\n", row)
 	}
-}
-
-// storageWriteAPIDemo documents the Go Storage Write API pattern using managedwriter.
-func storageWriteAPIDemo() {
-	fmt.Println("=== Storage Write API ManagedWriter Ingestion Pattern (Go) ===")
-	outline := `
-// Official Go Storage Write API pattern via cloud.google.com/go/bigquery/storage/managedwriter:
-//
-// 1. Initialize ManagedWriter client
-//    mwClient, err := managedwriter.NewClient(ctx, projectID)
-//    defer mwClient.Close()
-//
-// 2. Configure ManagedStream (Default stream for at-least-once / immediate availability)
-//    ms, err := mwClient.NewManagedStream(ctx,
-//        managedwriter.WithDestinationTable(managedwriter.TableReference{
-//            ProjectID: projectID,
-//            DatasetID: datasetID,
-//            TableID:   tableID,
-//        }),
-//        managedwriter.WithType(managedwriter.DefaultStream),
-//        managedwriter.WithSchemaDescriptor(descriptorProto),
-//    )
-//    defer ms.Close()
-//
-// 3. Append serialized protobuf rows concurrently
-//    result, err := ms.AppendRows(ctx, [][]byte{rowBytes1, rowBytes2})
-//    recvOffset, err := result.GetResult(ctx)
-`
-	fmt.Println(outline)
 }

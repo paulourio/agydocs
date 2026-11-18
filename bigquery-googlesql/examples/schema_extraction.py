@@ -10,27 +10,88 @@ This utility demonstrates production patterns for Google Cloud BigQuery:
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import sys
+from collections.abc import Sequence
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
-try:
-    from google.cloud import bigquery
-    from google.cloud.bigquery import QueryJobConfig, SchemaField
-except ImportError:
-    bigquery = None  # type: ignore
-    QueryJobConfig = None  # type: ignore
-    SchemaField = None  # type: ignore
-
-# Standard BigQuery on-demand analysis pricing ($6.25 per decimal TB scanned, 10 MB min).
-PRICE_PER_TERABYTE_USD = Decimal("6.25")
-BYTES_PER_TERABYTE = Decimal(10**12)
+# Standard BigQuery on-demand analysis pricing ($6.25 per binary TiB scanned, 10 MiB min).
+PRICE_PER_TIB_USD = Decimal("6.25")
+BYTES_PER_TIB = Decimal(1024**4)
 MIN_BILLABLE_BYTES = Decimal(10 * 1024 * 1024)
+DEFAULT_RPC_TIMEOUT_SEC = 30.0
 
 
-def field_to_dict(field: SchemaField) -> dict[str, Any]:
+class PolicyTagsProtocol(Protocol):
+    """Structural interface for BigQuery PolicyTagList."""
+
+    @property
+    def names(self) -> Sequence[str]: ...
+
+
+class SchemaFieldProtocol(Protocol):
+    """Structural interface for BigQuery SchemaField."""
+
+    @property
+    def name(self) -> str: ...
+
+    @property
+    def field_type(self) -> str: ...
+
+    @property
+    def mode(self) -> str: ...
+
+    @property
+    def description(self) -> str | None: ...
+
+    @property
+    def fields(self) -> Sequence[SchemaFieldProtocol]: ...
+
+    @property
+    def policy_tags(self) -> PolicyTagsProtocol | None: ...
+
+    @property
+    def default_value_expression(self) -> str | None: ...
+
+    @property
+    def rounding_mode(self) -> str | None: ...
+
+
+def _load_bigquery_module() -> Any | None:
+    """Dynamically imports google.cloud.bigquery if installed."""
+    try:
+        return importlib.import_module("google.cloud.bigquery")
+    except ImportError:
+        return None
+
+
+def calculate_on_demand_cost(
+    bytes_processed: int,
+    price_per_tib: Decimal = PRICE_PER_TIB_USD,
+    bytes_billed: int = 0,
+) -> tuple[Decimal, Decimal]:
+    """Computes effective billable bytes and on-demand USD cost per binary TiB (1024^4 bytes).
+
+    Applies the 10 MiB minimum billing floor per query when bytes_processed > 0
+    and bytes_billed is not explicitly reported. Returns (effective_billed_bytes, cost_usd).
+    """
+    scanned = Decimal(bytes_processed)
+    billed = Decimal(bytes_billed)
+    if billed > 0:
+        effective_billed = billed
+    elif scanned > 0:
+        effective_billed = max(scanned, MIN_BILLABLE_BYTES)
+    else:
+        effective_billed = Decimal(0)
+
+    est_cost = (effective_billed / BYTES_PER_TIB) * price_per_tib
+    return effective_billed, est_cost
+
+
+def field_to_dict(field: SchemaFieldProtocol) -> dict[str, Any]:
     """Recursively serializes a BigQuery SchemaField to canonical JSON dict."""
     field_dict: dict[str, Any] = {
         "name": field.name,
@@ -46,22 +107,31 @@ def field_to_dict(field: SchemaField) -> dict[str, Any]:
     if field.policy_tags:
         field_dict["policyTags"] = {"names": list(field.policy_tags.names)}
 
+    default_expr = getattr(field, "default_value_expression", None)
+    if default_expr:
+        field_dict["defaultValueExpression"] = default_expr
+
+    rounding_mode = getattr(field, "rounding_mode", None)
+    if rounding_mode:
+        field_dict["roundingMode"] = rounding_mode
+
     return field_dict
 
 
-def schema_to_json(schema: list[SchemaField], indent: int = 2) -> str:
-    """Converts a BigQuery schema list into canonical TableFieldSchema[] JSON."""
+def schema_to_json(schema: Sequence[SchemaFieldProtocol], indent: int = 2) -> str:
+    """Converts a BigQuery schema sequence into canonical TableFieldSchema[] JSON."""
     schema_list = [field_to_dict(f) for f in schema]
     return json.dumps(schema_list, indent=indent)
 
 
 def export_schema(table_ref_str: str, output_path: Path | None) -> None:
     """Fetches table metadata and exports canonical schema JSON."""
-    if bigquery is None:
+    bq = _load_bigquery_module()
+    if bq is None:
         sys.exit("Error: 'google-cloud-bigquery' package is required. Install via pip.")
 
-    client = bigquery.Client()
-    table = client.get_table(table_ref_str)
+    client = bq.Client()
+    table = client.get_table(table_ref_str, timeout=DEFAULT_RPC_TIMEOUT_SEC)
     schema_json = schema_to_json(table.schema)
 
     if output_path:
@@ -74,34 +144,35 @@ def export_schema(table_ref_str: str, output_path: Path | None) -> None:
 
 def dry_run_query(query_sql: str, project_id: str | None = None) -> None:
     """Executes a dry-run analysis for a SQL string to estimate scan size and cost."""
-    if bigquery is None:
+    bq = _load_bigquery_module()
+    if bq is None:
         sys.exit("Error: 'google-cloud-bigquery' package is required. Install via pip.")
 
-    client = bigquery.Client(project=project_id)
-    job_config = QueryJobConfig(
+    client = bq.Client(project=project_id)
+    job_config = bq.QueryJobConfig(
         dry_run=True,
         use_query_cache=False,
     )
 
-    query_job = client.query(query_sql, job_config=job_config)
-
-    bytes_scanned = Decimal(query_job.total_bytes_processed or 0)
-    bytes_billed = Decimal(query_job.total_bytes_billed or 0)
-    effective_billed = (
-        bytes_billed
-        if bytes_billed > 0
-        else (
-            max(bytes_scanned, MIN_BILLABLE_BYTES) if bytes_scanned > 0 else Decimal(0)
-        )
+    query_job = client.query(
+        query_sql,
+        job_config=job_config,
+        timeout=DEFAULT_RPC_TIMEOUT_SEC,
     )
+
+    bytes_scanned_int = int(query_job.total_bytes_processed or 0)
+    bytes_billed_int = int(query_job.total_bytes_billed or 0)
+    effective_billed, est_cost = calculate_on_demand_cost(
+        bytes_processed=bytes_scanned_int,
+        bytes_billed=bytes_billed_int,
+    )
+    bytes_scanned = Decimal(bytes_scanned_int)
     gib_scanned = bytes_scanned / Decimal(1024**3)
-    tb_billed = effective_billed / BYTES_PER_TERABYTE
-    est_cost = tb_billed * PRICE_PER_TERABYTE_USD
 
     print("=== BigQuery Dry-Run Execution Analysis ===")
     print(f"Total Bytes Processed : {bytes_scanned:,} bytes ({gib_scanned:.4f} GiB)")
     print(f"Total Bytes Billed    : {effective_billed:,} bytes")
-    print(f"Estimated Scan Cost   : ${est_cost:.4f} USD (@ $6.25 / TB)")
+    print(f"Estimated Scan Cost   : ${est_cost:.4f} USD (@ $6.25 / TiB)")
 
     if query_job.schema:
         print(f"Output Columns        : {len(query_job.schema)}")
@@ -120,7 +191,7 @@ from google.protobuf import descriptor_pb2
 # 1. Initialize client
 write_client = bigquery_storage_v1.BigQueryWriteClient()
 
-# 2. Configure parent table and default stream (immediate commit, exactly-once)
+# 2. Configure parent table and default stream (immediate commit, at-least-once)
 parent = write_client.table_path(project_id, dataset_id, table_id)
 stream_name = f"{parent}/streams/_default"
 
