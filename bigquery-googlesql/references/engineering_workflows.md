@@ -66,8 +66,8 @@ QUALIFY ROW_NUMBER() OVER (
 ### Step 6: Manage Multi-Consumer Subqueries
 When intermediate filters or aggregates feed multiple downstream consumer branches, evaluate whether the engine recomputes the subquery graph. For heavy pipelines where re-evaluation occurs, materialize the intermediate dataset into a temporary table (`CREATE TEMP TABLE ... AS SELECT ...`).
 
-### Step 7: Format Clauses and Gutter Alignment
-Format query clauses according to the right-aligned keyword gutter in [Style and Formatting Guidelines](style_and_formatting.md). Place `SELECT` flush at column 1, `FROM` at column 3, `WHERE` at column 2, and indent multi-line column projections by seven spaces to start at column 8. Indent multi-line joins by seven spaces under the primary relation. Wrap computed `FLOAT64` expressions in `ROUND(expr, N)`.
+### Step 7: Format Clauses, Chained Expressions, and Gutter Alignment
+Flatten nested derived tables into sequential top-level CTEs (`WITH`), bind repeated local calculations via `WITH(var AS expr, ..., result_expr)`, and chain scalar and post-aggregate transformations left-to-right (`MAX(x).ROUND(2)`, `SAFE_DIVIDE(a, b).IFNULL(0.0).GREATEST(0.0).ROUND(4)`). Format query clauses according to the right-aligned keyword gutter in [Style and Formatting Guidelines](style_and_formatting.md). Place `SELECT` flush at column 1, `FROM` at column 3, `WHERE` at column 2, and indent multi-line column projections by seven spaces to start at column 8. Indent multi-line joins by seven spaces under the primary relation.
 
 ### Step 8: Execute Dry-Run Validation
 Run the [Dry-Run Script](../scripts/dry_run.sh) to verify bytes processed. This step confirms that partition pruning eliminates unneeded historical blocks prior to executing state-changing workloads.

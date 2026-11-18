@@ -186,21 +186,15 @@ As documented in the GoogleSQL engine analysis, `NUMERIC` occupies 16 bytes and 
 ```sql
 -- Non-Compliant Form (Shuffles 16-byte NUMERIC values across 100M keys)
 SELECT account_id,
-       ROUND(
-         CAST(SUM(transaction_amt) AS FLOAT64),
-         2
-       ) AS transaction_tot_amt
+       CAST(SUM(transaction_amt) AS FLOAT64).ROUND(2) AS transaction_tot_amt
   FROM `fin_ledger_04_anl.ledger_entry_fact`
  GROUP BY account_id;
 
 -- Corrected Form (Converts to FLOAT64 before shuffle when approximate precision suffices)
 SELECT account_id,
-       ROUND(
-         SUM(
-           CAST(transaction_amt AS FLOAT64)
-         ),
-         2
-       ) AS transaction_tot_amt
+       SUM(
+         CAST(transaction_amt AS FLOAT64)
+       ).ROUND(2) AS transaction_tot_amt
   FROM `fin_ledger_04_anl.ledger_entry_fact`
  GROUP BY account_id;
 ```
@@ -211,7 +205,7 @@ SELECT account_id,
 ## 7. Projecting Unrounded `FLOAT64` Calculations in Output Tables
 
 ### Mechanical Failure
-Arithmetic over `FLOAT64` expressions produces IEEE 754 representation artifacts with noisy trailing decimal fractions. Exposing raw, unrounded transformed floats in resulting tables or views clutters downstream consumption and implies false precision. Restrict output precision by wrapping transformed expressions in `ROUND()` calibrated to domain context.
+Arithmetic over `FLOAT64` expressions produces IEEE 754 representation artifacts with noisy trailing decimal fractions. Exposing raw, unrounded transformed floats in resulting tables or views clutters downstream consumption and implies false precision. Restrict output precision by chaining `.ROUND(N)` onto transformed expressions calibrated to domain context.
 
 ```sql
 -- Non-Compliant Form (Emits unrounded IEEE 754 floating-point noise)
@@ -224,12 +218,12 @@ AS (
    GROUP BY customer_id
 );
 
--- Corrected Form (Rounds output fields to sensible domain precision)
+-- Corrected Form (Chains .ROUND() onto output fields calibrated to domain precision)
 CREATE OR REPLACE TABLE `retail_sales_08_met.daily_order_metric_met`
 AS (
   SELECT customer_id,
-         ROUND(AVG(order_amt), 2)                                            AS avg_order_amt,
-         ROUND(SAFE_DIVIDE(SUM(order_amt * discount_rt), SUM(order_amt)), 4) AS effective_discount_rt
+         AVG(order_amt).ROUND(2)                                                        AS avg_order_amt,
+         SAFE_DIVIDE(SUM(order_amt * discount_rt), SUM(order_amt)).IFNULL(0.0).ROUND(4) AS effective_discount_rt
     FROM `retail_sales_04_anl.order_fact`
    GROUP BY customer_id
 );
@@ -708,5 +702,106 @@ SELECT g.src_account_id, g.node_qty
          RETURN src.account_id     AS src_account_id,
                 PATH_LENGTH(p) + 1 AS node_qty
        ) AS g;
+```
+
+---
+
+## 14. Readability and Expression Complexity Anti-Patterns
+
+### 14.1 Deeply Nested Derived Tables (`FROM (SELECT ...)`)
+Nesting derived subqueries inside `FROM` and `JOIN` clauses forces engineers to locate the innermost parentheses and trace execution bottom-up. Because BigQuery inlines single-consumer Common Table Expressions into the identical execution DAG, inline derived tables add cognitive complexity with zero performance benefit.
+Flatten multi-step relational transformations into sequential top-level CTEs (`WITH step_1 AS (...), step_2 AS (...)`) or linear Pipe Syntax (`|>`).
+
+```sql
+-- Non-Compliant Form (Nested derived tables force bottom-up reading)
+SELECT c.tier_cd, AVG(cust_agg.order_tot_amt).ROUND(2) AS avg_tier_spend_amt
+  FROM (
+         SELECT customer_id, SUM(order_amt) AS order_tot_amt
+           FROM `retail_sales_04_anl.order_fact`
+          WHERE order_dt >= '2026-01-01'
+            AND order_status_cd = 'COMPLETED'
+          GROUP BY customer_id
+       ) AS cust_agg
+       INNER JOIN
+       (
+         SELECT customer_id, tier_cd
+           FROM `retail_sales_04_anl.customer_dim`
+          WHERE is_active_ind = TRUE
+       ) AS c
+       ON cust_agg.customer_id = c.customer_id
+ GROUP BY c.tier_cd;
+
+-- Corrected Form (Flattened top-level CTEs execute identically while reading top-to-bottom)
+WITH
+  customer_spend AS (
+    SELECT customer_id, SUM(order_amt) AS order_tot_amt
+      FROM `retail_sales_04_anl.order_fact`
+     WHERE order_dt >= '2026-01-01'
+       AND order_status_cd = 'COMPLETED'
+     GROUP BY customer_id
+  ),
+  active_customers AS (
+    SELECT customer_id, tier_cd
+      FROM `retail_sales_04_anl.customer_dim`
+     WHERE is_active_ind = TRUE
+  )
+SELECT c.tier_cd, AVG(s.order_tot_amt).ROUND(2) AS avg_tier_spend_amt
+  FROM customer_spend AS s
+       INNER JOIN
+       active_customers AS c
+       ON s.customer_id = c.customer_id
+ GROUP BY c.tier_cd;
+```
+
+### 14.2 Duplicated Complex Subexpressions in Projections
+Copy-pasting composite arithmetic or aggregate expressions across numerators, denominators, and `CASE` branches bloats projections and risks maintenance drift when business rules change.
+Bind local expression variables once using `WITH(var_1 AS expr_1, var_2 AS expr_2, ..., result_expr)`.
+
+```sql
+-- Non-Compliant Form (Duplicates aggregate subexpressions across numerator, denominator, and reserve)
+SELECT merchant_id,
+       ROUND(SAFE_DIVIDE((SUM(order_amt) - SUM(refund_amt)) - SUM(fee_amt), SUM(order_amt) - SUM(refund_amt)), 4) AS net_margin_rt,
+       ROUND(((SUM(order_amt) - SUM(refund_amt)) - SUM(fee_amt)) * 0.10, 2)                                       AS reserve_hold_amt
+  FROM `fin_ledger_04_anl.merchant_settlement_fact`
+ WHERE settlement_dt >= '2026-01-01'
+ GROUP BY merchant_id;
+
+-- Corrected Form (Binds local variables once inside WITH() and chains output rounding)
+SELECT merchant_id,
+       WITH(
+         net_sales_amt AS SUM(order_amt) - SUM(refund_amt),
+         fee_tot_amt   AS SUM(fee_amt),
+         SAFE_DIVIDE(net_sales_amt - fee_tot_amt, net_sales_amt).IFNULL(0.0).ROUND(4)
+       ) AS net_margin_rt,
+       WITH(
+         net_sales_amt AS SUM(order_amt) - SUM(refund_amt),
+         fee_tot_amt   AS SUM(fee_amt),
+         ((net_sales_amt - fee_tot_amt) * 0.10).GREATEST(0.0).ROUND(2)
+       ) AS reserve_hold_amt
+  FROM `fin_ledger_04_anl.merchant_settlement_fact`
+ WHERE settlement_dt >= '2026-01-01'
+ GROUP BY merchant_id;
+```
+
+### 14.3 Inside-Out Nested Scalar and Post-Aggregate Function Pyramids
+Nesting scalar functions inside-out (`ROUND(GREATEST(IFNULL(SAFE_DIVIDE(a, b), 0.0), 0.0), 4)`) separates function identifiers from their trailing arguments (`0.0), 0.0), 4)`).
+Chain scalar transformations left-to-right using dot notation (`.`) on both scalar and aggregate expressions.
+
+```sql
+-- Non-Compliant Form (Inside-out nested pyramid separates functions from trailing parameters)
+SELECT customer_id,
+       ROUND(MAX(order_amt), 2)                                                                     AS max_order_amt,
+       ROUND(GREATEST(IFNULL(SAFE_DIVIDE(SUM(order_amt - cost_amt), SUM(order_amt)), 0.0), 0.0), 4) AS margin_rt
+  FROM `retail_sales_04_anl.order_fact`
+ WHERE order_dt >= '2026-01-01'
+ GROUP BY customer_id;
+
+-- Corrected Form (Left-to-right chained calls on post-aggregate and scalar expressions)
+SELECT customer_id,
+       MAX(order_amt).ROUND(2)                                                                   AS max_order_amt,
+       SAFE_DIVIDE(SUM(order_amt - cost_amt), SUM(order_amt)).IFNULL(0.0).GREATEST(0.0).ROUND(4) AS margin_rt
+  FROM `retail_sales_04_anl.order_fact`
+ WHERE order_dt >= '2026-01-01'
+ GROUP BY customer_id;
 ```
 

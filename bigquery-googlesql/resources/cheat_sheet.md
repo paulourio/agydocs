@@ -29,16 +29,21 @@ GoogleSQL provides two equivalent syntax styles for relational algebra. Classic 
 | **Set Union** | `SELECT ... UNION ALL SELECT ...` | `FROM a \|> UNION ALL BY NAME (FROM b)` |
 | **Table Creation** | `CREATE TABLE target AS SELECT ...` | `CREATE TABLE target AS FROM source \|> ...` |
 
-### 1.1 Scalar Expression Invocations: Nested vs. Chained Functions
-Chained function syntax evaluates scalar expressions from left to right using dot syntax (.).
+### 1.1 Scalar Expression Invocations and Local Variables: Chained Calls and `WITH()`
+Chained function syntax evaluates scalar and post-aggregate transformations from left to right using dot syntax (`.`), while `WITH()` binds local intermediate variables within an expression.
 
-| Operation Type | Classic Nested Syntax | Chained Function Syntax (`.`) |
+| Operation Type | Classic Nested / Verbose Syntax | Idiomatic Chained / `WITH()` Syntax |
 | :--- | :--- | :--- |
 | **String Normalization** | `UPPER(TRIM(name))` | `(name).TRIM().UPPER()` |
 | **Substring Substitution** | `SUBSTR(REPLACE(val, ' ', '_'), 1, 10)` | `(val).REPLACE(' ', '_').SUBSTR(1, 10)` |
+| **Post-Aggregate Rounding** | `ROUND(MAX(order_amt), 2)` | `MAX(order_amt).ROUND(2)` |
+| **Null-Safe Ratio Clamping**| `ROUND(GREATEST(IFNULL(SAFE_DIVIDE(a, b), 0.0), 0.0), 4)` | `SAFE_DIVIDE(a, b).IFNULL(0.0).GREATEST(0.0).ROUND(4)` |
+| **Cast-Rooted Chaining** | `ROUND(IFNULL(SAFE_CAST(s AS FLOAT64), 0.0), 2)` | `SAFE_CAST(s AS FLOAT64).IFNULL(0.0).ROUND(2)` |
+| **Window Output Chaining** | `IFNULL(SUM(v) OVER (ORDER BY k), 0)` | `(SUM(v) OVER (ORDER BY k)).IFNULL(0)` |
 | **Aggregate Modifiers** | `COUNT(DISTINCT user_id)` | `(user_id).COUNT(DISTINCT)` |
-| **Namespace-Scoped Calls** | `SAFE.SQRT(metric_val)` | `(metric_val).(SAFE.SQRT)()` |
-| **Transformed Rounding** | `ROUND(AVG(latency), 1)` | `(latency).AVG().ROUND(1)` |
+| **Namespace-Scoped Calls** | `ROUND(SAFE.SQRT(metric_val), 4)` | `SAFE.SQRT(metric_val).ROUND(4)` or `(metric_val).(SAFE.SQRT)().ROUND(4)` |
+| **Local Variable Binding** | `SAFE_DIVIDE(SUM(a) - SUM(b), SUM(a))` | `WITH(g AS SUM(a), f AS SUM(b), SAFE_DIVIDE(g - f, g).IFNULL(0.0).ROUND(4))` |
+| **Conditional Aggregation** | `SUM(CASE WHEN cond THEN 1 ELSE 0 END)` | `COUNTIF(cond)` (or `LOGICAL_OR(cond)` for boolean flags) |
 
 ### 1.2 Multi-Level Aggregation Syntax (Inner `GROUP BY` Modifier)
 Multi-level aggregation nests an inner aggregate function inside an outer aggregate wrapper using an internal `GROUP BY` modifier. This construct computes hierarchical summaries in a single step without subqueries.
@@ -90,7 +95,7 @@ Memory layout dictates arithmetic latency and serialization costs. Fixed-point t
 | **`BIGNUMERIC`**| 32 bytes | $10^{38}$ | 77 digits (39.38) | 256-bit multi-limb integer routines | 2 values / 64B | 1–32 bytes varint |
 
 *Output Precision Rule for Transformed `FLOAT64`:*
-Wrap transformed `FLOAT64` fields in `ROUND(expr, N)` when creating tables. Calibrate precision to domain requirements. Assign currency two decimal places, ratios four, and latencies one. Eliminate unrounded floating-point noise without exaggerating decimal precision.
+Chain `.ROUND(N)` onto transformed or aggregated `FLOAT64` fields (such as `AVG(x).ROUND(2)` or `SAFE_DIVIDE(a, b).IFNULL(0.0).ROUND(4)`) when creating tables. Calibrate precision to domain requirements. Assign currency two decimal places, ratios four, and latencies one. Eliminate unrounded floating-point noise without exaggerating decimal precision.
 
 ---
 

@@ -44,7 +44,7 @@ FROM `retail_sales_04_anl.order_fact`
 |> WHERE order_status_cd = 'COMPLETED'
 |> EXTEND (customer_email_txt).TRIM().LOWER()        AS clean_email_txt,
           (order_amt * (1.0 - discount_rt)).ROUND(2) AS net_order_amt
-|> AGGREGATE (net_order_amt).SUM().ROUND(2) AS revenue_tot_amt
+|> AGGREGATE SUM(net_order_amt).ROUND(2) AS revenue_tot_amt
    GROUP BY clean_email_txt
 ```
 

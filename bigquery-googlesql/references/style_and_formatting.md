@@ -1,23 +1,33 @@
-# GoogleSQL Style Guidelines and Formatter Specification
+# GoogleSQL Readability Guidelines, Style Standards, and Formatter Specification
 
-This document provides a technical specification of the GoogleSQL code style conventions enforced by the `gsql` formatter (`bqfmt`). It details lexical casing invariants, indentation rules, Common Table Expression alignment, pipe syntax formatting, modeline directives, configuration schema, and parser compatibility boundaries.
+This document specifies the structural readability rules, idiomatic expression patterns, and automated `bqfmt` formatting conventions for production GoogleSQL codebases. It covers flattening nested subqueries with Common Table Expressions (CTEs), eliminating duplicate calculations with inline `WITH()` expressions, chaining scalar and post-aggregate function calls left-to-right, and enforcing deterministic lexical and gutter alignment.
 
 ```sql
 WITH
-  high_value_orders AS (
-    SELECT customer_id, SUM(order_amt) AS spend_tot_amt
+  completed_orders AS (
+    SELECT customer_id, order_amt, fee_amt
       FROM `enterprise.retail_sales_04_anl.order_fact`
      WHERE order_status_cd = 'COMPLETED'
        AND transaction_dt >= '2026-01-01'
+  ),
+  customer_rollups AS (
+    SELECT customer_id,
+           SUM(order_amt).ROUND(2) AS spend_tot_amt,
+           WITH(
+             gross_amt   AS SUM(order_amt),
+             fee_tot_amt AS SUM(fee_amt),
+             SAFE_DIVIDE(gross_amt - fee_tot_amt, gross_amt).IFNULL(0.0).GREATEST(0.0).ROUND(4)
+           ) AS net_margin_rt
+      FROM completed_orders
      GROUP BY customer_id
     HAVING spend_tot_amt > 1000.00
   )
-SELECT c.customer_id, c.customer_nm, h.spend_tot_amt
-  FROM high_value_orders AS h
+SELECT c.customer_id, (c.customer_nm).TRIM().UPPER() AS customer_nm, r.spend_tot_amt, r.net_margin_rt
+  FROM customer_rollups AS r
        INNER JOIN
        `enterprise.retail_sales_04_anl.customer_dim` AS c
-       ON h.customer_id = c.customer_id
- ORDER BY h.spend_tot_amt DESC
+       ON r.customer_id = c.customer_id
+ ORDER BY r.spend_tot_amt DESC
 ```
 
 ---
@@ -120,27 +130,35 @@ The formatter preserves short projections on a single line when the column count
 ### 2.5 Agent Code Generation Style Card and Quality Checklist
 Verify each requirement in this checklist before emitting GoogleSQL queries, views, or DDL statements:
 
-1. **Intermediate Materialization Standard:**
-   - To materialize intermediate result sets across multiple consumer branches, execute `CREATE TEMP TABLE my_table AS SELECT ...`.
-2. **Lexical Casing:**
+1. **Subquery Flattening and Intermediate Materialization:**
+   - Flatten nested derived tables (`FROM (SELECT ...)`) and inline join subqueries into top-level Common Table Expressions (`WITH cte AS (...)`) or linear Pipe Syntax (`|>`). Assign each CTE a single semantic responsibility and a descriptive domain identifier.
+   - When an expensive intermediate result set feeds multiple consumer branches, materialize it once via `CREATE TEMP TABLE my_table AS SELECT ...`.
+2. **Local Variable Assignment via `WITH()` Expressions:**
+   - Eliminate duplicated scalar or post-aggregate subexpressions within a projection or filter by binding local variables inside `WITH(var_1 AS expr_1, var_2 AS expr_2, ..., result_expr)`.
+3. **Left-to-Right Chained Function Calls (`.`):**
+   - Replace inside-out nested function calls with left-to-right dot chains across both scalar pipelines and post-aggregation outputs (`MAX(order_amt).ROUND(2)`, `SAFE_DIVIDE(a, b).IFNULL(0.0).GREATEST(0.0).ROUND(4)`).
+   - Omit outer parentheses when chaining directly onto a function call (`SUM(x).ROUND(2)`). Enclose bare column identifiers (`(customer_nm).TRIM().UPPER()`), binary arithmetic (`(a - b).ABS()`), and window expressions (`(SUM(x) OVER (...)).IFNULL(0)`) in parentheses before the leading dot.
+4. **Concise Window, Conditional, and Grouping Idioms:**
+   - Filter window outputs in-place with `QUALIFY`, consolidate shared analytic frames into a named `WINDOW` clause, replace `SUM(CASE WHEN ...)` with `COUNTIF(...)` or `LOGICAL_OR(...)`, and use `GROUP BY ALL` when grouping across all non-aggregated projections.
+5. **Lexical Casing:**
    - Statement and clause keywords (`SELECT`, `FROM`, `WHERE`) must remain uppercase.
    - Built-in data types (`INT64`, `FLOAT64`, `STRING`, `DATE`) must remain uppercase.
-   - Built-in scalar functions (`COUNT`, `ROUND`, `APPROX_QUANTILES`) must remain uppercase.
+   - Built-in scalar and aggregate functions (`COUNT`, `ROUND`, `APPROX_QUANTILES`) must remain uppercase.
    - Boolean and NULL literals (`TRUE`, `FALSE`, `NULL`) must remain uppercase.
    - String literals must use single quotes (`'string'`). Double quotes remain prohibited.
-3. **Clause Alignment Gutter:**
+6. **Clause Alignment Gutter:**
    - Align primary clauses using canonical gutters: position `SELECT` at column 1, `FROM` at column 3, and `WHERE` at column 2.
    - Indent subsequent attributes in multi-line `SELECT` projections by seven spaces to start at column 8.
-4. **Multi-Line Join Geometry:**
+7. **Multi-Line Join Geometry:**
    - Indent multi-line joins by seven spaces under `FROM`. Place `INNER JOIN` on the first line, the joined relation on the second line, and `ON` on the third line.
-5. **CASE Alignment:**
+8. **CASE Alignment:**
    - Place each `WHEN condition THEN result` expression on a single line. Align `ELSE` directly under the `THEN` result column. Position `END` flush with the governing `CASE` token.
-6. **Transformed Float Rounding:**
-   - Wrap computed `FLOAT64` projections in `ROUND(expr, N)` (for example, `ROUND(psi_val, 4)` for statistical indices).
-7. **Architectural Naming and Class Words:**
-   - Format dataset identifiers as `<domain>_<subdomain>_<layer>` (for example, `risk_monitoring_08_met`).
-   - Format table identifiers as `<entity>_<context>_<suffix>` (layers 01-04) or `<product>_<context>_<suffix>` (layers 05-08) with approved suffixes (`_met`, `_dim`, `_fact`, `_pred`, `_feat`).
-   - Terminate column identifiers with approved ISO 11179 class words (`_id`, `_bk`, `_nm`, `_dt`, `_ts`, `_amt`, `_qty`, `_val`, `_rt`, `_p`, `_ind`, `_cd`).
+9. **Transformed Float Rounding:**
+   - Chain `.ROUND(N)` onto computed or aggregated `FLOAT64` projections (for example, `AVG(balance_amt).ROUND(2)` or `(psi_val).ROUND(4)` for statistical indices).
+10. **Architectural Naming and Class Words:**
+    - Format dataset identifiers as `<domain>_<subdomain>_<layer>` (for example, `risk_monitoring_08_met`).
+    - Format table identifiers as `<entity>_<context>_<suffix>` (layers 01-04) or `<product>_<context>_<suffix>` (layers 05-08) with approved suffixes (`_met`, `_dim`, `_fact`, `_pred`, `_feat`).
+    - Terminate column identifiers with approved ISO 11179 class words (`_id`, `_bk`, `_nm`, `_dt`, `_ts`, `_amt`, `_qty`, `_val`, `_rt`, `_p`, `_ind`, `_cd`).
 
 ---
 
@@ -188,24 +206,191 @@ FROM `enterprise.telem_traffic_01_lnd.event_fact`
 
 ---
 
-## 5. Formatting Chained Function Calls
+## 5. Writing Readable and Idiomatic GoogleSQL
 
-GoogleSQL supports chained function calls using dot notation (`.`), evaluating scalar transformations from left to right. Formatting rules keep chained expressions readable without overflowing column limits.
+Readable analytical SQL minimizes nesting depth, eliminates copy-pasted formulas, and orders operations in the exact sequence they execute: top-to-bottom across relational stages and left-to-right across scalar expressions.
 
-### 5.1 Inline Chaining for Short Expressions
-When a chained expression contains three or fewer function calls and fits within the 120-character line boundary, format the entire chain on a single line. The initial identifier or expression must sit inside parentheses.
+### 5.1 Flattening Nested Subqueries with Linear CTEs (`WITH` Clause)
+Deeply nested derived tables (`FROM (SELECT ... FROM (SELECT ...))`) and inline `JOIN (SELECT ...)` subqueries force readers to locate the innermost query block and trace logic inside-out. Flatten every multi-step query into sequential top-level Common Table Expressions (`WITH step_1 AS (...), step_2 AS (...)`) or linear Pipe Syntax (`|>`):
+
+- **Single Semantic Responsibility:** Assign each CTE one well-defined transformation stage, such as partition-pruned base filtering, entity deduplication, grain aggregation, or analytical window enrichment.
+- **Self-Documenting Stage Names:** Name CTEs after the business entity and state they produce (`filtered_orders`, `qualifying_customers`, `active_customers`) rather than generic placeholders (`t1`, `subq`, `temp_data`).
+- **Zero Optimizer Penalty for Single-Use CTEs:** BigQuery inlines single-consumer CTEs directly into the logical execution DAG, delivering modular top-to-bottom readability with identical execution cost to a nested subquery.
 
 ```sql
-SELECT customer_id, (customer_nm).TRIM().UPPER() AS normalized_customer_nm
-  FROM `retail_sales_04_anl.customer_dim`
+-- Non-Compliant Form: Deeply nested derived tables force inside-out reading
+SELECT c.region_cd, SUM(top_cust.spend_tot_amt).ROUND(2) AS regional_spend_amt
+  FROM (
+         SELECT customer_id, spend_tot_amt
+           FROM (
+                  SELECT customer_id, SUM(order_amt) AS spend_tot_amt
+                    FROM `retail_sales_04_anl.order_fact`
+                   WHERE order_dt >= '2026-01-01'
+                     AND order_status_cd = 'COMPLETED'
+                   GROUP BY customer_id
+                )
+          WHERE spend_tot_amt >= 500.00
+       ) AS top_cust
+       INNER JOIN
+       (
+         SELECT customer_id, region_cd
+           FROM `retail_sales_04_anl.customer_dim`
+          WHERE is_active_ind = TRUE
+       ) AS c
+       ON top_cust.customer_id = c.customer_id
+ GROUP BY c.region_cd;
+
+-- Compliant Form: Flattened top-level CTEs establish a linear top-to-bottom pipeline
+WITH
+  filtered_orders AS (
+    SELECT customer_id, order_amt
+      FROM `retail_sales_04_anl.order_fact`
+     WHERE order_dt >= '2026-01-01'
+       AND order_status_cd = 'COMPLETED'
+  ),
+  qualifying_customers AS (
+    SELECT customer_id, SUM(order_amt) AS spend_tot_amt
+      FROM filtered_orders
+     GROUP BY customer_id
+    HAVING spend_tot_amt >= 500.00
+  ),
+  active_customers AS (
+    SELECT customer_id, region_cd
+      FROM `retail_sales_04_anl.customer_dim`
+     WHERE is_active_ind = TRUE
+  )
+SELECT c.region_cd, SUM(q.spend_tot_amt).ROUND(2) AS regional_spend_amt
+  FROM qualifying_customers AS q
+       INNER JOIN
+       active_customers AS c
+       ON q.customer_id = c.customer_id
+ GROUP BY c.region_cd;
 ```
 
-### 5.2 Deep Transformations
-When combining multiple transformations, chain scalar methods consecutively without nested wrappers:
+### 5.2 Eliminating Duplicate Subexpressions with Inline `WITH()` Expressions
+In standard SQL, columns declared in a `SELECT` list cannot reference sibling column aliases within the same projection block. Without expression-level variables, engineers either copy-paste complex subexpressions across numerators, denominators, and `CASE` branches, or introduce an extra wrapper CTE solely to bind scalar intermediates.
+
+GoogleSQL provides the inline `WITH(var_1 AS expr_1, var_2 AS expr_2, ..., result_expr)` expression to bind local variables inside any scalar or post-aggregate expression:
+
+- **Single Evaluation and Sequential Scope:** Each `var_i` evaluates exactly once and is immediately visible to all subsequent variable assignments `var_j` ($j > i$) and to the final `result_expr`.
+- **Post-Aggregate Variable Binding:** Aggregate and analytic outputs (`SUM(x)`, `COUNT(x)`, `SAFE_DIVIDE(...)`) can be assigned directly to `WITH()` variables to compute composite ratios or multi-term metrics cleanly in a single `GROUP BY` stage.
+- **Compiler Boundary:** Variables bound inside `WITH()` cannot be passed as arguments *into* aggregate or analytic functions (`WITH(diff AS a - b, AVG(diff))` triggers a compilation error; compute aggregates first and bind their results, or use a CTE for pre-aggregation row expressions).
 
 ```sql
-SELECT order_id, (payload_txt).JSON_EXTRACT_SCALAR('$.user.email').TRIM().LOWER() AS sanitized_email_txt
-  FROM `telem_traffic_01_lnd.ingest_log`
+-- Non-Compliant Form: Duplicates (SUM(order_amt) - SUM(refund_amt)) across numerator, denominator, and reserve
+SELECT merchant_id,
+       ROUND(SAFE_DIVIDE((SUM(order_amt) - SUM(refund_amt)) - SUM(fee_amt), SUM(order_amt) - SUM(refund_amt)), 4) AS net_margin_rt,
+       ROUND(((SUM(order_amt) - SUM(refund_amt)) - SUM(fee_amt)) * 0.10, 2)                                       AS reserve_hold_amt
+  FROM `fin_ledger_04_anl.merchant_settlement_fact`
+ WHERE settlement_dt >= '2026-01-01'
+ GROUP BY merchant_id;
+
+-- Compliant Form: Binds local variables once via WITH() and chains post-aggregation transforms
+SELECT merchant_id,
+       WITH(
+         net_sales_amt AS SUM(order_amt) - SUM(refund_amt),
+         total_fee_amt AS SUM(platform_fee_amt) + SUM(payment_fee_amt),
+         SAFE_DIVIDE(net_sales_amt - total_fee_amt, net_sales_amt).IFNULL(0.0).GREATEST(0.0).ROUND(4)
+       ) AS net_margin_rt
+  FROM `fin_ledger_04_anl.merchant_settlement_fact`
+ WHERE settlement_dt >= '2026-01-01'
+ GROUP BY merchant_id;
+
+-- Scalar WITH() Pipeline: Step-by-step local variable binding without extra CTE layers
+SELECT event_id,
+       WITH(
+         z_val         AS SAFE_DIVIDE(latency_ms_val - baseline_mean_val, baseline_std_val).IFNULL(0.0),
+         clamped_z_val AS (z_val).GREATEST(-3.0).LEAST(3.0),
+         (1.0 / (1.0 + EXP(-clamped_z_val))).ROUND(4)
+       ) AS anomaly_prob_p
+  FROM `telem_traffic_04_anl.endpoint_latency_fact`
+ WHERE event_dt = CURRENT_DATE();
+```
+
+### 5.3 Left-to-Right Chained Function Calls (`.`) on Scalars and Aggregates
+Nested function calls (`ROUND(GREATEST(IFNULL(SAFE_DIVIDE(a, b), 0.0), 0.0), 4)`) separate function names from their trailing parameters (such as `, 0.0), 0.0), 4)`) and force inside-out reading. GoogleSQL chained function calls (`.`) pass the output of each expression as the first positional argument of the next function from left to right.
+
+Apply chained calls consistently across both pure scalar transformations and post-aggregation expressions:
+
+```sql
+-- Non-Compliant Form: Inside-out nested function pyramids obscure transformation sequence
+SELECT customer_id,
+       UPPER(TRIM(REGEXP_REPLACE(customer_nm, r'\s+', ' ')))                                        AS normalized_customer_nm,
+       ROUND(MAX(order_amt), 2)                                                                     AS peak_order_amt,
+       ROUND(GREATEST(IFNULL(SAFE_DIVIDE(SUM(order_amt - cost_amt), SUM(order_amt)), 0.0), 0.0), 4) AS gross_margin_rt
+  FROM `retail_sales_04_anl.order_fact`
+ WHERE order_dt >= '2026-01-01'
+ GROUP BY customer_id;
+
+-- Compliant Form: Left-to-right chained calls on scalars and post-aggregation outputs
+SELECT customer_id,
+       (customer_nm).REGEXP_REPLACE(r'\s+', ' ').TRIM().UPPER()                                  AS normalized_customer_nm,
+       MAX(order_amt).ROUND(2)                                                                   AS peak_order_amt,
+       SAFE_DIVIDE(SUM(order_amt - cost_amt), SUM(order_amt)).IFNULL(0.0).GREATEST(0.0).ROUND(4) AS gross_margin_rt
+  FROM `retail_sales_04_anl.order_fact`
+ WHERE order_dt >= '2026-01-01'
+ GROUP BY customer_id;
+```
+
+#### Parenthesization Rules for Chained Calls
+Whether the root expression of a chain requires enclosing parentheses depends on its grammatical token class:
+
+1. **Function-Rooted Chains (No Outer Parentheses Needed):** When a chain begins with an aggregate function (`MAX()`, `SUM()`, `AVG()`), a scalar function (`SAFE_DIVIDE()`, `REGEXP_EXTRACT()`, `DATE_DIFF()`), a `SAFE.`-prefixed call (`SAFE.SQRT()`), a type cast (`CAST(x AS FLOAT64)`, `SAFE_CAST(x AS FLOAT64)`), or a `WITH()` expression, chain `.FN()` directly onto the closing parenthesis without extra outer parentheses:
+   - Post-aggregation rounding and null safety: `MAX(order_amt).ROUND(2)`, `SUM(order_amt).IFNULL(0.0).ROUND(2)`
+   - Null-defaulting and clamping pipelines: `SAFE_DIVIDE(discount_amt, order_amt).IFNULL(0.0).GREATEST(0.0).ROUND(4)`
+   - Cast-rooted pipelines: `SAFE_CAST(raw_score_txt AS FLOAT64).IFNULL(0.0).GREATEST(0.0).ROUND(3)` (while `.CAST(AS FLOAT64)` cannot appear mid-chain due to the `AS` keyword, `CAST(...)` and `SAFE_CAST(...)` are valid chain roots).
+2. **Identifier, Arithmetic, and Window-Rooted Chains (Enclosing Parentheses Required):** When a chain starts from a bare column identifier (which would otherwise parse as `struct_col.field_name`), an infix arithmetic expression, or an analytic `OVER (...)` window expression, wrap the root expression in parentheses before the first dot:
+   - Bare column identifier: `(customer_nm).TRIM().UPPER()`
+   - Infix arithmetic expression: `(order_amt * (1.0 - discount_rt)).ROUND(2)`
+   - Window expression: `(SUM(order_amt) OVER (PARTITION BY customer_id ORDER BY order_dt)).IFNULL(0.0).ROUND(2)`
+3. **Mid-Chain Multi-Part Function Names:** When invoking a `SAFE.`-prefixed function or dataset-qualified UDF (`dataset.fn_name`) as a subsequent step in a chain, wrap the multi-part function name itself in parentheses: `(balance_amt).(SAFE.LOG10)().IFNULL(0.0).ROUND(4)`.
+
+```sql
+SELECT customer_id,
+       -- 1. Function-rooted chains (scalar, aggregate, or SAFE_CAST): no outer parentheses needed
+       MAX(order_amt).ROUND(2)                                                 AS max_order_amt,
+       SUM(order_amt).IFNULL(0.0).ROUND(2)                                     AS revenue_tot_amt,
+       SAFE_DIVIDE(discount_amt, order_amt).IFNULL(0.0).GREATEST(0.0).ROUND(4) AS discount_rt,
+       SAFE_CAST(raw_score_txt AS FLOAT64).IFNULL(0.0).GREATEST(0.0).ROUND(3)  AS score_val,
+       SAFE.SQRT(variance_val).IFNULL(0.0).ROUND(4)                            AS std_dev_val,
+       -- 2. Identifier, arithmetic, or window-rooted chains: enclose root in parentheses
+       (customer_nm).TRIM().UPPER()               AS customer_nm,
+       (order_amt * (1.0 - discount_rt)).ROUND(2) AS net_order_amt,
+       (SUM(order_amt) OVER (
+          PARTITION BY customer_id
+              ORDER BY order_dt
+       )).IFNULL(0.0).ROUND(2) AS cum_spend_amt,
+       -- 3. Mid-chain multi-part function names: enclose function name in parentheses
+       (balance_amt).(SAFE.LOG10)().IFNULL(0.0).ROUND(4) AS log_balance_val
+  FROM `retail_sales_04_anl.order_fact`
+ WHERE order_dt >= '2026-01-01'
+```
+
+### 5.4 Concise Filtering, Shared Windows, and Conditional Aggregation Idioms
+Eliminate structural boilerplate across groupings, conditional counts, and analytic windows using native GoogleSQL clauses:
+
+- **In-Place Window Filtering (`QUALIFY`):** Filter analytic ranking or moving-window predicates directly via `QUALIFY` instead of wrapping the query inside an outer `SELECT * FROM (...) WHERE rn <= 5`.
+- **Shared Window Specifications (`WINDOW`):** When multiple analytic columns share identical partitioning and ordering rules, declare a named window (`WINDOW w AS (PARTITION BY ... ORDER BY ...)`) rather than duplicating `OVER (...)` inline.
+- **Conditional Aggregation (`COUNTIF`, `LOGICAL_OR`, `LOGICAL_AND`):** Use `COUNTIF(predicate)` instead of `SUM(CASE WHEN predicate THEN 1 ELSE 0 END)` and `LOGICAL_OR(predicate)` instead of `MAX(CASE WHEN predicate THEN 1 ELSE 0 END) = 1`.
+- **Binary Branching (`IF` vs. `CASE`):** Prefer `IF(cond, true_val, false_val)` for single-condition binary expressions; reserve multi-line `CASE WHEN ... THEN ... ELSE ... END` blocks for three or more branches.
+- **Inferred Grouping (`GROUP BY ALL`):** Use `GROUP BY ALL` to infer grouping keys from all non-aggregated `SELECT` items automatically, avoiding brittle ordinal lists (`GROUP BY 1, 2, 3`) or duplicated dimension expressions.
+
+```sql
+ SELECT region_cd,
+        sales_channel_cd,
+        COUNTIF(order_status_cd = 'COMPLETED')                                AS completed_order_qty,
+        LOGICAL_OR(order_amt >= 1000.0)                                       AS has_high_value_order_ind,
+        IF(COUNTIF(order_status_cd = 'RETURNED') > 0, 'HAS_RETURNS', 'CLEAN') AS return_status_cd,
+        SUM(order_amt).IFNULL(0.0).ROUND(2)                                   AS channel_revenue_amt,
+        (AVG(SUM(order_amt)) OVER w).ROUND(2)                                 AS regional_channel_avg_amt
+   FROM `retail_sales_04_anl.order_fact`
+  WHERE order_dt >= '2026-01-01'
+  GROUP BY ALL
+QUALIFY ROW_NUMBER() OVER w <= 5
+ WINDOW w AS (
+          PARTITION BY region_cd
+              ORDER BY SUM(order_amt) DESC
+        )
 ```
 
 ---
@@ -215,7 +400,7 @@ SELECT order_id, (payload_txt).JSON_EXTRACT_SCALAR('$.user.email').TRIM().LOWER(
 Calculations over `FLOAT64` data types (such as division, averages, ratios, percentages, discounts, exponential smoothing, or logarithmic scaling) introduce IEEE 754 binary floating-point representation artifacts. Persisting unrounded transformed fields into destination tables creates noisy outputs and conveys false precision.
 
 ### 6.1 Mandatory Rounding on Resulting Tables
-Whenever a query computes, aggregates, or transforms `FLOAT64` values, and the resulting table or view schema exposes this field, engineers must explicitly wrap the transformed expression in `ROUND()`.
+Whenever a query computes, aggregates, or transforms `FLOAT64` values, and the resulting table or view schema exposes this field, engineers must explicitly chain `.ROUND(N)` (or wrap in `ROUND()`) on the terminal expression.
 
 ```sql
 -- Non-Compliant Form: Exposes IEEE 754 precision artifacts (e.g. 14.200000000000003)
@@ -228,12 +413,12 @@ AS (
    GROUP BY account_id
 );
 
--- Corrected Form: Enforces explicit, context-driven output precision
+-- Corrected Form: Enforces explicit, context-driven output precision via chained .ROUND()
 CREATE OR REPLACE TABLE `fin_ledger_04_anl.monthly_account_agg`
 AS (
   SELECT account_id,
-         ROUND(AVG(balance_amt), 2)                       AS avg_balance_amt,
-         ROUND(SAFE_DIVIDE(SUM(fee_amt), SUM(tx_amt)), 4) AS fee_rt
+         AVG(balance_amt).ROUND(2)                                   AS avg_balance_amt,
+         SAFE_DIVIDE(SUM(fee_amt), SUM(tx_amt)).IFNULL(0.0).ROUND(4) AS fee_rt
     FROM `fin_ledger_04_anl.daily_ledger_fact`
    GROUP BY account_id
 );

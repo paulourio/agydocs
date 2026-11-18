@@ -40,7 +40,7 @@ Because Capacitor is a columnar storage engine, reading an unneeded column incur
 - Strictly avoid `SELECT *` on external tables (BigLake, Cloud Storage, Google Drive/Sheets) because uncontrolled external schema drift can introduce unexpected columns and cause severe scan inflation.
 - Prune unused struct fields using `SELECT * EXCEPT (unneeded_field)` or explicit field selection (`user.address.country`).
 - Never unnest repeated arrays unless child fields are required for downstream filters or joins.
-- Enforce sensible precision on transformed `FLOAT64` projections: When computing, aggregating, or transforming floating-point metrics (such as ratios, averages, or percentage growth) for resulting destination tables or views, wrap expressions in `ROUND()`. Select precision grounded in business context (such as 2 decimal places for financial amounts or 4 places for conversion rates) to eliminate uninformative IEEE 754 noise without exaggerating precision.
+- Enforce sensible precision on transformed `FLOAT64` projections: When computing, aggregating, or transforming floating-point metrics (such as ratios, averages, or percentage growth) for resulting destination tables or views, chain `.ROUND(N)` onto the terminal scalar or aggregate expression (for example, `AVG(balance_amt).ROUND(2)` or `SAFE_DIVIDE(a, b).IFNULL(0.0).ROUND(4)`). Select precision grounded in business context (such as 2 decimal places for financial amounts or 4 places for conversion rates) to eliminate uninformative IEEE 754 noise without exaggerating precision.
 
 ### Step 3: Filter Placement and Pruning Verification
 Filter predicates must align with storage structures:
@@ -76,16 +76,17 @@ Validate the query prior to execution:
 Managing intermediate results requires balancing human readability against distributed execution costs.
 
 ```
-Relational Abstraction Hierarchy:
-Inline Subquery: Syntactically compact, hard to read, planner can optimize freely.
-Common Table Expression (CTE): High readability, modular, non-materialized by default.
-Temporary Table: Explicit materialization barrier, writes to disk, resets stats.
+Relational & Expression Abstraction Hierarchy:
+Inline WITH() Expression: Expression-scoped local variables, avoids duplicating scalar/aggregate formulas.
+Common Table Expression (CTE): Flattens nested subqueries into linear stages, inlined by default.
+Temporary Table: Explicit materialization barrier, writes to Colossus, collects fresh statistics.
 ```
 
-### 2.1 The CTE Re-Evaluation Risk
-By default, BigQuery treats CTEs as non-materialized inline query views.
-- If a query references `CTE_A` once, the planner inlines the logic into the execution DAG.
-- If a query references `CTE_A` multiple times across separate joins, the planner may execute the entire subquery DAG of `CTE_A` multiple times, multiplying slot computation and byte scan costs.
+### 2.1 Flattening Subqueries with CTEs vs. The CTE Re-Evaluation Risk
+Never write deeply nested derived tables (`FROM (SELECT ... FROM (SELECT ...))`) or inline `JOIN (SELECT ...)` subqueries. Flatten relational pipelines into sequential top-level Common Table Expressions (`WITH step_1 AS (...), step_2 AS (...)`) or linear Pipe Syntax (`|>`):
+- **Single-Consumer CTEs (Zero Overhead):** When a query references `CTE_A` once, BigQuery inlines `CTE_A` directly into the execution DAG. The flattened CTE provides top-to-bottom readability with zero runtime overhead compared to a nested subquery.
+- **Expression-Level Reuse (`WITH()` Expressions):** When a single projection or filter reuses a scalar or post-aggregate intermediate value (such as a denominator or clamped score), bind it locally with `WITH(var_1 AS expr_1, ..., result_expr)` rather than duplicating the formula or adding an extra CTE layer.
+- **Multi-Consumer CTEs (Re-Evaluation Risk):** If a query references a complex `CTE_A` multiple times across separate joins or `UNION ALL` branches, the planner may execute the subquery DAG of `CTE_A` multiple times, multiplying slot computation and byte scan costs.
 
 ### 2.2 Optimizer Subquery Inlining vs Temporary Tables
 BigQuery's query planner evaluates Common Table Expressions dynamically. The optimizer decides whether to inline the subquery expression or cache intermediate tuples into shuffle memory based on subquery cost and cardinality estimates. When an intermediate reduction is heavy and referenced multiple times across disparate joins, create a temporary table (`CREATE TEMP TABLE ... AS SELECT ...`) to guarantee that the computation runs only once.
@@ -168,10 +169,7 @@ Engineers choose conversion placement by evaluating $R$:
   ```sql
   -- Evaluates CAST once per output group (G times) rather than per row (N times)
   SELECT category_id,
-         ROUND(
-           CAST(SUM(transaction_amt) AS FLOAT64),
-           2
-         ) AS category_revenue_amt
+         CAST(SUM(transaction_amt) AS FLOAT64).ROUND(2) AS category_revenue_amt
     FROM `fin_ledger_04_anl.transaction_fact`
    GROUP BY category_id
   ```
@@ -183,12 +181,9 @@ Engineers choose conversion placement by evaluating $R$:
   -- Slims 16-byte NUMERIC down to 8-byte FLOAT64 before cross-network shuffle
   SELECT user_id,
          order_id,
-         ROUND(
-           SUM(
-             CAST(item_price_amt AS FLOAT64)
-           ),
-           2
-         ) AS order_tot_amt
+         SUM(
+           CAST(item_price_amt AS FLOAT64)
+         ).ROUND(2) AS order_tot_amt
     FROM `retail_sales_04_anl.order_fact`
    GROUP BY user_id, order_id
   ```

@@ -111,16 +111,18 @@ SELECT order_id,
 - **`UNPIVOT`:** Rotates columns into key-value row representations, supporting `INCLUDE NULLS` or `EXCLUDE NULLS`.
 
 ```sql
--- PIVOT: Reshapes quarterly sales into distinct columns
+-- PIVOT: Reshapes quarterly sales into distinct columns using a flat source CTE
+WITH
+  quarterly_sales AS (
+    SELECT product_category_cd, sales_amt, sales_quarter_cd
+      FROM `retail_sales_04_anl.quarterly_sales_agg`
+  )
 SELECT product_category_cd,
        q1_sales_amt,
        q2_sales_amt,
        q3_sales_amt,
        q4_sales_amt
-  FROM (
-         SELECT product_category_cd, sales_amt, sales_quarter_cd
-           FROM `retail_sales_04_anl.quarterly_sales_agg`
-       )
+  FROM quarterly_sales
        PIVOT (
          SUM(sales_amt)
          FOR sales_quarter_cd IN (
@@ -185,9 +187,9 @@ SELECT ticker_cd,
 
 ---
 
-## 3. Chained Function Calls (Dot-Notation Syntax)
+## 3. Chained Function Calls (`.`) and Inline `WITH()` Expressions
 
-GoogleSQL supports chained function calls using the dot (`.`) character. This syntax evaluates nested scalar transformations from left to right instead of nesting function arguments inside-out.
+GoogleSQL provides two complementary expression-level constructs that eliminate inside-out function nesting and duplicated scalar or post-aggregate calculations: chained function calls (`.`) and inline `WITH()` variable expressions.
 
 ```sql
 -- Nested Function Calls (Inside-Out)
@@ -208,34 +210,73 @@ SELECT (prefix_cd).CONCAT(base_token_cd).SUBSTR(1, 8) AS short_token_cd
   FROM `enterprise.core_sec_02_str.key_ref`
 ```
 
-### 3.2 Syntactic Invariants and Requirements
+### 3.2 Syntactic Invariants and Root Parenthesization Rules
 Chained function calls must satisfy explicit parser rules:
 
-- **Initial Expression Parenthesization:** If the chain originates from a column identifier, system variable, or literal value, the opening expression must be enclosed in parentheses. For example, `(customer_nm).TRIM()` is valid, whereas `customer_nm.TRIM()` triggers a syntax error because the parser treats the dot as a struct field navigation token. Subsequent functions in the chain do not require input parentheses.
-- **Positional Expression Constraint:** The target function must take at least one argument, and its first parameter must accept a value expression. Functions requiring table descriptors, machine learning models, or connection paths cannot appear in scalar chains.
-- **Standard Call Syntax Only:** The function must adhere to standard comma-separated parameter syntax. Language constructs using specialized keywords (such as `CAST(x AS TYPE)`, `EXTRACT(part FROM x)`, or `CASE ... END`) cannot participate in chained calls.
-- **Multi-Part Function Names:** Functions scoped under namespace prefixes (such as the `SAFE.` error-suppression prefix or dataset-qualified routines) require the function name itself to sit inside parentheses:
+- **Function-Rooted vs. Identifier-Rooted Chains:** If a chain originates from a bare column identifier, system variable, infix arithmetic expression, or analytic window call (`OVER (...)`), the opening expression must be enclosed in parentheses so the parser does not treat the dot as a `STRUCT` field navigation token. For example, `(customer_nm).TRIM()`, `(a - b).ABS()`, and `(SUM(x) OVER (...)).IFNULL(0)` require root parentheses. Conversely, when a chain originates from a standard function call, aggregate function call, `SAFE.`-prefixed call, `CAST`/`SAFE_CAST`, or `WITH()` expression, no outer parentheses are required around the root call (`MAX(order_amt).ROUND(2)`, `SAFE_DIVIDE(a, b).IFNULL(0.0).GREATEST(0.0).ROUND(4)`).
+- **Positional Expression Constraint:** Each chained target function must take at least one argument, and its first parameter must accept a positional value expression. Functions whose first argument is a named parameter (`name => val`), table descriptor, machine learning model, or connection path cannot appear as subsequent links in scalar chains.
+- **Standard Call Syntax on Chained Steps:** Every subsequent function in a chain must use standard comma-separated argument syntax. Language constructs using specialized keywords inside their parentheses (such as `.CAST(AS TYPE)`, `.EXTRACT(part FROM ...)`, or `CASE ... END`) cannot appear as chained methods. However, `CAST(x AS FLOAT64)` and `SAFE_CAST(x AS FLOAT64)` are valid **root** expressions at the start of a chain (for example, `SAFE_CAST(val_txt AS FLOAT64).IFNULL(0.0).ROUND(2)`).
+- **Multi-Part Function Names:** Functions scoped under namespace prefixes (such as the `SAFE.` error-suppression prefix or dataset-qualified routines) require the function name itself to sit inside parentheses when invoked as a chained method:
   ```sql
   SELECT (balance_amt).(SAFE.SQRT)().ROUND(4)                     AS sqrt_balance_val,
          (payload_txt).(telem_traffic_02_str.fn_extract_geo_ip)() AS geo_location_cd
     FROM `enterprise.fin_ledger_04_anl.account_dim`
   ```
 
-### 3.3 Aggregate Functions in Chains
-Chained function syntax operates across aggregate functions in grouping and window contexts. Aggregate modifiers (such as `DISTINCT` or `ORDER BY`) appear inside the call parentheses:
+### 3.3 Aggregate and Post-Aggregate Chaining
+Chained function syntax operates both when invoking an aggregate function on a parenthesized column and when applying scalar transformations (such as `.IFNULL()`, `.GREATEST()`, or `.ROUND()`) to the output of an aggregate function:
 
 ```sql
 SELECT department_id,
-       (employee_id).COUNT(DISTINCT) AS distinct_employee_qty,
-       (salary_amt).AVG().ROUND(2)   AS avg_salary_amt
+       (employee_id).COUNT(DISTINCT)                                                   AS distinct_employee_qty,
+       AVG(salary_amt).ROUND(2)                                                        AS avg_salary_amt,
+       MAX(salary_amt).ROUND(2)                                                        AS max_salary_amt,
+       SAFE_DIVIDE(SUM(bonus_amt), SUM(salary_amt)).IFNULL(0.0).GREATEST(0.0).ROUND(4) AS bonus_share_rt
   FROM `enterprise.core_hr_04_anl.employee_dim`
  GROUP BY department_id
 ```
 
-### 3.4 Distinction from Pipe Syntax (`|>`)
+### 3.4 Inline Expression Variables: The `WITH()` Expression
+The `WITH()` expression binds one or more local variables within a scalar or post-aggregate expression and returns the evaluated `result_expression`:
+
+```text
+WITH(variable_name AS expression [, ...], result_expression)
+```
+
+- **Sequential Lexical Scope and Single Evaluation:** Each variable name must be unique within the `WITH()` block. Every assigned expression evaluates **once** (even for volatile functions such as `RAND()`, where `WITH(r AS RAND(), r - r)` deterministically yields `0.0`). Each variable is visible to all subsequent variable assignments and to `result_expression`.
+- **Binding Aggregate and Analytic Results:** Aggregate and window function results can be stored directly in `WITH()` variables (`WITH(s AS SUM(x), c AS COUNT(x), SAFE_DIVIDE(s, c).ROUND(4))`), preventing duplicate aggregate expressions across numerators, denominators, and clamping bounds without introducing an extra CTE stage.
+- **Compiler Restrictions:**
+  1. Variables created inside `WITH()` **cannot** be passed as arguments *into* aggregate or analytic functions (`WITH(diff AS a - b, AVG(diff))` triggers a compilation error).
+  2. `WITH()` expressions cannot be used inside templated SQL user-defined functions declared with `ANY TYPE` parameters.
+
+```sql
+WITH
+  regional_orders AS (
+    SELECT region_cd,
+           order_amt,
+           refund_amt,
+           fee_amt,
+           shipping_cost_amt
+      FROM `enterprise.retail_sales_04_anl.order_fact`
+     WHERE order_dt >= '2026-01-01'
+  )
+SELECT region_cd,
+       -- Scalar WITH() binding in a row-level or grouped expression
+       WITH(
+         net_sales_amt AS SUM(order_amt) - SUM(refund_amt),
+         cost_tot_amt  AS SUM(fee_amt) + SUM(shipping_cost_amt),
+         profit_amt    AS net_sales_amt - cost_tot_amt,
+         SAFE_DIVIDE(profit_amt, net_sales_amt).IFNULL(0.0).GREATEST(-1.0).ROUND(4)
+       )                       AS operating_margin_rt,
+       SUM(order_amt).ROUND(2) AS gross_sales_amt
+  FROM regional_orders
+ GROUP BY region_cd
+```
+
+### 3.5 Distinction from Pipe Syntax (`|>`)
 Engineers must separate chained function calls from BigQuery Pipe Syntax (`|>`):
 - **Pipe Syntax (`|>`)** operates across the relational dataflow level. Each pipe operator consumes a tabular relation and emits an altered relation.
-- **Chained Function Calls (`.`)** operate across scalar expressions within individual column projections, filters, or window definitions.
+- **Chained Function Calls (`.`) and `WITH()` Expressions** operate across scalar or post-aggregate expressions within individual column projections, filters, or window definitions.
 
 Both mechanisms complement each other within unified query pipelines:
 
@@ -244,7 +285,7 @@ FROM `enterprise.retail_sales_04_anl.order_fact`
 |> WHERE order_status_cd = 'COMPLETED'
 |> EXTEND (order_note_txt).TRIM().UPPER()            AS clean_note_txt,
           (order_amt * (1.0 - discount_rt)).ROUND(2) AS final_order_amt
-|> AGGREGATE (final_order_amt).SUM().ROUND(2) AS revenue_tot_amt
+|> AGGREGATE SUM(final_order_amt).ROUND(2) AS revenue_tot_amt
    GROUP BY clean_note_txt
 ```
 
