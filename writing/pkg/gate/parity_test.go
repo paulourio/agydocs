@@ -26,9 +26,9 @@ func TestAll9MarkdownFilesPassWithParity(t *testing.T) {
 			relPath: "references/scientific_papers.md",
 			profile: "paper",
 			words:   1061,
-			sents:   59,
-			cv:      0.552,
-			ovh:     3.01,
+			sents:   57,
+			cv:      0.568,
+			ovh:     3.09,
 			zmCount: 13,
 			zmPct:   1.23,
 			em:      0,
@@ -38,66 +38,79 @@ func TestAll9MarkdownFilesPassWithParity(t *testing.T) {
 		{
 			relPath: "references/technical_systems.md",
 			profile: "rfc",
-			words:   623,
-			sents:   33,
-			cv:      0.457,
-			ovh:     2.86,
+			words:   672,
+			sents:   34,
+			cv:      0.449,
+			ovh:     3.04,
 			zmCount: 3,
-			zmPct:   0.48,
+			zmPct:   0.45,
 			em:      0,
 			pbr:     29.00,
-			lag:     intPtr(58),
+			lag:     intPtr(53),
 		},
 		{
 			relPath: "references/guides_tutorials.md",
 			profile: "tutorial",
-			words:   365,
+			words:   381,
 			sents:   22,
-			cv:      0.561,
-			ovh:     2.79,
+			cv:      0.600,
+			ovh:     2.94,
 			zmCount: 3,
-			zmPct:   0.82,
+			zmPct:   0.79,
 			em:      0,
 			pbr:     13.00,
-			lag:     intPtr(54),
+			lag:     intPtr(49),
 		},
 		{
 			relPath: "references/conversational_pairing.md",
 			profile: "chat",
-			words:   488,
-			sents:   35,
-			cv:      0.452,
-			ovh:     2.89,
+			words:   502,
+			sents:   34,
+			cv:      0.468,
+			ovh:     3.06,
 			zmCount: 3,
-			zmPct:   0.61,
+			zmPct:   0.60,
 			em:      0,
 			pbr:     18.00,
 			lag:     nil,
 		},
 		{
+			relPath: "references/briefing_format.md",
+			profile: "briefing",
+			words:   238,
+			sents:   17,
+			cv:      0.480,
+			ovh:     2.87,
+			zmCount: 1,
+			zmPct:   0.42,
+			em:      0,
+			pbr:     8.00,
+			lag:     nil,
+		},
+		{
 			relPath: "SKILL.md",
 			profile: "essay",
-			words:   291,
-			sents:   20,
-			cv:      0.536,
-			ovh:     2.63,
+			words:   802,
+			sents:   45,
+			cv:      0.652,
+			ovh:     2.76,
 			zmCount: 2,
-			zmPct:   0.69,
+			zmPct:   0.25,
 			em:      0,
-			pbr:     15.00,
-			lag:     intPtr(119),
+			pbr:     30.00,
+			lag:     intPtr(131),
 		},
 		{
 			relPath: "references/global_guidance.md",
 			profile: "essay",
-			words:   1511,
-			sents:   78,
-			cv:      0.590,
-			ovh:     2.87,
-			zmCount: 10,
-			zmPct:   0.66,
+			words:   1523,
+			sents:   77,
+			cv:      0.611,
+			ovh:     2.92,
+			zmCount: 13,
+			zmPct:   0.85,
 			em:      3,
-			pbr:     17.75,
+			pbr:     18.00,
 			lag:     intPtr(184),
 		},
 		{
@@ -106,38 +119,38 @@ func TestAll9MarkdownFilesPassWithParity(t *testing.T) {
 			words:   299,
 			sents:   25,
 			cv:      0.411,
-			ovh:     2.78,
-			zmCount: 2,
-			zmPct:   0.67,
+			ovh:     3.12,
+			zmCount: 1,
+			zmPct:   0.33,
 			em:      0,
 			pbr:     7.00,
-			lag:     intPtr(71),
+			lag:     intPtr(63),
 		},
 		{
 			relPath: "resources/metric_cheat_sheet.md",
 			profile: "rfc",
-			words:   539,
-			sents:   36,
-			cv:      0.605,
-			ovh:     2.92,
-			zmCount: 5,
-			zmPct:   0.93,
+			words:   758,
+			sents:   42,
+			cv:      0.579,
+			ovh:     2.90,
+			zmCount: 6,
+			zmPct:   0.79,
 			em:      0,
-			pbr:     36.00,
-			lag:     intPtr(70),
+			pbr:     43.00,
+			lag:     intPtr(73),
 		},
 		{
 			relPath: "examples/before_after_transformations.md",
 			profile: "essay",
-			words:   709,
-			sents:   52,
-			cv:      0.470,
-			ovh:     2.78,
+			words:   656,
+			sents:   47,
+			cv:      0.466,
+			ovh:     2.80,
 			zmCount: 4,
-			zmPct:   0.56,
+			zmPct:   0.61,
 			em:      0,
-			pbr:     22.00,
-			lag:     intPtr(31),
+			pbr:     23.00,
+			lag:     intPtr(24),
 		},
 	}
 
@@ -148,9 +161,9 @@ func TestAll9MarkdownFilesPassWithParity(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Failed to read %s: %v", path, err)
 			}
-			rep, err := AuditDocument(string(content), d.profile)
+			rep, err := AuditDocumentWithLevel(string(content), d.profile, LevelStrict)
 			if err != nil {
-				t.Fatalf("AuditDocument failed for %s: %v", d.relPath, err)
+				t.Fatalf("AuditDocumentWithLevel failed for %s: %v", d.relPath, err)
 			}
 
 			if !rep.Passed {
@@ -213,7 +226,10 @@ func TestAllBenchmarksAndNewReferencesPassQualityGate(t *testing.T) {
 		relPath string
 		profile string
 	}{
-		{relPath: "references/briefing_format.md", profile: "essay"},
+		{relPath: "README.md", profile: "rfc"},
+		{relPath: "README.md", profile: "essay"},
+		{relPath: "references/briefing_format.md", profile: "briefing"},
+		{relPath: "references/conversational_pairing.md", profile: "chat"},
 		{relPath: "benchmarks/rfc_kernel_bypass.md", profile: "rfc"},
 		{relPath: "benchmarks/paper_async_fixed_point.md", profile: "paper"},
 		{relPath: "benchmarks/tutorial_lockfree_spsc.md", profile: "tutorial"},
@@ -223,19 +239,19 @@ func TestAllBenchmarksAndNewReferencesPassQualityGate(t *testing.T) {
 	}
 
 	for _, d := range docs {
-		t.Run(d.relPath, func(t *testing.T) {
+		t.Run(d.relPath+"_"+d.profile, func(t *testing.T) {
 			path := filepath.Join("../..", d.relPath)
 			content, err := os.ReadFile(path)
 			if err != nil {
 				t.Fatalf("Failed to read %s: %v", path, err)
 			}
-			rep, err := AuditDocument(string(content), d.profile)
+			rep, err := AuditDocumentWithLevel(string(content), d.profile, LevelStrict)
 			if err != nil {
-				t.Fatalf("AuditDocument failed for %s: %v", d.relPath, err)
+				t.Fatalf("AuditDocumentWithLevel failed for %s: %v", d.relPath, err)
 			}
 			if !rep.Passed {
 				for _, v := range rep.Violations {
-					t.Errorf("Unexpected violation in %s: %s - %s", d.relPath, v.Rule, v.Message)
+					t.Errorf("Unexpected violation in %s (%s): %s - %s", d.relPath, d.profile, v.Rule, v.Message)
 				}
 			}
 		})

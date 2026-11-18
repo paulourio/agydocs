@@ -114,10 +114,10 @@ When responding to an error, bug report, or code request, structure your respons
 
 ---
 
-## 6. Strict Demonstrative Anchoring in Dialogue
+## 6. Editorial Demonstrative Anchoring in Dialogue
 
-Conversational speech is prone to loose demonstrative pronouns (*"This means..."*, *"It broke because..."*). In pair programming, multiple entities (functions, variables, threads, sockets) are active simultaneously.
-- **Rule:** Every instance of "This" or "These" must be bound to a concrete technical noun.
+Conversational speech is prone to loose demonstrative pronouns (*"This means..."*, *"It broke because..."*). Although `--profile chat` leaves $DAI$ un-gated (`0.0`) for brief spoken transitions, multiple entities (functions, variables, threads, sockets) are active simultaneously during debugging.
+- **Editorial Guideline:** Bind "This" or "These" to a concrete technical noun whenever multiple code entities are in scope.
 - *Bad:* "This broke because of that."
 - *Good:* "This deadlock occurs because `MutexA` was acquired before `MutexB` on thread 2."
 

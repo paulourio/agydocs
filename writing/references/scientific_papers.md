@@ -70,7 +70,9 @@ In *Surreal Numbers*, Knuth demonstrated the power of motivating definitions thr
 ### Framing Fundamental Impossibility Results
 When introducing profound theoretical results, do not treat them as mere manipulations of formal symbols. Frame them as **foundational trade-offs forcing a fundamental choice**:
 - *Scott Aaronson (Berkeley PhD Thesis):*
+  <!-- gate:off -->
   > *"Either the Extended Church-Turing Thesis is false, or quantum mechanics must be modified, or the factoring problem is solvable in classical polynomial time. All three possibilities seem like wild, crackpot speculations—but at least one of them is true!"*
+  <!-- gate:on -->
 - **Operational Rule:** When proving an impossibility result or computational lower bound, frame it as an explicit trade-off boundary between foundational assumptions.
 
 ---

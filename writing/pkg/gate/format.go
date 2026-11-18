@@ -58,10 +58,7 @@ func formatCompactReport(report *AuditReport, maxViolations int) string {
 			sev = "WARN"
 		}
 
-		snip := v.Snippet
-		if len(snip) > 80 {
-			snip = snip[:77] + "..."
-		}
+		snip := truncateRunes(v.Snippet, 80, 77)
 		snip = strings.ReplaceAll(snip, "\n", " ")
 
 		if v.Message != "" && v.Line != nil {

@@ -99,7 +99,7 @@ Language models often deploy the em-dash as an escape hatch to defer grammatical
 - **Hardware Metric Details:** Expanding a formal noun with immediate concrete numbers or hardware registers:
   > *"The L1 data cache—32 KB, 8-way set associative per core—cannot hold the entire working set."*
 
-**Quantitative Guardrails:** Maximum **1 instance per 500 words** ($\le 0.20/100$w) in systems RFCs, tightened to **$\le 0.15/100$w** in scientific papers and tutorials, and **$\le 0.10/100$w** in chat and briefings; strictly 0 instances of theatrical emotional conclusions.
+**Quantitative Guardrails:** Maximum **1 instance per 500 words** ($\le 0.20/100$w) in systems RFCs, scientific papers, and tutorials ($\le 0.25/100$w in essays), and tightened to **$\le 0.10/100$w** in chat and briefings; strictly 0 instances of theatrical emotional conclusions.
 
 ---
 
@@ -173,12 +173,12 @@ Writers and AI models frequently use the demonstrative pronouns "this", "that", 
 When "this" stands alone, the reader's working memory must scan backward across multiple clauses to infer what "this" refers to. In complex technical systems with multiple interacting components, floating "this" introduces fatal ambiguity.
 
 ### The Demonstrative Anchoring Index ($DAI$)
-- **The Rule:** At least 80% of sentence-initial instances of "This" or "These" must be directly bound to a concrete governing head noun.
+- **The Rule:** Sentence-initial instances of "This" or "These" must bind directly to a concrete governing head noun ($\ge 0.30 - 0.70$ across gated profiles; ideal authoring target $\ge 0.80$).
 - **Correct Examples:**
   - *"This invariant prevents double-spending during network partitions."*
   - *"This cache eviction policy degrades throughput under bursty traffic."*
   - *"These telemetry counters indicate packet drops at the switch buffer."*
-- **Quantitative Target:** The index is defined as $\text{DAI} = \text{Sentence-Initial } (\text{"This/These"} + [\text{Noun}]) / \text{Total Sentence-Initial } \text{"This/These"} \ge 0.80$.
+- **Quantitative Target:** The index is defined as $\text{DAI} = \text{Sentence-Initial } (\text{"This/These"} + [\text{Noun}]) / \text{Total Sentence-Initial } \text{"This/These"} \ge 0.30 - 0.70$.
 
 ---
 
@@ -231,7 +231,7 @@ Combining these two documentation functions into running prose produces unreadab
 ## SECTION 1: THE CORE SPECIFICATION (Gated for Human Systems Engineers)
 - Maximum 300 words.
 - Explicit invariant summary, architectural decisions, and trade-offs.
-- Zero corporate fluff, minimal non-domain nominalizations (Z_nom <= 1.5%).
+- Zero corporate fluff, minimal non-domain nominalizations (Z_nom <= 1.8%).
 - Explicit failure modes and negative controls.
 
 ---

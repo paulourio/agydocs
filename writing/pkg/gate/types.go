@@ -40,16 +40,16 @@ func GetRuleSeverity(rule string, stage int, level Level) Severity {
 		return SeverityWarn
 	}
 
+	if level == LevelStrict {
+		return SeverityError
+	}
+
 	// Knuth micro-syntax (typesetting and formula integration rules)
 	if strings.HasPrefix(rule, "Knuth Micro-Syntax") {
 		if level == LevelDraft {
 			return SeverityOff
 		}
 		return SeverityWarn
-	}
-
-	if level == LevelStrict {
-		return SeverityError
 	}
 
 	// Stage 1 Hard Invariants
@@ -132,6 +132,7 @@ type QualityMetrics struct {
 	SentenceInitialThisAnchored int     `json:"sentence_initial_this_anchored"`
 	DemonstrativeAnchoringIndex float64 `json:"demonstrative_anchoring_index"`
 	ContrastiveReframesCount    int     `json:"contrastive_reframes_count"`
+	ContrastiveStrawmenCount    int     `json:"contrastive_strawmen_count"`
 	ConcreteAnchorLagWords      *int    `json:"concrete_anchor_lag_words"`
 	HumanVoiceIndex             float64 `json:"human_voice_index"`
 	TechnicalPrecisionIndex     float64 `json:"technical_precision_index"`

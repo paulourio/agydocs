@@ -22,13 +22,13 @@ Developer guides reduce cognitive friction through early executable examples and
 
 ---
 
-## 2. The Concrete Anchor Lag Rule ($\le 150$ Words)
+## 2. The Concrete Anchor Lag Rule ($\le 550$ Words Gate / $\le 150$ Words Target)
 
 ### The Problem of Delayed Code
 The most common failure mode in technical tutorials is **delayed instantiation**. An author begins a chapter with abstract commentary before showing working code. Readers skim or abandon the page before finding the implementation.
 
 ### The Rule
-- The token distance between the introductory section header and the first concrete, executable code fence or data schema must **never exceed 150 words**.
+- The token distance between the introductory section header and the first concrete, executable code fence or data schema must **never exceed 550 words** (the `--profile tutorial` gate ceiling, with $\le 150$ words as the ideal target for focused guides).
 - **Execution:** Give the reader a working code sample immediately. Once the reader has a concrete mental peg in working memory, explain how it works and explore edge cases.
 
 ````markdown

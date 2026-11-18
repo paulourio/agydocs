@@ -19,13 +19,13 @@ This reference provides canonical transformations across six critical technical 
 > *"The intentional orchestration of distributed consensus across cloud topologies serves as a crucial foundation for resilience. It is not about raw speed; it is about fostering architectural alignment across failure boundaries. The deliberate contextualization of quorum protocols facilitates the mitigation of state divergence, highlighting the ongoing need for systemic visibility. This load-bearing paradigm compounds over time—ensuring that the physics of the cluster remains robust. Let's sit with this as we unpack the nuanced landscape of replication."*
 
 #### Stylometric Diagnostic:
-- **Quality Gate:** 🔴 **FAILED** (12 violations: 7 Stage-1 fast-fails, 5 Stage-2 band failures).
-- **Claudisms Detected:** `load-bearing paradigm` (abstract), `compounds over time`, `the physics of the cluster`, `sit with this`, `unpack the nuanced landscape`.
-- **AI Tells:** `orchestration`, `crucial foundation`.
-- **Tailing Clauses:** `, highlighting the ongoing need...`, `, ensuring that...`.
-- **Trivial Reframe:** `"not about raw speed; it is about fostering alignment"` (trivial strawman).
-- **Zombie Nominals:** Non-domain nominals detected (*orchestration, contextualization, mitigation, resilience*).
-- **Human Voice Index ($HVI$):** $0.0$ | **Technical Precision Index ($TPI$):** $85.0$.
+- **Quality Gate:** 🔴 **FAILED** (13 violations: 9 Stage-1 fast-fails, 2 Stage-2 band failures, 2 Stage-3 score failures).
+- **Claudisms & Winks Detected:** `load-bearing paradigm` (abstract), `compounds over time`, `the physics of the cluster`, `sit with this`, `as we unpack`.
+- **AI Tells:** `crucial foundation`, `nuanced landscape`.
+- **Tailing Clauses:** `, highlighting...`, `—ensuring...`.
+- **Trivial Reframe:** `"not about raw speed; it is about fostering architectural alignment"` (trivial strawman).
+- **Burstiness:** $CV = 0.14$ | **Zombie Nominals:** $5.13\%$ non-domain nominals (*orchestration, resilience, contextualization, mitigation*).
+- **Human Voice Index ($HVI$):** $0.0$ | **Technical Precision Index ($TPI$):** $73.4$.
 
 ---
 
@@ -48,7 +48,7 @@ This reference provides canonical transformations across six critical technical 
 - **Linguistic Virtues:** Retains full formal precision (*linearizability, majority quorum, asynchronous, mutation, append-only log*).
 - **Information Gain:** Valid contrastive reframe correcting an active misconception (Raft guarantees linearizability, not write availability during minority network partitions).
 - **Demonstrative Anchoring:** *"This invariant preserves safety"* ($DAI = 1.0$).
-- **Burstiness:** $CV = 0.44$ (sentences range from 4 words to 18 words).
+- **Burstiness:** $CV = 0.49$ (sentences range from 4 words to 20 words).
 - **Zombie Nominals:** $0.0\%$ non-domain nominals.
 - **Human Voice Index ($HVI$):** $100.0$ | **Technical Precision Index ($TPI$):** $100.0$.
 
@@ -60,10 +60,10 @@ This reference provides canonical transformations across six critical technical 
 > *"Navigating the modern kernel landscape is a journey worth taking. Memory management is not just about allocating bytes; it's about weaving a rich tapestry of efficient resource utilization. The intentional facilitation of slab allocation stands as a testament to low-level engineering excellence, fostering seamless concurrency across symmetric multiprocessor architectures. We must sit with the realization that page table management compounds over time, paving the way for transformative throughput."*
 
 #### Stylometric Diagnostic:
-- **Quality Gate:** 🔴 **FAILED** (11 violations: 8 Stage-1 fast-fails, 2 Stage-2 band failures, 1 Stage-3 score failure).
-- **Violations:** `journey worth taking` (melodrama), `rich tapestry` (tell), `stands as a testament` (copula), `seamless` (tell), `sit with the realization` (Claudism), `compounds over time` (Claudism), `, fostering` (participial clause), `paving the way` (present participle clause).
+- **Quality Gate:** 🔴 **FAILED** (11 violations: 8 Stage-1 fast-fails, 1 Stage-2 band failure, 2 Stage-3 score failures).
+- **Violations:** `journey worth taking` (melodrama), `rich tapestry` (tell), `stands as a testament to` (copula), `seamless` (tell), `sit with the realization` (Claudism), `compounds over time` (Claudism), `, fostering` (participial clause), `, paving the way` (participial clause).
 - **Burstiness:** $CV = 0.29$ | **Zombie Nominals:** $7.25\%$ non-domain nominals.
-- **Human Voice Index ($HVI$):** $0.0$ | **Technical Precision Index ($TPI$):** $85.0$.
+- **Human Voice Index ($HVI$):** $0.0$ | **Technical Precision Index ($TPI$):** $70.0$.
 
 ---
 
@@ -73,8 +73,8 @@ This reference provides canonical transformations across six critical technical 
 #### Stylometric Diagnostic:
 - **Quality Gate:** 🟢 **PASSED** (`--profile rfc`).
 - **Linguistic Virtues:** Exact kernel primitives (*buddy allocator, slab allocator, TLB shootdowns, out-of-memory killer, cache locality*).
-- **Dependency Locality:** Short subject-to-verb distances (mean SVD = 2.1).
-- **Burstiness:** $CV = 0.48$.
+- **Dependency Locality:** Compact syntactic overhead ($M_{\text{ov}} = 2.78$, mean $\text{SVD} = 2.75$).
+- **Burstiness:** $CV = 0.48$ ($0.485$).
 - **Human Voice Index ($HVI$):** $100.0$ | **Technical Precision Index ($TPI$):** $100.0$.
 
 ---
@@ -85,12 +85,12 @@ This reference provides canonical transformations across six critical technical 
 > *"The holistic orchestration of compiler intermediate representations serves as a crucial beacon for software optimization. It is not about simple syntax parsing; it is about fostering a deep paradigm of register utilization. The deliberate contextualization of dominance frontiers facilitates the mitigation of control flow complexity, highlighting the paramount need for compiler synergy. Let's unpack how SSA form compounds over time, ensuring that execution remains optimal."*
 
 #### Stylometric Diagnostic:
-- **Quality Gate:** 🔴 **FAILED** (10 violations: 6 Stage-1 fast-fails, 3 Stage-2 band failures, 1 Stage-3 score failure).
-- **Claudisms & AI Tells Detected:** `compounds over time`, `Let's unpack`, `beacon`, `paramount`.
+- **Quality Gate:** 🔴 **FAILED** (10 violations: 6 Stage-1 fast-fails, 2 Stage-2 band failures, 2 Stage-3 score failures).
+- **Claudisms & AI Tells Detected:** `compounds over time`, `Let's unpack`, `beacon`, `paramount need`.
 - **Tailing Clauses:** `, highlighting...`, `, ensuring...`.
 - **Trivial Reframe:** `"not about simple syntax parsing; it is about fostering a deep paradigm"` (trivial strawman).
 - **Burstiness:** $CV = 0.16$ | **Zombie Nominals:** $6.06\%$ non-domain nominals.
-- **Human Voice Index ($HVI$):** $0.0$ | **Technical Precision Index ($TPI$):** $85.0$.
+- **Human Voice Index ($HVI$):** $0.0$ | **Technical Precision Index ($TPI$):** $70.0$.
 
 ---
 
@@ -100,7 +100,7 @@ This reference provides canonical transformations across six critical technical 
 #### Stylometric Diagnostic:
 - **Quality Gate:** 🟢 **PASSED** (`--profile paper`).
 - **Linguistic Virtues:** Mathematical micro-syntax respected; precise graph theory primitives (*dominance frontiers, $\phi$-nodes, graph coloring, instruction-level parallelism*).
-- **Burstiness:** $CV = 0.43$ | **Zombie Nominals:** $0.0\%$.
+- **Burstiness:** $CV = 0.46$ | **Zombie Nominals:** $0.0\%$.
 - **Human Voice Index ($HVI$):** $100.0$ | **Technical Precision Index ($TPI$):** $100.0$.
 
 ---

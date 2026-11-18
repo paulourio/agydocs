@@ -37,16 +37,8 @@ func AuditDocumentWithLevel(text string, profileName string, level Level) (*Audi
 		DemonstrativeAnchoringIndex: 1.0,
 	}
 
-	// Check for zero narrative prose content or raw structured data
-	if len(words) == 0 {
-		sev := GetRuleSeverity("Zero Prose Content", 0, level)
-		violations = append(violations, Violation{
-			Rule:           "Zero Prose Content",
-			Severity:       sev,
-			Message:        "Document contains 0 narrative prose words. The quality gate validates natural language prose in technical Markdown documents; code fences, tables, and equations are excluded.",
-			Recommendation: "Ensure narrative prose is present outside code fences (```) and math blocks.",
-		})
-	} else if isRaw, formatName := DetectRawStructuredData(text); isRaw {
+	// Check for raw structured data or zero narrative prose content
+	if isRaw, formatName := DetectRawStructuredData(text); isRaw {
 		sev := GetRuleSeverity("Raw Non-Prose Content", 0, level)
 		violations = append(violations, Violation{
 			Rule:           "Raw Non-Prose Content",
@@ -54,10 +46,18 @@ func AuditDocumentWithLevel(text string, profileName string, level Level) (*Audi
 			Message:        fmt.Sprintf("Input appears to be raw %s rather than Markdown prose.", formatName),
 			Recommendation: fmt.Sprintf("Quality gate expects natural language prose in Markdown format. Wrap raw %s in code fences (```%s) or use <!-- gate:off --> escapes.", formatName, strings.ToLower(strings.Split(formatName, "/")[0])),
 		})
+	} else if len(words) == 0 {
+		sev := GetRuleSeverity("Zero Prose Content", 0, level)
+		violations = append(violations, Violation{
+			Rule:           "Zero Prose Content",
+			Severity:       sev,
+			Message:        "Document contains 0 narrative prose words. The quality gate validates natural language prose in technical Markdown documents; code fences, tables, and equations are excluded.",
+			Recommendation: "Ensure narrative prose is present outside code fences (```) and math blocks.",
+		})
 	}
 
-	AuditStage1HardInvariants(text, lines, proseLines, level, profileName, &violations)
-	AuditStage2ToleranceBands(text, prose, sentences, words, profile, level, &metrics, &violations)
+	AuditStage1HardInvariants(proseLines, level, profileName, &violations)
+	AuditStage2ToleranceBands(lines, prose, sentences, words, profile, level, &metrics, &violations)
 	AuditStage3CompositeScoring(profile, level, &metrics, &violations)
 
 	errCount := 0

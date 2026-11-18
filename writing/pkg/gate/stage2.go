@@ -6,22 +6,26 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 var (
 	reZombieSuffix = regexp.MustCompile(`(?i)(?:tions?|ments?|ances?|ences?|ities|ity|izations?|olog(?:y|ies))$`)
 
-	rePrep    = regexp.MustCompile(`(?i)\b(?:of|in|to|for|with|on|at|by|from)\s+[a-z0-9_-]+(?:\s+[a-z0-9_-]+){0,3}`)
-	reSubVerb = regexp.MustCompile(`^[A-Z][a-z0-9_-]+\s+(?:(?:of|in|for|with)\s+[a-z0-9_-]+\s+)*([a-z0-9_-]+)\s+(?:is|are|was|were|has|have|had|[a-z]+s)\b`)
+	rePrep           = regexp.MustCompile(`(?i)\b(?:(?:of|in|for|with|on|at|by|from)\s+(?:(?:the|a|an|this|that|these|those|our|their|its)\s+)?[a-z0-9_-]+|to\s+(?:the|a|an|this|that|these|those|our|their|its|each|every|all)\s+[a-z0-9_-]+)`)
+	reIntroSubClause = regexp.MustCompile(`^(?:Although|Though|Even\s+though|When|Whenever|While|Whereas|Because|Since|If|Unless|Until|After|Before|Once|Provided(?:\s+that)?|Assuming(?:\s+that)?|Given(?:\s+that)?|In|On|At|During|Under|With|Without|Despite|Through|Across|For|By)\b[^,\n]{2,160},\s+(.+)$`)
+	reSubPrepVerb    = regexp.MustCompile(`^[A-Z][a-z0-9_-]*(?:\s+[a-z0-9_-]+){1,2}(?:\s+(?:that|which|who)(?:\s+[a-z0-9_-]+){1,3})?(?:,?\s+(?:of|in|to|for|with|on|at|by|from|across|through|between|within|into|under|over)(?:\s+(?:the|a|an|this|that|these|those|each|every|all|our|their|its))?(?:\s+[a-z0-9_-]+){1,2},?){2,}\s+(?:is|are|was|were|has|have|had|do|does|did|can|could|will|would|shall|should|may|might|must|[a-z]+s|write|read|run|send|receive|handle|process|execute|perform|require|preserve|maintain|guarantee|ensure|prevent|cause|produce|induce|trigger|drop|fail|halt|hold|remain|occur|depend|scale|pass|return|yield|spike)\b|^(?:The|These|Those|All|Both|Many|Several|Most|Some|Few|Our|Their)\s+[a-z0-9_-]+\s+[a-z0-9_-]+s(?:,?\s+(?:of|in|to|for|with|on|at|by|from|across|through|between|within|into|under|over)(?:\s+(?:the|a|an|this|that|these|those|each|every|all|our|their|its))?(?:\s+[a-z0-9_-]+){1,2},?)+\s+(?:are|were|have|had|do|can|could|will|would|shall|should|may|might|must|write|read|run|send|receive|handle|process|execute|perform|require|preserve|maintain|guarantee|ensure|prevent|cause|produce|induce|trigger|drop|fail|halt|hold|remain|occur|depend|scale|pass|return|yield|spike)\b`)
+	reSubVerb        = regexp.MustCompile(`^[A-Z][a-z0-9_-]*\s+(?:(?:of|in|for|with)\s+[a-z0-9_-]+\s+)*([a-z0-9_-]+)\s+(?:is|are|was|were|has|have|had|[a-z]+s)\b`)
 
-	reThisInitial = regexp.MustCompile(`^\s*([Tt]his|[Tt]hese)\b(?:\s+([a-zA-Z0-9_-]+)|([,\.;:—–-]))?`)
-
+	reThisPrefix         = regexp.MustCompile("^\\s*[`*_~\"“‘']*([Tt]his|[Tt]hese)\\b(.*)$")
+	reUnanchPunct        = regexp.MustCompile(`^(?:[,.;:?!—–-]|\s+(?:—|–|--))`)
+	reDAIToken           = regexp.MustCompile(`[\p{L}\p{N}](?:[\p{L}\p{N}_()-]*[\p{L}\p{N})])?`)
 	reContrastiveReframe = regexp.MustCompile(`(?i)\b(?:it(?:'s|\s+is)?\s+not(?:\s+(?:just|merely|simply|only|about))?|are\s+not(?:\s+(?:just|merely|simply|only|about))?|is\s+not(?:\s+(?:just|merely|simply|only|about))?|not\s+(?:just|merely|simply|only|about)|does\s+not\s+guarantee|doesn't\s+guarantee)\s+([^.?!;\n]{1,80}?)\s*(?:\b(?:but\s+(?:also|rather|instead)?|rather|instead|it(?:'s|\s+is)\s+about|it\s+guarantees)\b|;\s*(?:they\s+are|it(?:'s|\s+is)\s+about|it\s+is|rather|instead))\s+([^.?!;\n]{1,80}?)(?:[.;\n]|$)`)
 
 	trivialPatterns = []*regexp.Regexp{
 		regexp.MustCompile(`(?i)\btyping\b`),
 		regexp.MustCompile(`(?i)\bstaring\b`),
-		regexp.MustCompile(`(?i)\bsimple\s+(?:matter|task|detail|trick|magic)\b`),
+		regexp.MustCompile(`(?i)\bsimple\s+(?:matter|task|detail|trick|magic|syntax(?:\s+parsing)?)\b`),
 		regexp.MustCompile(`(?i)\bjust\s+(?:about|a\s+matter|an?\s+exercise|a\s+tool)\b`),
 		regexp.MustCompile(`(?i)\braw speed\b`),
 		regexp.MustCompile(`(?i)\bluck\b`),
@@ -45,6 +49,42 @@ func round1(val float64) float64 {
 	return math.Round(val*10.0) / 10.0
 }
 
+func capitalizeFirstRune(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return s
+	}
+	r, sz := utf8.DecodeRuneInString(s)
+	return string(unicode.ToUpper(r)) + s[sz:]
+}
+
+func estimateMainClauseSVD(s string) float64 {
+	if subVerb := reSubPrepVerb.FindString(s); subVerb != "" {
+		return float64(len(strings.Fields(subVerb)))
+	}
+	if subVerb := reSubVerb.FindString(s); subVerb != "" {
+		return float64(len(strings.Fields(subVerb)))
+	}
+	return 2.0
+}
+
+// estimateSentenceSVD estimates subject-verb distance while accounting for introductory
+// subordinate or prepositional clauses so prepending a dependent clause never lowers SVD.
+func estimateSentenceSVD(s string) float64 {
+	st := strings.TrimSpace(s)
+	if m := reIntroSubClause.FindStringSubmatch(st); len(m) > 1 {
+		commaIdx := strings.Index(st, ",")
+		prefixWords := 0
+		if commaIdx > 0 {
+			prefixWords = len(strings.Fields(st[:commaIdx]))
+		}
+		mainClause := capitalizeFirstRune(m[1])
+		mainSVD := estimateMainClauseSVD(mainClause)
+		return mainSVD + 0.5*float64(prefixWords)
+	}
+	return estimateMainClauseSVD(st)
+}
+
 // IsValidDomainNoun checks if a word or its singular form is an accepted domain technical primitive.
 func IsValidDomainNoun(word string) bool {
 	wLower := strings.ToLower(word)
@@ -52,6 +92,9 @@ func IsValidDomainNoun(word string) bool {
 		return true
 	}
 	if strings.HasSuffix(wLower, "ities") && ValidDomainTechnicalNouns[wLower[:len(wLower)-5]+"ity"] {
+		return true
+	}
+	if strings.HasSuffix(wLower, "ies") && len(wLower) > 3 && ValidDomainTechnicalNouns[wLower[:len(wLower)-3]+"y"] {
 		return true
 	}
 	if strings.HasSuffix(wLower, "s") && ValidDomainTechnicalNouns[wLower[:len(wLower)-1]] {
@@ -106,25 +149,25 @@ func countEmDashes(prose string) (int, int) {
 		}
 		actualPos := i + pos
 
-		hasLeftSpace := actualPos > 0 && unicode.IsSpace(rune(prose[actualPos-1]))
-		hasRightSpace := actualPos+2 < n && unicode.IsSpace(rune(prose[actualPos+2]))
-
-		lp := actualPos - 1
-		for lp >= 0 && unicode.IsSpace(rune(prose[lp])) {
-			lp--
+		hasLeftSpace := false
+		var leftRune rune
+		if actualPos > 0 {
+			leftRune, _ = utf8.DecodeLastRuneInString(prose[:actualPos])
+			hasLeftSpace = unicode.IsSpace(leftRune)
 		}
-		rp := actualPos + 2
-		for rp < n && unicode.IsSpace(rune(prose[rp])) {
-			rp++
+
+		hasRightSpace := false
+		var rightRune rune
+		if actualPos+2 < n {
+			rightRune, _ = utf8.DecodeRuneInString(prose[actualPos+2:])
+			hasRightSpace = unicode.IsSpace(rightRune)
 		}
 
 		if hasLeftSpace && hasRightSpace {
 			asciiEm++
-		} else if !hasLeftSpace && !hasRightSpace && lp == actualPos-1 && rp == actualPos+2 {
-			lc := rune(prose[lp])
-			rc := rune(prose[rp])
-			leftOk := unicode.IsLetter(lc) || unicode.IsDigit(lc) || strings.ContainsRune(",;\"'", lc)
-			rightOk := unicode.IsLetter(rc) || unicode.IsDigit(rc) || strings.ContainsRune("\"'", rc)
+		} else if !hasLeftSpace && !hasRightSpace && actualPos > 0 && actualPos+2 < n {
+			leftOk := unicode.IsLetter(leftRune) || unicode.IsDigit(leftRune) || strings.ContainsRune(",;\"'”’", leftRune)
+			rightOk := unicode.IsLetter(rightRune) || unicode.IsDigit(rightRune) || strings.ContainsRune("\"'“‘", rightRune)
 			if leftOk && rightOk {
 				asciiEm++
 			}
@@ -134,9 +177,71 @@ func countEmDashes(prose string) (int, int) {
 	return unicodeEm, asciiEm
 }
 
+var nonNounFollowers = map[string]bool{
+	"a": true, "an": true, "the": true, "this": true, "that": true, "these": true, "those": true,
+	"in": true, "on": true, "at": true, "to": true, "for": true, "of": true, "with": true, "by": true, "from": true,
+	"into": true, "onto": true, "upon": true, "as": true, "if": true, "when": true, "while": true, "because": true,
+	"and": true, "or": true, "during": true, "across": true, "through": true, "under": true, "over": true,
+}
+
+func evaluateSentenceInitialDemonstrative(s string) (isDem bool, isAnchored bool) {
+	sClean := StripMarkdownLinksKeepLabel(s)
+	m := reThisPrefix.FindStringSubmatch(sClean)
+	if len(m) < 3 || m[1] == "" {
+		return false, false
+	}
+	demLower := strings.ToLower(m[1])
+	rest := strings.TrimLeft(m[2], "`*_~\"”’'")
+	if rest == "" || reUnanchPunct.MatchString(rest) {
+		return true, false
+	}
+
+	// Skip inline math modifiers such as "This $O(N)$ algorithm" so the head noun is inspected
+	rest = MaskInlineMath(rest)
+	restTrimmed := strings.TrimSpace(rest)
+	if restTrimmed == "" || reUnanchPunct.MatchString(restTrimmed) {
+		return true, false
+	}
+
+	tokMatches := reDAIToken.FindAllString(restTrimmed, 3)
+	if len(tokMatches) == 0 {
+		return true, false
+	}
+
+	rawFollower := tokMatches[0]
+	follower := strings.ToLower(rawFollower)
+	secondWord := ""
+	if len(tokMatches) > 1 {
+		secondWord = strings.ToLower(tokMatches[1])
+	}
+	thirdWord := ""
+	if len(tokMatches) > 2 {
+		thirdWord = strings.ToLower(tokMatches[2])
+	}
+
+	firstRune, _ := utf8.DecodeRuneInString(rawFollower)
+	isCapitalizedFollower := unicode.IsUpper(firstRune)
+	if isCapitalizedFollower || !UnanchoredThisFollowers[follower] {
+		return true, true
+	}
+	if demLower == "this" && follower == "result" && secondWord != "in" && secondWord != "from" {
+		return true, true
+	}
+	if demLower == "these" && follower == "results" {
+		return true, true
+	}
+	if strings.HasSuffix(follower, "ly") && secondWord != "" && thirdWord != "" &&
+		!UnanchoredThisFollowers[secondWord] && !UnanchoredThisFollowers[thirdWord] &&
+		(demLower != "this" || !strings.HasSuffix(secondWord, "s")) &&
+		!nonNounFollowers[thirdWord] {
+		return true, true
+	}
+	return true, false
+}
+
 // AuditStage2ToleranceBands audits Stage 2: Multi-metric tolerance bands (burstiness, overhead, nominals, anchoring).
 func AuditStage2ToleranceBands(
-	text string,
+	lines []string,
 	prose string,
 	sentences []string,
 	words []string,
@@ -175,6 +280,10 @@ func AuditStage2ToleranceBands(
 			sentenceLens = append(sentenceLens, wCount)
 		}
 	}
+	metrics.TotalSentences = len(sentenceLens)
+	if metrics.TotalSentences == 0 {
+		return
+	}
 
 	if len(sentenceLens) > 0 {
 		var sum float64
@@ -199,7 +308,7 @@ func AuditStage2ToleranceBands(
 		}
 	}
 
-	if len(sentences) >= 8 {
+	if len(sentenceLens) >= 8 {
 		if metrics.BurstinessCV < profile.TargetBurstinessMin {
 			addViolation(
 				"Low Burstiness (Metronomic Uniformity)",
@@ -229,12 +338,7 @@ func AuditStage2ToleranceBands(
 		if len(prepMatches) > ppdMax {
 			ppdMax = len(prepMatches)
 		}
-		subVerb := reSubVerb.FindString(s)
-		if subVerb != "" {
-			svdEstimates = append(svdEstimates, float64(len(strings.Fields(subVerb))))
-		} else {
-			svdEstimates = append(svdEstimates, 2.0)
-		}
+		svdEstimates = append(svdEstimates, estimateSentenceSVD(s))
 	}
 
 	meanSVD := 2.0
@@ -261,9 +365,15 @@ func AuditStage2ToleranceBands(
 		)
 	}
 
-	// 3. Zombie Nominalizations (excluding valid domain nouns)
+	// 3. Zombie Nominalizations (excluding valid domain nouns, inline code, math, and URLs)
+	proseForNominals := StripMarkdownLinksKeepLabel(prose)
+	proseForNominals = MaskURLs(proseForNominals)
+	proseForNominals = MaskInlineCode(proseForNominals)
+	proseForNominals = MaskInlineMath(proseForNominals)
+	nominalCandidates := TokenizeWords(proseForNominals)
+
 	nominals := make([]string, 0)
-	for _, w := range words {
+	for _, w := range nominalCandidates {
 		if IsZombieNominal(w) {
 			nominals = append(nominals, w)
 		}
@@ -294,7 +404,7 @@ func AuditStage2ToleranceBands(
 	}
 
 	// 4. Em-Dash Overuse & Punctuation Balance
-	cleanedProse := reURL.ReplaceAllString(prose, " ")
+	cleanedProse := MaskURLs(StripMarkdownLinksKeepLabel(prose))
 	cleanedProse = MaskInlineCode(cleanedProse)
 	cleanedProse = MaskInlineMath(cleanedProse)
 	unicodeEm, asciiEm := countEmDashes(cleanedProse)
@@ -332,14 +442,10 @@ func AuditStage2ToleranceBands(
 	thisTotal := 0
 	thisAnchored := 0
 	for _, s := range sentences {
-		m := reThisInitial.FindStringSubmatch(s)
-		if len(m) > 1 && m[1] != "" {
+		isDem, anchored := evaluateSentenceInitialDemonstrative(s)
+		if isDem {
 			thisTotal++
-			follower := m[2]
-			punct := m[3]
-			if punct != "" {
-				// unanchored punctuation immediately follows
-			} else if follower != "" && !UnanchoredThisFollowers[strings.ToLower(follower)] {
+			if anchored {
 				thisAnchored++
 			}
 		}
@@ -365,8 +471,9 @@ func AuditStage2ToleranceBands(
 
 	// 6. Contrastive Reframes Analysis (Information Gain)
 	totalReframes := 0
+	totalStrawmen := 0
 	for _, s := range sentences {
-		sClean := reInlineCode.ReplaceAllString(s, " ")
+		sClean := MaskInlineCode(s)
 		reframeMatches := reContrastiveReframe.FindAllStringSubmatch(sClean, -1)
 		totalReframes += len(reframeMatches)
 		for _, m := range reframeMatches {
@@ -386,6 +493,7 @@ func AuditStage2ToleranceBands(
 					}
 				}
 				if isTrivial {
+					totalStrawmen++
 					addViolation(
 						"Low-Information Contrastive Strawman",
 						"Detected trivial contrastive reframe ('Not X, but Y') with zero information gain.",
@@ -398,18 +506,29 @@ func AuditStage2ToleranceBands(
 		}
 	}
 	metrics.ContrastiveReframesCount = totalReframes
+	metrics.ContrastiveStrawmenCount = totalStrawmen
 
 	// 7. Concrete Anchor Lag
 	if profile.MaxConcreteAnchorLagWords != nil {
-		metrics.ConcreteAnchorLagWords = ComputeAnchorLag(SplitLines(text))
-		if metrics.TotalWords >= 150 && metrics.ConcreteAnchorLagWords != nil && *metrics.ConcreteAnchorLagWords > *profile.MaxConcreteAnchorLagWords {
-			addViolation(
-				"Delayed Concrete Anchor",
-				fmt.Sprintf("Concrete anchor lag (%d words) exceeds profile limit (%d words).", *metrics.ConcreteAnchorLagWords, *profile.MaxConcreteAnchorLagWords),
-				nil,
-				"Preamble length before first code fence or table",
-				fmt.Sprintf("Introduce a concrete code example or data schema within the first %d words.", *profile.MaxConcreteAnchorLagWords),
-			)
+		metrics.ConcreteAnchorLagWords = ComputeAnchorLag(lines)
+		if metrics.TotalWords >= 150 {
+			if metrics.ConcreteAnchorLagWords != nil && *metrics.ConcreteAnchorLagWords > *profile.MaxConcreteAnchorLagWords {
+				addViolation(
+					"Delayed Concrete Anchor",
+					fmt.Sprintf("Concrete anchor lag (%d words) exceeds profile limit (%d words).", *metrics.ConcreteAnchorLagWords, *profile.MaxConcreteAnchorLagWords),
+					nil,
+					"Preamble length before first code fence or table",
+					fmt.Sprintf("Introduce a concrete code example or data schema within the first %d words.", *profile.MaxConcreteAnchorLagWords),
+				)
+			} else if metrics.ConcreteAnchorLagWords == nil && metrics.TotalWords > *profile.MaxConcreteAnchorLagWords {
+				addViolation(
+					"Delayed Concrete Anchor",
+					fmt.Sprintf("No concrete anchor found in %d-word document (profile limit: %d words).", metrics.TotalWords, *profile.MaxConcreteAnchorLagWords),
+					nil,
+					"Document lacks code fences, tables, or display equations",
+					fmt.Sprintf("Introduce a concrete code example, table, or equation within the first %d words.", *profile.MaxConcreteAnchorLagWords),
+				)
+			}
 		}
 	}
 }

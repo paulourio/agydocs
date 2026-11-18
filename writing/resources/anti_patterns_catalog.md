@@ -27,16 +27,17 @@ These words recur with unnatural statistical frequency across LLM responses beca
 | AI Tell | Stylistic Defect | Authentic Human Replacement |
 | :--- | :--- | :--- |
 | **"delve" / "delving"** | The primary universal marker of synthetic text generation. | *"inspect"*, *"analyze"*, *"profile"*, *"examine"*, *"trace"*. |
-| **"tapestry"** | Theatrical visual metaphor ("a rich tapestry of services"). | *"architecture"*, *"subsystem"*, *"network topology"*, *"module dependency graph"*. |
+| **"tapestry"** *(collocation-scoped: "rich/intricate/vibrant tapestry", "tapestry of possibilities")* | Theatrical visual metaphor ("a rich tapestry of services"); scoped to cliché modifiers so literal or historical uses do not false-positive. | *"architecture"*, *"subsystem"*, *"network topology"*, *"module dependency graph"*. |
 | **"beacon"** | Theatrical moralizing metaphor ("a beacon of reliability"). | *"benchmark"*, *"standard reference"*, *"canonical implementation"*. |
 | **"serves / stands as a testament to"** | Copular inflation; replaces active verbs with passive ceremony. | *"proves"*, *"demonstrates"*, *"shows"*, *"confirms"*. |
-| **"paramount"** | Overused intensifier ("security is paramount"). | *"critical"*, *"mandatory"*, or state the consequence of failure (*"unauthenticated requests drop with 401"*). |
+| **"paramount"** *(collocation-scoped: "is/remains paramount", "is of paramount importance", "of paramount importance to", "paramount to/need")* | Overused copular intensifier ("security is paramount"); scoped to cliché collocations so physical exposition passes cleanly. | *"critical"*, *"mandatory"*, or state the consequence of failure (*"unauthenticated requests drop with 401"*). |
 | **"multifaceted"** | Filler token that avoids detailing actual components. | Name the specific dimensions (*"across disk I/O, network bandwidth, and memory"*). |
-| **"intertwined"** | Vague relationship descriptor. | *"tightly coupled"*, *"co-dependent"*, *"synchronously bound"*. |
+| **"intertwined"** *(collocation-scoped: "deeply/inextricably intertwined", "intertwined with the fabric/our lives")* | Vague relationship intensifier; scoped to cliché adverbial and metaphorical collocations. | *"tightly coupled"*, *"co-dependent"*, *"synchronously bound"*. |
 | **"parsimoniously"** | Lexical register intrusion (stylistic dissonance). | *"sparingly"*, *"conservatively"*, or specify the exact bound (*"capped at 16 workers"*). |
 | **"nuanced landscape"** | Generic throat-clearing preamble. | State the specific trade-offs (*"concurrency vs. memory overhead"*). |
 | **"seamless / seamlessly"** | Glosses over real latency, serialization costs, and failure modes. | Specify the exact protocol and latency (*"RPC over gRPC with P99 < 5ms"*). |
 | **"crucial foundation"** | Generic architectural filler. | State the prerequisite (*"prerequisite schema migration"*). |
+| **"As an AI language model" / "knowledge cutoff in..."** | Raw LLM self-reference and training-cutoff refusal boilerplate leaked into prose. | Remove model disclaimers; state verified empirical scope and date bounds directly. |
 | **Domain Laundry List** *(e.g. "In computing, architecture, math, and engineering...")* | Enumerating 3+ disciplines to manufacture unearned scope and authority. | Cut the list; state the technical fact directly in its domain context. |
 | **Grandiose Conceptual Renaming** *(e.g. "formal axiomatic compression operators")* | Inflating straightforward technical practices into pseudo-philosophical doctrines. | Use standard domain terms (*"precise technical terms"*, *"exact contracts"*). |
 
@@ -64,8 +65,9 @@ In pair programming and agent chats, sycophancy consumes token bandwidth and red
 
 | Sycophantic Pattern | Why It Fails | Authentic Senior Peer Replacement |
 | :--- | :--- | :--- |
-| **"Certainly! I would be delighted to help!"** | Subservient customer-support opening. | Start directly with the code diff, root cause, or diagnosis. |
-| **"That's a fantastic question!"** | Patronizing flattery; evaluates user's intelligence. | Answer the question directly. |
+| **"Certainly! I'd be delighted / glad to assist!"** | Subservient customer-support opening. | Start directly with the code diff, root cause, or diagnosis. |
+| **"That's a fantastic question!" / "fascinating corner of..."** | Patronizing flattery; evaluates user's intelligence. | Answer the question directly. |
+| **"I completely understand your frustration"** | Synthetic customer-service empathy script. | Skip faux-empathy; state the root cause and fix directly. |
 | **"You're absolutely right! Great catch!"** | Unearned cheerleading. | Confirm the finding and state the surgical fix. |
 | **"I hope this helps! Happy coding!"** | Formulaic sign-off platitude. | End cleanly at the final verification step or command. |
 | **"Feel free to ask if you have more questions!"** | Repetitive closing friction. | End at the period. |
