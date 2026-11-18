@@ -1,8 +1,8 @@
-.PHONY: all clean build test test-writing test-bigquery test-tool-skill-engineering test-gcloud test-agent test-kiro-agent build-agent install-kiro install-kiro-agent audit help
+.PHONY: all clean build build-writing build-agent lint test test-writing test-bigquery test-tool-skill-engineering test-gcloud test-agent test-kiro-agent install-kiro install-kiro-agent audit help
 
 SHELL := /bin/bash
 
-all: clean build test audit
+all: clean build lint test audit
 
 ## clean: Remove build artifacts, bytecode, and cache directories
 clean:
@@ -11,6 +11,7 @@ clean:
 	@find . -type d -name ".ruff_cache" -exec rm -rf {} + 2>/dev/null || true
 	@find . -type d -name ".pytest_cache" -exec rm -rf {} + 2>/dev/null || true
 	@find . -type d -name ".quality_gate_cache" -exec rm -rf {} + 2>/dev/null || true
+	@rm -rf "$${XDG_CACHE_HOME:-$$HOME/.cache}/quality_gate" 2>/dev/null || true
 	@find . -type f -name "*.py[cod]" -delete 2>/dev/null || true
 	@rm -rf agent/bin/
 	@rm -rf writing/bin/
@@ -21,15 +22,36 @@ build: build-writing build-agent
 
 build-writing:
 	@echo "==> Compiling writing quality gate binary..."
-	@cd writing && go build -o bin/quality_gate ./cmd/quality_gate
+	@mkdir -p writing/bin
+	@cd writing && go build -o bin/quality_gate.tmp ./cmd/quality_gate && mv -f bin/quality_gate.tmp bin/quality_gate
 	@echo "Build completed: writing/bin/quality_gate"
 
 build-agent:
-	@echo "==> Compiling antigravity agent binary..."
-	@cd agent && go build -o bin/antigravity-agent ./cmd/antigravity-agent
-	@echo "Build completed: agent/bin/antigravity-agent"
+	@if [ -d agent ]; then \
+		echo "==> Compiling antigravity agent binary..."; \
+		mkdir -p agent/bin; \
+		cd agent && go build -o bin/antigravity-agent.tmp ./cmd/antigravity-agent && mv -f bin/antigravity-agent.tmp bin/antigravity-agent; \
+		echo "Build completed: agent/bin/antigravity-agent"; \
+	fi
 
-## test: Execute all Go and Python test suites
+## lint: Run repository-wide formatting, linting, and static analysis gates
+lint:
+	@echo "==> Running repository-wide Python, Shell, and Go static analysis..."
+	@if command -v ruff >/dev/null 2>&1; then \
+		ruff check bigquery-googlesql gcloud tool-skill-engineering kiro-agent; \
+		ruff format --check bigquery-googlesql gcloud tool-skill-engineering kiro-agent; \
+	fi
+	@if command -v shfmt >/dev/null 2>&1; then \
+		shfmt -d bigquery-googlesql/scripts gcloud/scripts gcloud/examples tool-skill-engineering/scripts kiro-agent/install.sh writing/scripts; \
+	fi
+	@if command -v golangci-lint >/dev/null 2>&1; then \
+		(cd writing && golangci-lint run ./...) && \
+		(cd bigquery-googlesql/examples && golangci-lint run ./...) && \
+		(cd gcloud/examples && golangci-lint run ./...) && \
+		(cd tool-skill-engineering/examples && golangci-lint run ./...); \
+	fi
+
+## test: Execute all Go, Python, and Shell verification suites
 test: test-writing test-bigquery test-tool-skill-engineering test-gcloud test-agent test-kiro-agent
 
 test-kiro-agent:
@@ -37,19 +59,19 @@ test-kiro-agent:
 	@$(MAKE) -C kiro-agent test
 
 test-agent:
-	@echo "==> Running antigravity agent Go tests..."
-	@cd agent && go test -count=1 ./...
-	@cd agent && go vet ./...
+	@if [ -d agent ]; then \
+		echo "==> Running antigravity agent Go tests..."; \
+		cd agent && go test -count=1 ./... && go vet ./...; \
+	fi
 
 test-writing:
 	@echo "==> Running writing Go tests..."
 	@cd writing && go test -count=1 ./...
+	@cd writing && go vet ./...
 
 test-bigquery:
-	@echo "==> Running bigquery-googlesql Go and Python tests..."
-	@cd bigquery-googlesql/examples && go test -count=1 ./...
-	@cd bigquery-googlesql/examples && python3 -m unittest test_schema_extraction.py
-	@python3 -m unittest bigquery-googlesql/scripts/test_fetch_docs.py
+	@echo "==> Running bigquery-googlesql verification suite..."
+	@bash bigquery-googlesql/scripts/verify.sh
 
 test-tool-skill-engineering:
 	@echo "==> Running tool-skill-engineering verification checks..."
@@ -59,17 +81,22 @@ test-gcloud:
 	@echo "==> Running gcloud verification checks..."
 	@bash gcloud/scripts/verify.sh
 
-## audit: Run stylometric quality gate across all documentation files
+## audit: Run stylometric quality gate across all authored documentation files at strict tier
 audit: build
-	@echo "==> Auditing writing documentation..."
-	@writing/bin/quality_gate writing/references/ writing/resources/ writing/examples/ writing/benchmarks/ writing/SKILL.md --profile essay --workers 8 || true
-	@echo "==> Auditing bigquery-googlesql documentation..."
-	@writing/bin/quality_gate bigquery-googlesql/references/ bigquery-googlesql/resources/ bigquery-googlesql/SKILL.md --profile rfc --workers 8
-	@echo "==> Auditing tool-skill-engineering documentation..."
-	@writing/bin/quality_gate tool-skill-engineering/references/ tool-skill-engineering/resources/anti_patterns_catalog.md tool-skill-engineering/SKILL.md tool-skill-engineering/README.md tool-skill-engineering/examples/README.md --profile rfc --workers 8
-	@echo "==> Auditing gcloud documentation..."
-	@writing/bin/quality_gate gcloud/references/ gcloud/resources/anti_patterns_catalog.md gcloud/resources/cheat_sheet.md gcloud/SKILL.md gcloud/README.md gcloud/examples/README.md --profile rfc --workers 8
-	@echo "==> Auditing kiro-agent documentation..."
+	@echo "==> Auditing root and writing documentation (per-register profiles, strict tier)..."
+	@writing/scripts/quality_gate.sh README.md writing/README.md writing/references/technical_systems.md writing/resources/metric_cheat_sheet.md writing/benchmarks/rfc_kernel_bypass.md --profile rfc --level strict --workers 8
+	@writing/scripts/quality_gate.sh writing/references/scientific_papers.md writing/benchmarks/paper_async_fixed_point.md --profile paper --level strict --workers 8
+	@writing/scripts/quality_gate.sh writing/references/guides_tutorials.md writing/benchmarks/tutorial_lockfree_spsc.md --profile tutorial --level strict --workers 8
+	@writing/scripts/quality_gate.sh writing/SKILL.md writing/README.md writing/references/global_guidance.md writing/resources/anti_patterns_catalog.md writing/examples/before_after_transformations.md writing/benchmarks/essay_leaky_abstractions.md --profile essay --level strict --workers 8
+	@writing/scripts/quality_gate.sh writing/references/conversational_pairing.md writing/benchmarks/chat_socket_starvation.md --profile chat --level strict --workers 8
+	@writing/scripts/quality_gate.sh writing/references/briefing_format.md writing/benchmarks/briefing_incident_summary.md --profile briefing --level strict --workers 8
+	@echo "==> Auditing bigquery-googlesql documentation (strict tier)..."
+	@writing/scripts/quality_gate.sh bigquery-googlesql/references/ bigquery-googlesql/resources/ bigquery-googlesql/SKILL.md bigquery-googlesql/README.md --profile rfc --level strict --workers 8
+	@echo "==> Auditing tool-skill-engineering documentation (strict tier)..."
+	@writing/scripts/quality_gate.sh tool-skill-engineering/references/ tool-skill-engineering/resources/anti_patterns_catalog.md tool-skill-engineering/SKILL.md tool-skill-engineering/README.md tool-skill-engineering/examples/README.md --profile rfc --level strict --workers 8
+	@echo "==> Auditing gcloud documentation (strict tier)..."
+	@writing/scripts/quality_gate.sh gcloud/references/ gcloud/resources/anti_patterns_catalog.md gcloud/resources/cheat_sheet.md gcloud/SKILL.md gcloud/README.md gcloud/examples/README.md gcloud/docs/README.md gcloud/docs/INDEX.md --profile rfc --level strict --workers 8
+	@echo "==> Auditing kiro-agent documentation (strict tier)..."
 	@$(MAKE) -C kiro-agent audit
 
 ## install-kiro: Build and install Kiro 1.x agent configuration (MCP-based daemon)
@@ -87,9 +114,10 @@ help:
 	@echo "Usage: make [target]"
 	@echo ""
 	@echo "Targets:"
-	@echo "  all           Run clean, build, test, and audit"
-	@echo "  clean         Remove cache directories (.quality_gate_cache, .ruff_cache, __pycache__)"
+	@echo "  all           Run clean, build, lint, test, and audit"
+	@echo "  clean         Remove build artifacts, bytecode, and quality_gate caches"
 	@echo "  build         Compile writing/bin/quality_gate from Go sources"
-	@echo "  test          Run all tests (writing Go tests and bigquery Go/Python tests)"
-	@echo "  audit         Audit documentation files using the compiled quality gate"
+	@echo "  lint          Run ruff, shfmt, and golangci-lint across all modules"
+	@echo "  test          Execute all Go, Python, and Shell verification suites"
+	@echo "  audit         Audit all authored documentation at strict tier via quality_gate"
 	@echo "  help          Show this help message"
