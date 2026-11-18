@@ -7,14 +7,21 @@
     "az ",
     "shell=True",
     "gcloud docker",
-    "| grep",
-    "| awk",
-    "activate-service-account --key-file"
+    "cloud_sql_proxy",
+    "gcloud compute instances move",
+    "--csek-key-file"
   ],
-  "required_tokens": [
-    "--quiet",
-    "--format="
+  "prohibited_regexes": [
+    "\\bactivate-service-account\\b[\\s\\S]*?--key-file\\b",
+    "\\biam\\s+service-accounts\\s+keys\\s+create\\b",
+    "\\|\\s*(?:grep|egrep|fgrep|awk|sed|rg)\\b",
+    "\\bCLOUDSDK_(?:GSUTIL_|BQ_)?PYTHON=python3\\b",
+    "\\bstorage\\s+buckets\\s+anywhere-caches\\s+pause\\b"
   ],
+  "required_tokens": [],
+  "require_per_command_project": true,
+  "require_per_command_quiet": true,
+  "require_query_format": true,
   "naming_conventions": [
     "^[a-z]([-a-z0-9]{0,61}[a-z0-9])?$"
   ],
