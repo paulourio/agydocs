@@ -4,13 +4,16 @@ This document provides a technical specification for managing schemas, estimatin
 
 ```bash
 # Canonical Schema Export and Dry-Run Inspection via bq CLI
-bq show --schema --format=prettyjson my-project:analytics.events > schema.json
+bq show --schema --format=prettyjson corp-prod:telem_traffic_01_lnd.event_fact > schema.json
 
 bq query \
   --use_legacy_sql=false \
   --dry_run \
   --format=prettyjson \
-  'SELECT event_id, COUNT(*) FROM `my-project.analytics.events` GROUP BY event_id'
+  'SELECT event_id, COUNT(*) AS event_qty
+     FROM `corp-prod.telem_traffic_01_lnd.event_fact`
+    WHERE event_dt = CURRENT_DATE()
+    GROUP BY event_id'
 ```
 
 ---
@@ -51,22 +54,22 @@ In `frontend/utils.py`, the CLI isolates `object_info['schema']['fields']` and s
     "description": "Unique event identifier"
   },
   {
-    "name": "event_timestamp",
+    "name": "event_ts",
     "type": "TIMESTAMP",
     "mode": "REQUIRED"
   },
   {
-    "name": "payload",
+    "name": "payload_rec",
     "type": "RECORD",
     "mode": "NULLABLE",
     "fields": [
       {
-        "name": "action",
+        "name": "action_cd",
         "type": "STRING",
         "mode": "REQUIRED"
       },
       {
-        "name": "latency_ms",
+        "name": "latency_ms_qty",
         "type": "INT64",
         "mode": "NULLABLE"
       }
@@ -88,9 +91,9 @@ The Go client library provides idiomatic abstractions for distributed query exec
 ```go
 // Production Go Query Configuration
 query := client.Query(`
-    SELECT event_id, user_id, action
-      FROM ` + "`" + projectID + ".analytics.events`" + `
-     WHERE event_timestamp >= @min_time
+    SELECT event_id, user_id, action_cd
+      FROM ` + "`" + projectID + ".telem_traffic_01_lnd.event_fact`" + `
+     WHERE event_ts >= @min_time
        AND tenant_id = @tenant_id
 `)
 query.Priority = bigquery.BatchPriority
@@ -122,17 +125,17 @@ The Go SDK converts between local structs and the CLI's standard JSON schema rep
 
 ```go
 // Table creation with partitioning, clustering, and partition requirement
-tableRef := client.Dataset("analytics").Table("events")
+tableRef := client.Dataset("telem_traffic_01_lnd").Table("event_fact")
 metadata := &bigquery.TableMetadata{
     Schema: targetSchema,
     TimePartitioning: &bigquery.TimePartitioning{
         Type:       bigquery.DayPartitioningType,
-        Field:      "event_timestamp",
+        Field:      "event_ts",
         Expiration: 90 * 24 * time.Hour,
     },
     RequirePartitionFilter: true,
     Clustering: &bigquery.Clustering{
-        Fields: []string{"tenant_id", "action"},
+        Fields: []string{"tenant_id", "action_cd"},
     },
 }
 if err := tableRef.Create(ctx, metadata); err != nil {
@@ -148,7 +151,7 @@ if err := tableRef.Create(ctx, metadata); err != nil {
 ```python
 from google.cloud import bigquery
 
-client = bigquery.Client(project="my-project")
+client = bigquery.Client(project="corp-prod")
 
 # Cost estimation via dry run
 job_config = bigquery.QueryJobConfig(
@@ -157,19 +160,19 @@ job_config = bigquery.QueryJobConfig(
     priority=bigquery.QueryPriority.BATCH,
     labels={"pipeline": "daily_reconciliation"},
     query_parameters=[
-        bigquery.ScalarQueryParameter("start_date", "DATE", "2026-03-01"),
+        bigquery.ScalarQueryParameter("start_dt", "DATE", "2026-03-01"),
     ],
 )
 
 job = client.query(
-    "SELECT event_id, user_id, event_timestamp FROM `my-project.analytics.events` WHERE event_date = @start_date",
+    "SELECT event_id, user_id, event_ts FROM `corp-prod.telem_traffic_01_lnd.event_fact` WHERE event_dt = @start_dt",
     job_config=job_config,
 )
 
 print(f"Projected Scan: {job.total_bytes_processed / (1024**3):.2f} GiB")
 
 # Schema extraction to JSON
-table = client.get_table("my-project.analytics.events")
+table = client.get_table("corp-prod.telem_traffic_01_lnd.event_fact")
 client.schema_to_json(table.schema, "schema_exported.json")
 ```
 
@@ -189,22 +192,23 @@ The Storage Write API (`google-cloud-bigquery-storage`) replaces the legacy `tab
 BigQuery exposes relational metadata views for programmatic inspection without issuing administrative API requests:
 
 ```sql
--- Inspect Table Storage and Partition Pruning Metrics
-SELECT table_name,
+-- Inspect Regional Table Storage Footprints
+SELECT table_schema,
+       table_name,
        total_rows,
        total_logical_bytes,
        active_logical_bytes,
        long_term_logical_bytes
-  FROM `analytics.INFORMATION_SCHEMA.TABLE_STORAGE`
+  FROM `region-us`.INFORMATION_SCHEMA.TABLE_STORAGE
  WHERE total_rows > 0;
 
--- Track Daily Job Slot Milliseconds and Spill Metrics
+-- Track Daily Job Slot Milliseconds and Performance Insights
 SELECT project_id,
        job_id,
        total_slot_ms,
        total_bytes_billed,
-       query_info.runtime_mappings
-  FROM `region-us.INFORMATION_SCHEMA.JOBS_BY_PROJECT`
+       query_info.performance_insights
+  FROM `region-us`.INFORMATION_SCHEMA.JOBS_BY_PROJECT
  WHERE creation_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 1 DAY)
    AND job_type = 'QUERY'
  ORDER BY total_slot_ms DESC

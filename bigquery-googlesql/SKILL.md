@@ -51,7 +51,7 @@ Production analytical queries and schema definitions must adhere to six non-nego
 | Operational Goal / Domain | Primary Specification Link | Subsystem Scope and Core Topics |
 | :--- | :--- | :--- |
 | **Drafting or Refactoring Classic SQL** | [Language Reference](references/language_and_syntax.md) | 12 execution phases, UNNEST, PIVOT, QUALIFY, native JSON operators, MATCH_RECOGNIZE |
-| **Constructing Pipe Syntax Pipelines** | [Pipe Syntax Guide](references/pipe_syntax.md) | Linear relational dataflows (`\|>`), 21 pipe operators, subpipelines |
+| **Constructing Pipe Syntax Pipelines** | [Pipe Syntax Guide](references/pipe_syntax.md) | Linear relational dataflows (`\|>`), 21 pipe operators, CTE and TVF composition |
 | **Accelerating Slow or Expensive Queries** | [Query Optimization](references/query_design_and_optimization.md) | 7-phase optimization framework, CTE materialization, BI Engine |
 | **Triaging Slot Spills and Data Skew** | [Planning & Execution](references/query_planning_and_execution.md) | Borg slots, DAG repartitioning, shuffle spills to Colossus |
 | **Configuring Partitions and Clusters** | [Partitioning & Clustering](references/partitioning_and_clustering_guide.md) | Sizing boundaries ($\ge 10\text{ GB}$ vs $\ge 1\text{ GB}$), column order ($C_1 \to C_4$) |
@@ -99,7 +99,7 @@ Production analytical queries and schema definitions must adhere to six non-nego
 | **Procedural Transactions**| Unshielded `ROLLBACK` in exception blocks failing on OCC | Wrap `ROLLBACK` inside nested `BEGIN...EXCEPTION` before `RAISE` | [Procedural Scripting](references/procedural_sql_and_scripting.md) |
 | **Foundation Inference** | Unbounded `AI.GENERATE` on unpartitioned tables | Partition-bounded filtering or materialized temporary inference tables | [BigQuery ML Reference](references/bigquery_ml.md) |
 | **System Telemetry** | Blind console inspection | Query `region-*.INFORMATION_SCHEMA.JOBS_BY_PROJECT` filtered on `creation_time` | [System Views](references/information_schema_reference.md) |
-| **Code Formatting** | Inconsistent indentation and lower-case SQL | Automated formatting with `bqfmt` (2-space indent, uppercase) | [Style Guide](references/style_and_formatting.md) |
+| **Code Formatting** | Inconsistent indentation and lower-case SQL | Automated formatting with `bqfmt` (8-col clause gutters, 2-space nested indent, uppercase) | [Style Guide](references/style_and_formatting.md) |
 | **CI Cost Verification** | Blind execution of test queries | Automated dry runs checking bytes processed via CLI or SDK | [Tooling & SDKs](references/tooling_cli_and_sdks.md) |
 
 ---
@@ -114,7 +114,7 @@ Production analytical queries and schema definitions must adhere to six non-nego
 - **SQL Patterns:** Inspect [Classic vs Pipe Syntax](examples/classic_vs_pipe_syntax.sql), [Scorecard & Risk Patterns](examples/scorecard_metrics.sql), [Optimized Query Patterns](examples/optimized_patterns.sql), [Incremental Merge Pattern](examples/incremental_merge_pattern.sql), [Multi-Level Aggregation](examples/multi_level_aggregation.sql), [Graph and GQL Patterns](examples/graph_and_gql_patterns.sql), and [DDL and DML Patterns](examples/ddl_and_dml_patterns.sql).
 - **Client Utilities:** Review [Go Schema Client](examples/schema_extraction.go) (with [Go Tests](examples/schema_extraction_test.go)) and [Python Schema Utility](examples/schema_extraction.py) (with [Python Tests](examples/test_schema_extraction.py)).
 - **Automation Scripts:** Execute [Dry-Run Estimator](scripts/dry_run.sh), [Schema Exporter](scripts/extract_schema.sh), and [Artifact Verifier](scripts/verify.sh).
-- **Official Documentation Suite:** Browse local offline markdown references in the [Documentation Catalog](docs/README.md), covering [GoogleSQL Syntax](docs/standard-sql/query-syntax.md), [BigQuery ML](docs/bigqueryml/bigqueryml-syntax-create.md), [Graph GQL](docs/graph/graph-query-statements.md), and [System Views](docs/information-schema/information-schema-tables.md). Refresh documents using the [Documentation Fetcher](scripts/fetch_docs.sh).
+- **Official Documentation Suite:** Route exact function signatures and view schemas via the [Offline Topic Index](docs/INDEX.md) and [Documentation Catalog](docs/README.md), covering [GoogleSQL Syntax](docs/standard-sql/query-syntax.md), [BigQuery ML](docs/bigqueryml/bigqueryml-syntax-create.md), [Graph GQL](docs/graph/graph-query-statements.md), and [System Views](docs/information-schema/information-schema-tables.md). Refresh documents using the [Documentation Fetcher](scripts/fetch_docs.sh).
 
 ---
 

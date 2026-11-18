@@ -5,36 +5,40 @@ This specification defines syntax rules, execution semantics, control flow struc
 ```sql
 -- Canonical GoogleSQL Multi-Statement Script with Transaction and Exception Handling
 DECLARE target_partition_dt DATE DEFAULT CURRENT_DATE('UTC') - 1;
-DECLARE processed_records INT64 DEFAULT 0;
-DECLARE retry_counter INT64 DEFAULT 0;
+DECLARE processed_row_qty INT64 DEFAULT 0;
+DECLARE retry_qty INT64 DEFAULT 0;
 
-main_block: BEGIN
-  loop_retry: LOOP
-    SET retry_counter = retry_counter + 1;
+main_block:
+BEGIN
+  loop_retry:
+  LOOP
+    SET retry_qty = retry_qty + 1;
+
     BEGIN
       BEGIN TRANSACTION;
 
-      INSERT INTO `enterprise.warehouse.orders_partitioned`
+      INSERT INTO `enterprise.retail_sales_04_anl.order_partitioned_fact`
         (order_id, customer_id, order_dt, order_amt)
       SELECT order_id, customer_id, order_dt, order_amt
-        FROM `enterprise.staging.orders_ingest`
+        FROM `enterprise.retail_sales_02_str.order_ingest_stg`
        WHERE order_dt = target_partition_dt;
 
-      SET processed_records = @@row_count;
+      SET processed_row_qty = @@row_count;
 
-      DELETE FROM `enterprise.staging.orders_ingest`
+      DELETE FROM `enterprise.retail_sales_02_str.order_ingest_stg`
        WHERE order_dt = target_partition_dt;
 
       COMMIT TRANSACTION;
+
       LEAVE loop_retry;
     EXCEPTION WHEN ERROR THEN
       BEGIN
-        ROLLBACK;
+        ROLLBACK TRANSACTION;
       EXCEPTION WHEN ERROR THEN
         -- Absorb transaction abort if the transaction was already rolled back
       END;
 
-      IF retry_counter >= 3 THEN
+      IF retry_qty >= 3 THEN
         RAISE USING MESSAGE = FORMAT('Pipeline failed after 3 attempts: %s', @@error.message);
       END IF;
     END;
@@ -54,16 +58,17 @@ The `BEGIN...END` construct groups statements into an isolated lexical scope.
 
 ```sql
 -- Outer block
-DECLARE outer_metric INT64 DEFAULT 100;
+DECLARE outer_metric_val INT64 DEFAULT 100;
 
 BEGIN
   -- Inner nested block
-  DECLARE inner_metric INT64 DEFAULT 20;
-  SET outer_metric = outer_metric + inner_metric;
+  DECLARE inner_metric_val INT64 DEFAULT 20;
+
+  SET outer_metric_val = outer_metric_val + inner_metric_val;
 END;
 
--- Accessing inner_metric here triggers a compilation error
-SELECT outer_metric;
+-- Accessing inner_metric_val here triggers a compilation error
+SELECT outer_metric_val;
 ```
 
 - **Lexical Lifetime:** Variables declared inside a `BEGIN...END` block exist only within that block and child blocks.
@@ -74,7 +79,7 @@ SELECT outer_metric;
 
 The `DECLARE` statement introduces typed variables into local scope.
 
-```sql
+```text
 DECLARE variable_name [, ...] data_type [ DEFAULT default_expression ];
 ```
 
@@ -90,12 +95,14 @@ GoogleSQL supports both scalar assignments and multi-variable tuple destructurin
 SET target_partition_dt = DATE '2026-03-01';
 
 -- Multi-variable tuple destructuring assignment
-SET (processed_records, retry_counter) = (1500, 0);
+SET (processed_row_qty, retry_qty) = (1500, 0);
 
 -- Query result assignment into variables
-SET (processed_records, target_partition_dt) = (
-  SELECT AS STRUCT COUNT(*), MAX(order_dt)
-    FROM `enterprise.staging.orders_ingest`
+SET (processed_row_qty, target_partition_dt) = (
+  SELECT AS STRUCT
+         COUNT(*),
+         MAX(order_dt)
+    FROM `enterprise.retail_sales_02_str.order_ingest_stg`
 );
 ```
 
@@ -110,14 +117,14 @@ GoogleSQL procedural scripts evaluate branching conditions via `IF` blocks and p
 ```sql
 IF condition_1 THEN
   -- Statements executed when condition_1 is TRUE
-  CALL `enterprise.procedures.process_tier_one`();
+  CALL `enterprise.core_ledger_04_anl.sp_process_tier_one`();
 ELSEIF condition_2 THEN
   -- Statements executed when condition_2 is TRUE
-  CALL `enterprise.procedures.process_tier_two`();
+  CALL `enterprise.core_ledger_04_anl.sp_process_tier_two`();
 ELSE
-  -- Statements executed when all preceding conditions evaluate to FALSE or NULL
-  CALL `enterprise.procedures.process_default`();
-END IF;
+-- Statements executed when all preceding conditions evaluate to FALSE or NULL
+  CALL `enterprise.core_ledger_04_anl.sp_process_default`();
+END IF
 ```
 
 Conditions evaluate using three-valued boolean logic. A condition branch executes only when its predicate evaluates strictly to `TRUE`. Predicates evaluating to `FALSE` or `NULL` proceed to the next branch.
@@ -128,25 +135,27 @@ GoogleSQL distinguishes between scalar `CASE` expressions and procedural `CASE` 
 
 #### Searched `CASE` Statement
 ```sql
+-- bqfmt: skip
 CASE
-  WHEN batch_size > 100000 THEN
-    CALL `enterprise.procedures.large_batch_loader`();
-  WHEN batch_size > 10000 THEN
-    CALL `enterprise.procedures.medium_batch_loader`();
+  WHEN batch_row_qty > 100000 THEN
+    CALL `enterprise.core_ledger_04_anl.sp_large_batch_loader`();
+  WHEN batch_row_qty > 10000 THEN
+    CALL `enterprise.core_ledger_04_anl.sp_medium_batch_loader`();
   ELSE
-    CALL `enterprise.procedures.small_batch_loader`();
+    CALL `enterprise.core_ledger_04_anl.sp_small_batch_loader`();
 END CASE;
 ```
 
 #### Simple `CASE` Statement
 ```sql
-CASE execution_env
+-- bqfmt: skip
+CASE execution_env_cd
   WHEN 'prod' THEN
-    SET alert_channel = 'pagerduty';
+    SET alert_channel_cd = 'pagerduty';
   WHEN 'staging' THEN
-    SET alert_channel = 'slack_testing';
+    SET alert_channel_cd = 'slack_testing';
   ELSE
-    SET alert_channel = 'console_log';
+    SET alert_channel_cd = 'console_log';
 END CASE;
 ```
 
@@ -163,11 +172,13 @@ GoogleSQL provides four looping structures for iterative tasks, retry loops, and
 The `LOOP` construct executes repeatedly until halted by an explicit exit statement.
 
 ```sql
-DECLARE iteration_index INT64 DEFAULT 0;
+DECLARE iteration_qty INT64 DEFAULT 0;
 
-ingest_loop: LOOP
-  SET iteration_index = iteration_index + 1;
-  IF iteration_index > 10 THEN
+ingest_loop:
+LOOP
+  SET iteration_qty = iteration_qty + 1;
+
+  IF iteration_qty > 10 THEN
     LEAVE ingest_loop;
   END IF;
 END LOOP ingest_loop;
@@ -178,10 +189,11 @@ END LOOP ingest_loop;
 The `WHILE` construct evaluates a boolean test before entering each iteration.
 
 ```sql
-WHILE records_remaining > 0 DO
-  CALL `enterprise.procedures.purge_chunk`(5000);
-  SET records_remaining = records_remaining - 5000;
-END WHILE;
+WHILE remaining_row_qty > 0 DO
+  CALL `enterprise.core_ledger_04_anl.sp_purge_chunk`(5000);
+
+  SET remaining_row_qty = remaining_row_qty - 5000;
+END WHILE
 ```
 
 ### 3.3 Post-Condition Loop (`REPEAT...UNTIL`)
@@ -190,9 +202,10 @@ The `REPEAT` construct executes the body at least once, testing the termination 
 
 ```sql
 REPEAT
-  CALL `enterprise.procedures.poll_external_ingest`();
- UNTIL @@row_count > 0
-END REPEAT;
+  CALL `enterprise.telem_traffic_01_lnd.sp_poll_external_ingest`();
+
+  UNTIL @@row_count > 0
+END REPEAT
 ```
 
 ### 3.4 Cursor Iteration Loop (`FOR...IN`)
@@ -202,13 +215,13 @@ The `FOR` loop iterates over the rows returned by a query, binding each row to a
 ```sql
 FOR partition_rec IN (
   SELECT partition_id, total_logical_bytes
-    FROM `enterprise.warehouse.INFORMATION_SCHEMA.PARTITIONS`
-   WHERE table_name = 'orders_fact'
+    FROM `enterprise.retail_sales_04_anl.INFORMATION_SCHEMA.PARTITIONS`
+   WHERE table_name = 'order_fact'
      AND total_logical_bytes > 107374182400
 )
 DO
-  CALL `enterprise.procedures.compact_partition`(partition_rec.partition_id);
-END FOR;
+  CALL `enterprise.core_ledger_04_anl.sp_compact_partition`(partition_rec.partition_id);
+END FOR
 ```
 
 - **Variable Scope:** The loop record variable is scoped strictly to the loop body.
@@ -228,14 +241,17 @@ The `EXECUTE IMMEDIATE` statement constructs and runs SQL statements dynamically
 ### 4.1 Parameterized Dynamic SQL and Output Variables
 
 ```sql
-DECLARE sql_stmt STRING;
-DECLARE row_total INT64;
+DECLARE sql_stmt_txt STRING;
+DECLARE row_tot_qty INT64;
 
-SET sql_stmt = 'SELECT COUNT(*) FROM `enterprise.warehouse.orders` WHERE order_status = ? AND order_amt >= ?';
+SET sql_stmt_txt = 'SELECT COUNT(*) FROM `enterprise.retail_sales_04_anl.order_fact` WHERE order_status_cd = ? AND order_amt >= ?';
 
-EXECUTE IMMEDIATE sql_stmt
-  INTO row_total
-  USING 'COMPLETED', 1000.00;
+EXECUTE IMMEDIATE
+  sql_stmt_txt
+INTO row_tot_qty
+USING
+  'COMPLETED',
+  1000.00;
 ```
 
 - **`USING` Clause:** Supplies positional parameters (`?`) or named parameters (`@name`) safely. Never interpolate raw user strings into SQL commands; use parameters to eliminate injection hazards.
@@ -247,10 +263,12 @@ GoogleSQL strictly prohibits procedural statements inside `EXECUTE IMMEDIATE`. D
 
 ```sql
 -- ILLEGAL: Triggers compilation error at runtime
-EXECUTE IMMEDIATE 'IF condition THEN SELECT 1; END IF;';
+EXECUTE IMMEDIATE
+  'IF condition THEN SELECT 1; END IF;';
 
 -- ILLEGAL: Triggers compilation error at runtime
-EXECUTE IMMEDIATE 'BEGIN DECLARE x INT64; END;';
+EXECUTE IMMEDIATE
+  'BEGIN DECLARE x INT64; END;';
 ```
 
 Engineers cannot execute `IF`, `LOOP`, `WHILE`, `DECLARE`, `CALL`, or nested `BEGIN...END` blocks dynamically. Procedural control structures must remain static in the compiled script.
@@ -266,16 +284,16 @@ The `BEGIN...EXCEPTION WHEN ERROR THEN...END;` structure captures runtime failur
 ```sql
 BEGIN
   -- Operational statements that might encounter errors
-  UPDATE `enterprise.warehouse.customer_balance`
-     SET balance_usd = balance_usd - 500.00
+  UPDATE `enterprise.core_ledger_04_anl.customer_balance_fact`
+     SET balance_amt = balance_amt - 500.00
    WHERE customer_id = 9021;
 EXCEPTION WHEN ERROR THEN
   -- Fallback logic executed when errors occur
-  INSERT INTO `enterprise.audit.error_log`
-    (error_time, error_message, statement_text)
+  INSERT INTO `enterprise.ml_ops_08_met.pipeline_error_log`
+    (error_ts, error_msg_txt, statement_txt)
   VALUES
     (CURRENT_TIMESTAMP(), @@error.message, @@error.statement_text);
-END;
+END
 ```
 
 ### 5.2 Structured Error Context Inspection
@@ -294,9 +312,9 @@ Inside the `EXCEPTION` handler block, four system variables provide forensic det
 Scripts trigger custom execution exceptions using the `RAISE` statement.
 
 ```sql
-IF balance_remaining < 0 THEN
-  RAISE USING MESSAGE = FORMAT('Negative balance encountered: %f for account: %d', balance_remaining, account_id);
-END IF;
+IF remaining_balance_amt < 0 THEN
+  RAISE USING MESSAGE = FORMAT('Negative balance encountered: %f for account: %d', remaining_balance_amt, account_id);
+END IF
 ```
 
 Invoking `RAISE;` without arguments inside an `EXCEPTION` block re-throws the currently captured error up the procedure call hierarchy.
@@ -345,7 +363,7 @@ BigQuery provides six specialized administrative procedures under the system `BQ
 | Procedure Signature | Target Area | Functional Description |
 | :--- | :--- | :--- |
 | **`CALL BQ.ABORT_SESSION([session_id]);`** | Session Control | Terminates an active multi-statement session immediately. |
-| **`CALL BQ.JOBS.CANCEL(job_id_string);`** | Job Management | Cancels an asynchronous or background running query job. |
+| **`CALL BQ.JOBS.CANCEL('[project_id.]job_id');`** | Job Management | Cancels an asynchronous or background running query job in the same region. |
 | **`CALL BQ.CANCEL_INDEX_ALTERATION(table, index);`** | Index Operations | Halts an ongoing search or vector index alteration or rebuild. |
 | **`CALL BQ.REFRESH_EXTERNAL_METADATA_CACHE(tbl [, uris]);`** | Storage Lakehouses| Forces refresh of object table or BigLake metadata cache paths. |
 | **`CALL BQ.REFRESH_MATERIALIZED_VIEW(view_name);`** | Materialized Views | Triggers synchronous batch refresh of precomputed aggregates. |
@@ -356,14 +374,12 @@ BigQuery provides six specialized administrative procedures under the system `BQ
 ```sql
 -- Refresh external BigLake metadata for partition directory drops
 CALL BQ.REFRESH_EXTERNAL_METADATA_CACHE(
-  'enterprise.lakehouse.telemetry_logs',
+  'enterprise.telem_traffic_01_lnd.telemetry_event_log',
   ['gs://enterprise-telemetry/logs/2026/03/*']
 );
 
 -- Force synchronization of critical executive dashboard view
-CALL BQ.REFRESH_MATERIALIZED_VIEW(
-  'enterprise.reporting.executive_kpi_mv'
-);
+CALL BQ.REFRESH_MATERIALIZED_VIEW('enterprise.fin_reporting_08_met.executive_kpi_mvw');
 ```
 
 ---
@@ -372,24 +388,24 @@ CALL BQ.REFRESH_MATERIALIZED_VIEW(
 
 The `ASSERT` statement validates business assumptions directly within procedural pipelines.
 
-```sql
-ASSERT condition [ AS description_expression ];
+```text
+ASSERT condition [ AS 'description_literal' ];
 ```
 
 - **Execution Gate:** When the condition evaluates to `TRUE`, script execution proceeds.
-- **Assertion Failure:** When the condition evaluates to `FALSE` or `NULL`, the script halts with an error displaying the custom message.
+- **Assertion Failure:** When the condition evaluates to `FALSE` or `NULL`, the script halts with an error displaying the custom message (`AS` accepts only a constant `STRING` literal).
 
 ```sql
 -- Validate partition row completeness before downstream consumption
-DECLARE daily_row_count INT64;
+DECLARE daily_row_qty INT64;
 
-SET daily_row_count = (
+SET daily_row_qty = (
   SELECT COUNT(*)
-    FROM `enterprise.warehouse.orders`
+    FROM `enterprise.retail_sales_04_anl.order_fact`
    WHERE order_dt = CURRENT_DATE() - 1
 );
 
-ASSERT daily_row_count > 0 AS FORMAT('Orders partition for %t is empty', CURRENT_DATE() - 1);
+ASSERT daily_row_qty > 0 AS 'Orders partition for prior day is empty';
 ```
 
 ---

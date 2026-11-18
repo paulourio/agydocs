@@ -4,24 +4,24 @@ This reference catalogs the complete set of column settings and table parameters
 
 ```sql
 -- Canonical Table and Column Options Declaration
-CREATE OR REPLACE TABLE `enterprise.warehouse.orders_ledger`
+CREATE OR REPLACE TABLE `enterprise.retail_sales_04_anl.order_ledger_fact`
 (
-  order_id     STRING
-               NOT NULL
-               OPTIONS (description='Surrogate order UUID identifier'),
-  customer_id  INT64
-               NOT NULL
-               OPTIONS (description='Foreign key referencing customer entity'),
-  order_amount NUMERIC(12, 2)
-               NOT NULL
-               OPTIONS (
-                 description   = 'Total order charge in USD',
-                 rounding_mode = 'ROUND_HALF_AWAY_FROM_ZERO'
-               ),
-  order_date   DATE
-               NOT NULL
+  order_id    STRING
+              NOT NULL
+              OPTIONS (description='Surrogate order UUID identifier'),
+  customer_id INT64
+              NOT NULL
+              OPTIONS (description='Foreign key referencing customer entity'),
+  order_amt   NUMERIC(12, 2)
+              NOT NULL
+              OPTIONS (
+                description   = 'Total order charge in USD',
+                rounding_mode = 'ROUND_HALF_AWAY_FROM_ZERO'
+              ),
+  order_dt    DATE
+              NOT NULL
 )
-PARTITION BY order_date
+PARTITION BY order_dt
   CLUSTER BY customer_id
 OPTIONS (
   description               = 'Enterprise core orders transactional ledger',
@@ -34,7 +34,7 @@ OPTIONS (
                                 ('domain', 'sales'),
                                 ('tier', 'p1')
                               ]
-);
+)
 ```
 
 ---
@@ -180,7 +180,7 @@ The `ALTER TABLE SET OPTIONS` statement updates table configuration settings dyn
 
 ```sql
 -- Update active table options
-ALTER TABLE `enterprise.warehouse.orders_ledger`
+ALTER TABLE `enterprise.retail_sales_04_anl.order_ledger_fact`
   SET OPTIONS (
         partition_expiration_days = 365,
         require_partition_filter  = TRUE,
@@ -188,7 +188,7 @@ ALTER TABLE `enterprise.warehouse.orders_ledger`
       );
 
 -- Clear a parameter and revert to system default (assign NULL)
-ALTER TABLE `enterprise.warehouse.orders_ledger`
+ALTER TABLE `enterprise.retail_sales_04_anl.order_ledger_fact`
   SET OPTIONS (
         partition_expiration_days = NULL,
         friendly_name             = NULL
@@ -201,16 +201,16 @@ The `ALTER TABLE ALTER COLUMN SET OPTIONS` statement updates column metadata:
 
 ```sql
 -- Update column description and rounding mode
-ALTER TABLE `enterprise.warehouse.orders_ledger`
-  ALTER COLUMN order_amount
+ALTER TABLE `enterprise.retail_sales_04_anl.order_ledger_fact`
+  ALTER COLUMN order_amt
     SET OPTIONS (
           description   = 'Adjusted gross order amount in USD',
           rounding_mode = 'ROUND_HALF_EVEN'
         );
 
 -- Clear column description (assign NULL)
-ALTER TABLE `enterprise.warehouse.orders_ledger`
-  ALTER COLUMN order_amount
+ALTER TABLE `enterprise.retail_sales_04_anl.order_ledger_fact`
+  ALTER COLUMN order_amt
     SET OPTIONS (description=NULL);
 ```
 
@@ -221,8 +221,8 @@ BigQuery provides system views to inspect active table and field configuration p
 ```sql
 -- Inspect all table-level options across a dataset
 SELECT table_name, option_name, option_type, option_value
-  FROM `enterprise.warehouse.INFORMATION_SCHEMA.TABLE_OPTIONS`
- WHERE table_name = 'orders_ledger';
+  FROM `enterprise.retail_sales_04_anl.INFORMATION_SCHEMA.TABLE_OPTIONS`
+ WHERE table_name = 'order_ledger_fact';
 
 -- Inspect all column-level options across a dataset
 SELECT table_name,
@@ -231,8 +231,8 @@ SELECT table_name,
        description,
        rounding_mode,
        policy_tags
-  FROM `enterprise.warehouse.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS`
- WHERE table_name = 'orders_ledger';
+  FROM `enterprise.retail_sales_04_anl.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS`
+ WHERE table_name = 'order_ledger_fact';
 ```
 
 ---

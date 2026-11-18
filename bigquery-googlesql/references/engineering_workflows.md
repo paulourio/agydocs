@@ -39,27 +39,27 @@ Define the target resolution of the output dataset. For example, choose one reco
 Locate partition columns such as `_PARTITIONDATE` or explicit date attributes. Formulate sargable boundary expressions in the base `WHERE` clause.
 
 ```sql
-SELECT event_id, event_timestamp
-  FROM `telemetry.raw_events`
- WHERE event_timestamp >= TIMESTAMP('2026-03-01 00:00:00 UTC')
-   AND event_timestamp < TIMESTAMP('2026-03-08 00:00:00 UTC')
+SELECT event_id, event_ts
+  FROM `telem_traffic_01_lnd.raw_event_jnl`
+ WHERE event_ts >= TIMESTAMP('2026-03-01 00:00:00 UTC')
+   AND event_ts < TIMESTAMP('2026-03-08 00:00:00 UTC')
 ```
 
 ### Step 3: Eliminate Unreferenced Attributes
 Prune unnecessary fields from the initial projection. When operating on complex nested records, extract specific subfields directly rather than expanding entire struct trees. Wildcard projection (`SELECT *`) is permissible only when all schema columns are verifiably required, or when selecting from localized intermediate structures such as CTEs and temporary tables. Never project `SELECT *` from external tables (BigLake, object tables, Cloud Storage formats) because schema drift is uncontrolled and can unexpectedly inflate scanned data volumes.
 
 ### Step 4: Select Join Geometries and Cardinality Ordering
-Place the largest primary fact table on the left side of `JOIN`, followed by smaller dimension tables on the right. When the right-side table contains fewer than 50,000 rows, the query engine broadcasts the relation to worker slots. This broadcast eliminates network shuffle overhead.
+Place the largest primary fact table on the left side of `JOIN`, followed by smaller dimension tables on the right. When the right-side table fits under 100 MB compressed after predicate pruning, the query engine broadcasts the relation to worker slots. This broadcast eliminates network shuffle overhead.
 
 ### Step 5: Control Deduplication with Window Functions
 Avoid scalar self-joins or nested `DISTINCT` passes across entire row tuples. Use window functions with the `QUALIFY` clause.
 
 ```sql
- SELECT entity_id, event_timestamp
-   FROM `telemetry.raw_events`
+ SELECT entity_id, event_ts
+   FROM `telem_traffic_01_lnd.raw_event_jnl`
 QUALIFY ROW_NUMBER() OVER (
           PARTITION BY entity_id
-              ORDER BY event_timestamp DESC
+              ORDER BY event_ts DESC
         ) = 1
 ```
 
@@ -116,14 +116,14 @@ Maintain strict consistency between code artifacts, documentation, and database 
 Fetch canonical table schemas from production environments using the Go extraction tool in [Go Schema Client](../examples/schema_extraction.go) or the shell wrapper.
 
 ```bash
-./scripts/extract_schema.sh my-project:analytics.events -o ./schema.json
+./scripts/extract_schema.sh corp-prod:telem_traffic_01_lnd.event_fact -o ./schema.json
 ```
 
 ### Step 2: Structure Nested Data over Flat Duplication
 Store repeated entities (such as line items in orders or tags on events) as nested arrays of records (`ARRAY<STRUCT<...>>`) rather than flattening them across duplicate parent rows. Nested storage preserves denormalized locality in Capacitor without storing redundant parent column blocks.
 
 ### Step 3: Define Partitioning and Clustering Specifications
-Partition by timestamp, date, or integer range on the primary temporal filter column. Cluster by up to four high-cardinality attributes ordered by query frequency from general to specific (such as `tenant_id`, `event_type`, `user_id`).
+Partition by timestamp, date, or integer range on the primary temporal filter column. Cluster by up to four high-cardinality attributes ordered by query frequency from general to specific (such as `tenant_id`, `event_type_cd`, `user_id`).
 
 ### Step 4: Provision Tables via bq CLI
 Execute `bq mk` with explicit partition and cluster parameters.
@@ -131,10 +131,10 @@ Execute `bq mk` with explicit partition and cluster parameters.
 ```bash
 bq mk \
   --table \
-  --time_partitioning_field=event_timestamp \
+  --time_partitioning_field=event_ts \
   --time_partitioning_type=DAY \
-  --clustering_fields=tenant_id,event_name \
-  my-project:analytics.events \
+  --clustering_fields=tenant_id,event_nm \
+  corp-prod:telem_traffic_01_lnd.event_fact \
   ./schema.json
 ```
 
@@ -145,7 +145,7 @@ bq mk \
 Maintain clean code style and deterministic cost controls inside automated CI test pipelines.
 
 ### Step 1: Enforce SQL Formatting
-Run the `bqfmt` tool on all SQL query scripts to ensure two-space indentation, uppercase keywords, and standard clause gutter alignment.
+Run the `bqfmt` tool on all SQL query scripts to ensure eight-column right-aligned clause gutters, two-space nested block indentation, and uppercase keywords.
 
 ```bash
 bqfmt -w ./examples/optimized_patterns.sql

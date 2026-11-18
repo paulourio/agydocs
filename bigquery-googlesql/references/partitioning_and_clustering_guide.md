@@ -57,15 +57,15 @@ Select partition granularity by calculating daily ingestion volume and expected 
 
 ```sql
 -- Calculate daily ingestion volume to select partition granularity
-SELECT CAST(ROUND(AVG(daily_bytes) / (1024 * 1024 * 1024), 2) AS STRING) AS avg_daily_gib,
-       CAST(ROUND(MAX(daily_bytes) / (1024 * 1024 * 1024), 2) AS STRING) AS peak_daily_gib
+SELECT CAST(ROUND(AVG(daily_byte_qty) / (1024 * 1024 * 1024), 2) AS STRING) AS avg_daily_gib_txt,
+       CAST(ROUND(MAX(daily_byte_qty) / (1024 * 1024 * 1024), 2) AS STRING) AS peak_daily_gib_txt
   FROM (
-         SELECT DATE(event_timestamp)     AS ingest_date,
-                SUM(BYTE_LENGTH(payload)) AS daily_bytes
-           FROM `telemetry.raw_stream`
-          WHERE event_timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)
-          GROUP BY ingest_date
-       );
+         SELECT DATE(event_ts)                AS ingest_dt,
+                SUM(BYTE_LENGTH(payload_txt)) AS daily_byte_qty
+           FROM `telem_traffic_01_lnd.raw_event_jnl`
+          WHERE event_ts >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)
+          GROUP BY ingest_dt
+       )
 ```
 
 ### 2.1 Granularity Selection Rules
@@ -94,19 +94,17 @@ Part 2026-03-04: [ 5.0 GB ]        Part 2026-03-04: [ 0.1 GB ]
 - **The Null Partition Trap:** Records containing `NULL` or unparseable dates land in the special `__NULL__` partition. If data validation fails upstream, this partition swells disproportionately. Always enforce `NOT NULL` constraints on partition columns during ingest.
 - **Out-of-Range Partitions:** Records with timestamps before 1960 or after 2159 land in `__UNPARTITIONED__`. Query filters on valid date ranges do not prune this partition if predicates permit null evaluations.
 
-### 3.2 Partition Purging and the Myth of DROP PARTITION
-GoogleSQL DDL contains no `ALTER TABLE DROP PARTITION` syntax. Engineers attempting to execute drop partition statements encounter compilation errors.
-
-To purge individual partitions, apply one of two supported approaches:
-- **Zero-Cost DML Deletion:** Execute a targeted `DELETE` statement:
+### 3.2 Purging Individual Partitions
+Purge individual partitions without scanning table blocks through one of two native mechanisms:
+- **Zero-Cost DML Deletion:** Execute a partition-aligned `DELETE` statement:
   ```sql
-  DELETE FROM `telemetry.raw_stream`
-   WHERE ingest_date = '2026-03-01';
+  DELETE FROM `telem_traffic_01_lnd.raw_event_jnl`
+   WHERE ingest_dt = DATE '2026-03-01'
   ```
   When the filter predicate matches an entire partition boundary, BigQuery completes a zero-byte metadata update. The engine dereferences partition pointers in Colossus storage without scanning table blocks or consuming slot compute.
-- **CLI Partition Drop:** Remove the partition decorator using the `bq` CLI utility:
+- **CLI Partition Removal:** Remove the partition decorator using the `bq` CLI utility:
   ```bash
-  bq rm --table 'telemetry.raw_stream$20260301'
+  bq rm --table 'telem_traffic_01_lnd.raw_event_jnl$20260301'
   ```
 
 ---
@@ -145,14 +143,14 @@ Run this diagnostic query against `INFORMATION_SCHEMA.PARTITIONS` to audit parti
 
 ```sql
 SELECT table_name,
-       COUNT(*)                                     AS total_partitions,
-       ROUND(AVG(total_logical_bytes) / 1048576, 2) AS avg_partition_logical_mb,
-       ROUND(MAX(total_logical_bytes) / 1048576, 2) AS max_partition_logical_mb,
-       ROUND(MIN(total_logical_bytes) / 1048576, 2) AS min_partition_logical_mb
-  FROM `my_project.analytics.INFORMATION_SCHEMA.PARTITIONS`
- WHERE table_name = 'user_telemetry'
+       COUNT(*)                                     AS partition_tot_qty,
+       ROUND(AVG(total_logical_bytes) / 1048576, 2) AS avg_partition_logical_mib_val,
+       ROUND(MAX(total_logical_bytes) / 1048576, 2) AS max_partition_logical_mib_val,
+       ROUND(MIN(total_logical_bytes) / 1048576, 2) AS min_partition_logical_mib_val
+  FROM `corp-prod.telem_traffic_01_lnd.INFORMATION_SCHEMA.PARTITIONS`
+ WHERE table_name = 'user_event_fact'
    AND partition_id NOT IN ('__NULL__', '__UNPARTITIONED__')
- GROUP BY table_name;
+ GROUP BY table_name
 ```
 
 If average partition logical size falls below $100\text{ MB}$, migrate the schema from daily to monthly partitioning. If maximum partition size exceeds ten times the average, investigate upstream key skew.

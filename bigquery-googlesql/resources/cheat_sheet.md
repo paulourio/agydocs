@@ -119,20 +119,23 @@ bq query \
   --use_legacy_sql=false \
   --dry_run \
   --format=prettyjson \
-  'SELECT customer_id, SUM(order_amount) FROM `project.dataset.orders` GROUP BY customer_id'
+  'SELECT customer_id, SUM(order_amt) AS spend_tot_amt
+     FROM `corp-prod.retail_sales_04_anl.order_fact`
+    WHERE order_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
+    GROUP BY customer_id'
 
 # 2. Extract table schema to standard JSON
-bq show --schema --format=prettyjson project:dataset.table_name > table_schema.json
+bq show --schema --format=prettyjson corp-prod:retail_sales_04_anl.order_fact > table_schema.json
 
 # 3. Create a partitioned and clustered table from schema JSON
 bq mk \
   --table \
   --schema=table_schema.json \
-  --time_partitioning_field=event_timestamp \
+  --time_partitioning_field=event_ts \
   --time_partitioning_type=DAY \
   --require_partition_filter=true \
-  --clustering_fields=tenant_id,event_type \
-  project:dataset.events_partitioned
+  --clustering_fields=tenant_id,event_type_cd \
+  corp-prod:telem_traffic_01_lnd.event_fact
 
 # 4. Execute asynchronous batch query with operational labels
 bq query \
@@ -140,9 +143,11 @@ bq query \
   --priority=BATCH \
   --label=pipeline:reconciliation \
   --label=tier:p1 \
-  --destination_table=project:dataset.daily_summary \
+  --destination_table=corp-prod:telem_traffic_04_anl.daily_event_agg \
   --replace \
-  'SELECT event_id, user_id, event_timestamp FROM `project.dataset.raw_events` WHERE event_date = CURRENT_DATE()'
+  'SELECT event_id, user_id, event_ts
+     FROM `corp-prod.telem_traffic_01_lnd.raw_event_jnl`
+    WHERE event_dt = CURRENT_DATE()'
 ```
 
 ---
@@ -188,7 +193,7 @@ System views report catalog schemas, storage bytes, query runtime telemetry, and
 | Operational Goal | System View | Scoping Syntax | Key Filter Rule |
 | :--- | :--- | :--- | :--- |
 | **Expensive Queries** | `JOBS_BY_PROJECT` | `region-*.INFORMATION_SCHEMA.JOBS_BY_PROJECT` | Filter `creation_time >= TIMESTAMP_SUB(..., INTERVAL N DAY)` |
-| **Slot Starvation** | `JOBS_TIMELINE_BY_PROJECT` | `region-*.INFORMATION_SCHEMA.JOBS_TIMELINE_BY_PROJECT` | Filter `period_start` to detect concurrency spikes |
+| **Slot Starvation** | `JOBS_TIMELINE_BY_PROJECT` | `region-*.INFORMATION_SCHEMA.JOBS_TIMELINE_BY_PROJECT` | Filter `job_creation_time` (partition key) and `period_start` |
 | **Storage Savings** | `TABLE_STORAGE` | `region-*.INFORMATION_SCHEMA.TABLE_STORAGE` | Compare `total_logical_bytes` vs `total_physical_bytes` |
 | **Partition Skew** | `PARTITIONS` | `dataset.INFORMATION_SCHEMA.PARTITIONS` | Filter out `__NULL__` and `__UNPARTITIONED__` |
 | **Nested Structs** | `COLUMN_FIELD_PATHS` | `dataset.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS` | Flattens nested paths (`user.address.street`) |
@@ -214,17 +219,17 @@ The table below outlines built-in predictive modeling routines:
 
 The `AI.*` function family executes foundation model inference directly across table rows without declaring relational model objects.
 
-| Routine | Purpose | Invocation Syntax | Key Parameters |
+| Routine | Purpose | Invocation Syntax | Key Parameters & Semantics |
 | :--- | :--- | :--- | :--- |
-| **`AI.GENERATE`** | LLM text generation | `AI.GENERATE(prompt, connection_id => '...')` | `output_schema`, `temperature`, `max_output_tokens` |
-| **`AI.EMBED`** | Vector embedding generation | `AI.EMBED(text, connection_id => '...')` | `model_name`, `task_type` |
-| **`AI.SIMILARITY`** | Vector distance metric | `AI.SIMILARITY(vec_a, vec_b, metric => 'COSINE')` | `metric => 'COSINE' \| 'EUCLIDEAN'` |
-| **`AI.CLASSIFY`** | Zero-shot text classification | `AI.CLASSIFY(text, labels => [...], connection_id => '...')` | Target category list |
-| **`AI.SCORE`** | Quality scoring | `AI.SCORE(text, connection_id => '...')` | Normalized float score output |
-| **`AI.FORECAST`** | Foundation time-series model | `AI.FORECAST(TABLE tbl, timestamp_col => '...', ...)` | Uses TimesFM foundation model |
-| **`AI.PREDICT`** | Foundation tabular prediction | `AI.PREDICT(TABLE tbl, label_col => '...', ...)` | Uses TabFM foundation model |
-| **`AI.DETECT_ANOMALIES`** | Foundation anomaly detection | `AI.DETECT_ANOMALIES(TABLE tbl, ...)` | Multivariate anomaly identification |
-| **`AI.SEARCH`** | Direct semantic search | `AI.SEARCH(TABLE tbl, 'col', 'query', ...)` | Searches generated embedding columns |
+| **`AI.GENERATE`** | LLM text and struct generation | `AI.GENERATE(prompt, connection_id => '...')` | `output_schema => 'col STRING'`, `model_params => JSON '{"generation_config": {...}}'` |
+| **`AI.EMBED`** | Vector embedding generation | `AI.EMBED(content, endpoint => 'text-embedding-005')` | Returns `STRUCT<result ARRAY<FLOAT64>, status STRING>`; `task_type` |
+| **`AI.SIMILARITY`** | Content cosine similarity | `AI.SIMILARITY(content1, content2, endpoint => '...')` | Compares `STRING` / `ObjectRef`; use `COSINE_DISTANCE` on vectors |
+| **`AI.CLASSIFY`** | Zero-shot text classification | `AI.CLASSIFY(input, categories => [...], connection_id => '...')` | Classifies into `categories` list (`ARRAY<STRING>` or descriptions) |
+| **`AI.SCORE`** | Rubric quality scoring | `AI.SCORE(prompt, connection_id => '...')` | Returns `FLOAT64` score evaluated from prompt criteria |
+| **`AI.FORECAST`** | Foundation time-series model | `AI.FORECAST(TABLE tbl, data_col => '...', timestamp_col => '...')` | Built-in TimesFM (`id_cols => [...]`, `horizon => N`) |
+| **`AI.PREDICT`** | Foundation tabular prediction | `AI.PREDICT(TABLE train_tbl, TABLE pred_tbl, label_col => '...')` | Built-in TabFM zero-shot regression and classification |
+| **`AI.DETECT_ANOMALIES`** | Foundation anomaly detection | `AI.DETECT_ANOMALIES(TABLE hist_tbl, data_col => '...', timestamp_col => '...')` | Univariate time-series anomaly detection (`id_cols => [...]`) |
+| **`AI.SEARCH`** | Direct semantic search | `AI.SEARCH(TABLE tbl, 'col', 'query', top_k => 5)` | Searches autonomous `STORED OPTIONS(asynchronous=TRUE)` columns |
 
 ---
 
@@ -283,12 +288,12 @@ GoogleSQL executes graph queries over relational tables configured as property g
 | **Create Graph** | `CREATE PROPERTY GRAPH g NODE TABLES (...) EDGE TABLES (...)` | Defines graph model over relational tables |
 | **Query Pattern** | `SELECT * FROM GRAPH_TABLE(g MATCH (a)-[e]->(b) RETURN a.id, b.id)` | Queries graph structures within SQL |
 | **Path Quantifiers**| `MATCH p = (a)-[e]->{1, 3}(b)` | Bounded variable-length traversal |
-| **Path Filters** | `WHERE IS_ACYCLIC(p) AND ALL_DIFFERENT(NODES(p))` | Cycle suppression and unique element assertions |
-| **Shortest Paths** | `MATCH SHORTEST (a)-[e]->+(b)` | Evaluates minimal hop trajectories |
-| **Cheapest Paths** | `MATCH ANY CHEAPEST (a)-[e COST weight]->{1, 5}(b)` | Evaluates minimum cumulative edge weight |
-| **Graph Predicates**| `WHERE a IS SOURCE OR b IS DESTINATION OR SAME(a, b)` | Validates element directionality and identity |
-| **Graph Functions** | `NODES(p)`, `EDGES(p)`, `PATH_LENGTH(p)`, `LABELS(n)` | Extracts arrays of vertices, edges, and counts |
-| **Graph Expand** | `SELECT * FROM GRAPH_EXPAND('FinGraph')` | TVF that expands graph edges into relational rows |
+| **Path Filters** | `WHERE IS_ACYCLIC(p) AND ALL_DIFFERENT(a, b, c)` | Cycle suppression and distinct scalar element assertions |
+| **Shortest Paths** | `MATCH ANY SHORTEST (a)-[e]->{1, 5}(b)` | Evaluates a minimal-hop path per endpoint pair |
+| **Cheapest Paths** | `MATCH ANY CHEAPEST (a)-[e COST e.fee_amt]->{1, 5}(b)` | Evaluates minimum cumulative strictly positive edge weight |
+| **Graph Predicates**| `WHERE a IS SOURCE OF e AND b IS DESTINATION OF e` | Validates element directionality and endpoint binding |
+| **Graph Functions** | `NODES(p)`, `EDGES(p)`, `PATH_LENGTH(p)`, `LABELS(n)` | Extracts path node/edge arrays, path hop count, and labels |
+| **Graph Expand** | `SELECT * FROM GRAPH_EXPAND('fin_network_04_anl.fin_graph')` | Flattens acyclic graph hierarchy (disable query cache) |
 
 ---
 
@@ -324,7 +329,7 @@ System procedures perform operational administration across jobs, sessions, and 
 | System Procedure | Signature and Arguments | Administrative Purpose |
 | :--- | :--- | :--- |
 | **`BQ.ABORT_SESSION`** | `CALL BQ.ABORT_SESSION('session_id');` | Terminates active multi-statement session |
-| **`BQ.JOBS.CANCEL`** | `CALL BQ.JOBS.CANCEL('job_id');` | Cancels running query job asynchronously |
+| **`BQ.JOBS.CANCEL`** | `CALL BQ.JOBS.CANCEL('[project_id.]job_id');` | Cancels running query job asynchronously in same region |
 | **`BQ.CANCEL_INDEX_ALTERATION`** | `CALL BQ.CANCEL_INDEX_ALTERATION('tbl', 'idx');` | Halts vector or search index mutation job |
 | **`BQ.REFRESH_EXTERNAL_METADATA_CACHE`** | `CALL BQ.REFRESH_EXTERNAL_METADATA_CACHE('tbl');` | Synchronizes metadata cache for BigLake tables |
 | **`BQ.REFRESH_MATERIALIZED_VIEW`** | `CALL BQ.REFRESH_MATERIALIZED_VIEW('mv_name');` | Forces immediate refresh of materialized view |

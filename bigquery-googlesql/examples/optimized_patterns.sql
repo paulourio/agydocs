@@ -17,7 +17,7 @@ QUALIFY ROW_NUMBER() OVER (
         ) = 1;
 
 -- Pattern 2: Broadcast Hash Join Structuring
--- Filtering dimension table under 50 MB enables BigQuery to broadcast the hash
+-- Filtering dimension table under 100 MB enables BigQuery to broadcast the hash
 -- table to all fact slots, requiring zero network shuffle on the 500M row fact table.
 WITH
   active_promotions AS (

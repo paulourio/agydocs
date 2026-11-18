@@ -4,28 +4,28 @@ This reference details the GoogleSQL Data Definition Language (DDL) in BigQuery.
 
 ```sql
 -- Canonical GoogleSQL DDL Declaration
-CREATE OR REPLACE TABLE `enterprise.analytics.customer_orders`
+CREATE OR REPLACE TABLE `enterprise.retail_sales_04_anl.customer_order_fact`
 (
   order_id        STRING
                   NOT NULL,
   customer_id     INT64
                   NOT NULL,
-  order_timestamp TIMESTAMP
+  order_ts        TIMESTAMP
                   NOT NULL,
-  order_amount    FLOAT64,
-  order_status    STRING,
-  order_items     ARRAY<STRUCT<sku STRING, quantity INT64, unit_price FLOAT64>>,
-  order_date      DATE
+  order_amt       FLOAT64,
+  order_status_cd STRING,
+  order_items     ARRAY<STRUCT<sku_cd STRING, item_qty INT64, unit_price_amt FLOAT64>>,
+  order_dt        DATE
                   NOT NULL,
   PRIMARY KEY (   order_id) NOT ENFORCED
 )
-PARTITION BY order_date
-  CLUSTER BY customer_id, order_status
+PARTITION BY order_dt
+  CLUSTER BY customer_id, order_status_cd
 OPTIONS (
   description               = 'Canonical customer order ledger',
   require_partition_filter  = TRUE,
   partition_expiration_days = 730
-);
+)
 ```
 
 ---
@@ -66,20 +66,20 @@ The type system spans scalar primitives, temporal types, semi-structured contain
 BigQuery enforces null constraints and default values on writes, while treating keys as non-enforced metadata hints:
 
 ```sql
-CREATE TABLE `enterprise.crm.customers`
+CREATE TABLE `enterprise.crm_ident_04_anl.customer_dim`
 (
-  customer_id  INT64
-               NOT NULL,
-  company_id   INT64
-               NOT NULL,
-  email_addr   STRING
-               NOT NULL,
-  created_at   TIMESTAMP,
-  account_tier STRING,
-  PRIMARY KEY (customer_id) NOT ENFORCED,
+  customer_id     INT64
+                  NOT NULL,
+  company_id      INT64
+                  NOT NULL,
+  email_txt       STRING
+                  NOT NULL,
+  created_ts      TIMESTAMP,
+  account_tier_cd STRING,
+  PRIMARY KEY (   customer_id) NOT ENFORCED,
   CONSTRAINT fk_companies FOREIGN KEY (company_id)
-  REFERENCES `enterprise.crm.companies` (company_id) NOT ENFORCED
-);
+  REFERENCES `enterprise.crm_ident_04_anl.company_dim` (company_id) NOT ENFORCED
+)
 ```
 
 - **`NOT NULL`:** Rejects write records containing `NULL` values for the declared column.
@@ -108,7 +108,7 @@ Datasets serve as the top-level namespace and regional storage containers for ta
 The `CREATE SCHEMA` statement initializes a dataset within a specified Google Cloud project and region:
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS `finance-corp.core_ledger`
+CREATE SCHEMA IF NOT EXISTS `finance-corp.core_ledger_04_anl`
 DEFAULT COLLATE 'und:ci'
 OPTIONS (
   location                          = 'us-east4',
@@ -117,7 +117,7 @@ OPTIONS (
   default_partition_expiration_days = 730,
   default_kms_key_name              = 'projects/corp-sec/locations/us-east4/keyRings/hsm/cryptoKeys/ledger-key',
   storage_billing_model             = 'PHYSICAL'
-);
+)
 ```
 
 ### 2.2 Operational Dataset Invariants
@@ -126,7 +126,7 @@ Dataset management obeys explicit administrative semantics:
 
 - **Sort Order Inheritance:** Tables created without explicit collation inherit the dataset default collation string.
 - **Storage Billing Model:** Setting `storage_billing_model = 'PHYSICAL'` charges for compressed physical storage bytes instead of active logical bytes. This choice alters cost profiles when tables achieve high Capacitor compression ratios.
-- **Cascade Purge:** Dropping datasets containing underlying tables requires the `CASCADE` keyword (`DROP SCHEMA `finance-corp.core_ledger` CASCADE`). Omitting this keyword defaults to `RESTRICT`, which rejects deletion if database objects occupy the dataset container.
+- **Cascade Purge:** Dropping datasets containing underlying tables requires the `CASCADE` keyword (`DROP SCHEMA finance_corp.core_ledger_04_anl CASCADE`). Omitting this keyword defaults to `RESTRICT`, which rejects deletion if database objects occupy the dataset container.
 
 ---
 
@@ -139,27 +139,27 @@ Persistent tables store columnar records in Capacitor format on Google Colossus 
 Partitioning divides large tables into segments to prune scan volume. Clustering sorts column data within individual partitions:
 
 ```sql
-CREATE OR REPLACE TABLE `enterprise.telemetry.device_logs`
+CREATE OR REPLACE TABLE `enterprise.telem_device_01_lnd.device_event_log`
 (
-  device_id    STRING
-               NOT NULL,
-  event_time   TIMESTAMP
-               NOT NULL,
-  firmware_ver STRING,
-  payload_json JSON,
-  ingest_date  DATE
-               NOT NULL
+  device_id       STRING
+                  NOT NULL,
+  event_ts        TIMESTAMP
+                  NOT NULL,
+  firmware_ver_cd STRING,
+  payload_json    JSON,
+  ingest_dt       DATE
+                  NOT NULL
 )
-PARTITION BY ingest_date
-  CLUSTER BY device_id, firmware_ver
+PARTITION BY ingest_dt
+  CLUSTER BY device_id, firmware_ver_cd
 OPTIONS (
   require_partition_filter  = TRUE,
   partition_expiration_days = 180
-);
+)
 ```
 
 - **Partitioning Strategies:**
-  - *Time-Unit Column Partitioning:* Groups data by a declared `DATE`, `DATETIME`, or `TIMESTAMP` column (such as `DATE(event_time)`). Supported granularities include `HOUR`, `DAY`, `MONTH`, and `YEAR`.
+  - *Time-Unit Column Partitioning:* Groups data by a declared `DATE`, `DATETIME`, or `TIMESTAMP` column (such as `DATE(event_ts)`). Supported granularities include `HOUR`, `DAY`, `MONTH`, and `YEAR`.
   - *Ingestion-Time Partitioning:* Partitions records by arrival timestamp using pseudo-columns `_PARTITIONDATE` or `_PARTITIONTIME`.
   - *Integer Range Partitioning:* Groups data across discrete numerical intervals using `RANGE_BUCKET(column_id, GENERATE_ARRAY(start, end, interval))`.
   - *Partition Limits:* BigQuery caps each table at 4,000 distinct physical partitions. Exceeding this boundary triggers write failures.
@@ -174,31 +174,31 @@ BigQuery provides specialized table build patterns to support data transformatio
 
 ```sql
 -- Create Table As Select (CTAS)
-CREATE OR REPLACE TABLE `enterprise.reporting.monthly_revenue`
-PARTITION BY report_month
-  CLUSTER BY business_unit
+CREATE OR REPLACE TABLE `enterprise.retail_sales_04_anl.monthly_revenue_agg`
+PARTITION BY report_month_dt
+  CLUSTER BY business_unit_cd
 AS (
-  SELECT DATE_TRUNC(order_date, MONTH) AS report_month,
-         business_unit,
-         COUNT(order_id)             AS total_orders,
-         ROUND(SUM(order_amount), 2) AS total_revenue
-    FROM `enterprise.analytics.customer_orders`
+  SELECT DATE_TRUNC(order_dt, MONTH) AS report_month_dt,
+         business_unit_cd,
+         COUNT(order_id)          AS order_tot_qty,
+         ROUND(SUM(order_amt), 2) AS revenue_tot_amt
+    FROM `enterprise.retail_sales_04_anl.customer_order_fact`
    GROUP BY 1, 2
 );
 
 -- Zero-Copy Table Clone
-CREATE TABLE `enterprise.testing.orders_clone_staging`
-CLONE `enterprise.analytics.customer_orders`
+CREATE TABLE `enterprise.retail_sales_02_str.order_clone_stg`
+CLONE `enterprise.retail_sales_04_anl.customer_order_fact`
 FOR SYSTEM_TIME AS OF TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 1 HOUR);
 
 -- Point-In-Time Snapshot Table
-CREATE SNAPSHOT TABLE `enterprise.snapshots.orders_audit_q4`
-CLONE `enterprise.analytics.customer_orders`
+CREATE SNAPSHOT TABLE `enterprise.retail_sales_04_anl.order_audit_q4_snp`
+CLONE `enterprise.retail_sales_04_anl.customer_order_fact`
 OPTIONS (expiration_timestamp=TIMESTAMP '2027-01-01 00:00:00 UTC');
 
 -- Metadata-Only Schema Copy
-CREATE TABLE `enterprise.analytics.orders_template`
-LIKE `enterprise.analytics.customer_orders`;
+CREATE TABLE `enterprise.retail_sales_04_anl.order_template_stg`
+LIKE `enterprise.retail_sales_04_anl.customer_order_fact`;
 ```
 
 - **`CREATE TABLE ... CLONE`:** Creates an independent, writeable duplicate table referencing identical underlying Capacitor blocks. Storage billing tracks only net delta changes applied after clone setup.
@@ -216,16 +216,16 @@ GoogleSQL distinguishes between virtual logical views and physically computed ma
 Logical views store SQL query definitions. The engine inlines the view logic into executing query plans during compilation:
 
 ```sql
-CREATE OR REPLACE VIEW `enterprise.reporting.active_customers`
+CREATE OR REPLACE VIEW `enterprise.crm_ident_04_anl.active_customer_vw`
 OPTIONS (description='Customers who completed orders within the preceding 90 days')
 AS (
-  SELECT DISTINCT c.customer_id, c.company_id, c.email_addr
-    FROM `enterprise.crm.customers` AS c
+  SELECT DISTINCT c.customer_id, c.company_id, c.email_txt
+    FROM `enterprise.crm_ident_04_anl.customer_dim` AS c
          INNER JOIN
-         `enterprise.analytics.customer_orders` AS o
+         `enterprise.retail_sales_04_anl.customer_order_fact` AS o
          ON c.customer_id = o.customer_id
-   WHERE o.order_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 90 DAY)
-);
+   WHERE o.order_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 90 DAY)
+)
 ```
 
 ### 4.2 Materialized Views and Automatic Query Rewriting
@@ -233,8 +233,8 @@ AS (
 Materialized views store precomputed query aggregates. The engine maintains these views incrementally and rewrites user queries to scan precomputed summaries:
 
 ```sql
-CREATE OR REPLACE MATERIALIZED VIEW `enterprise.reporting.daily_revenue_mv`
-PARTITION BY report_date
+CREATE OR REPLACE MATERIALIZED VIEW `enterprise.retail_sales_04_anl.daily_revenue_mvw`
+PARTITION BY report_dt
   CLUSTER BY customer_id
 OPTIONS (
   enable_refresh           = TRUE,
@@ -242,17 +242,17 @@ OPTIONS (
   max_staleness            = INTERVAL '0 0:30:0' DAY TO SECOND
 )
 AS (
-  SELECT order_date AS report_date,
+  SELECT order_dt AS report_dt,
          customer_id,
-         COUNT(*)                    AS order_count,
-         ROUND(SUM(order_amount), 2) AS daily_revenue
-    FROM `enterprise.analytics.customer_orders`
-   GROUP BY report_date, customer_id
-);
+         COUNT(*)                 AS order_qty,
+         ROUND(SUM(order_amt), 2) AS daily_revenue_amt
+    FROM `enterprise.retail_sales_04_anl.customer_order_fact`
+   GROUP BY report_dt, customer_id
+)
 ```
 
 - **Incremental Refresh:** BigQuery updates materialized view partitions when underlying base table partitions absorb incoming data.
-- **Smart Query Rewrite:** When a query targets the base table `customer_orders` with aggregation filters matching `daily_revenue_mv`, the compiler substitutes the materialized view automatically without user query intervention.
+- **Smart Query Rewrite:** When a query targets the base table `customer_order_fact` with aggregation filters matching `daily_revenue_mvw`, the compiler substitutes the materialized view automatically without user query intervention.
 - **Syntactic Constraints:** Materialized view queries prohibit non-deterministic functions (`CURRENT_TIMESTAMP()`, `RAND()`), analytical window functions, and nested aggregate expressions.
 
 ---
@@ -269,14 +269,14 @@ Search indexes accelerate text search filters using the `SEARCH()` function acro
 -- bqfmt: skip
 -- Search Index on Targeted Columns
 CREATE SEARCH INDEX IF NOT EXISTS customer_text_idx
-ON `enterprise.crm.customers` (email_addr)
+ON `enterprise.crm_ident_04_anl.customer_dim` (email_txt)
 OPTIONS (
   analyzer = 'NO_OP_ANALYZER'
 );
 
 -- Search Index Across Entire Table Schema
 CREATE SEARCH INDEX IF NOT EXISTS order_payload_search_idx
-ON `enterprise.analytics.customer_orders` (ALL COLUMNS)
+ON `enterprise.retail_sales_04_anl.customer_order_fact` (ALL COLUMNS)
 OPTIONS (
   analyzer = 'LOG_ANALYZER'
 );
@@ -292,7 +292,7 @@ Vector indexes accelerate approximate nearest neighbor calculations executed via
 ```sql
 -- bqfmt: skip
 CREATE VECTOR INDEX IF NOT EXISTS product_embedding_idx
-ON `enterprise.catalog.product_embeddings` (embedding_vector)
+ON `enterprise.ecom_catalog_05_feat.product_embedding_feat` (embedding_vec)
 OPTIONS (
   index_type    = 'IVF',
   distance_type = 'COSINE',
@@ -316,34 +316,34 @@ GoogleSQL supports both declarative SQL UDFs and embedded JavaScript routines:
 
 ```sql
 -- Declarative SQL Scalar Function
-CREATE OR REPLACE FUNCTION `enterprise.utils.calculate_vat`
+CREATE OR REPLACE FUNCTION `enterprise.fin_tax_04_anl.fn_calculate_vat`
 (
-  amount FLOAT64,
-  rate   FLOAT64
+  base_amt FLOAT64,
+  tax_rt   FLOAT64
 )
 RETURNS FLOAT64
 DETERMINISTIC
 OPTIONS (description='Computes value-added tax rounded to standard currency cents')
 AS (
-  ROUND(amount * rate, 2)
+  ROUND(base_amt * tax_rt, 2)
 );
 
 -- JavaScript Scalar Function
-CREATE OR REPLACE FUNCTION `enterprise.utils.parse_user_agent`(ua_string STRING)
+CREATE OR REPLACE FUNCTION `enterprise.telem_traffic_02_str.fn_parse_user_agent`(ua_txt STRING)
 RETURNS
-  STRUCT<browser STRING, os STRING>
+  STRUCT<browser_nm STRING, os_nm STRING>
 LANGUAGE js
 OPTIONS (library=['gs://enterprise-udf-assets/ua-parser-bundle.js'])
 AS r"""
   try {
-    const parser = new UAParser(ua_string);
+    const parser = new UAParser(ua_txt);
     const result = parser.getResult();
     return {
-      browser: result.browser.name || 'UNKNOWN',
-      os: result.os.name || 'UNKNOWN'
+      browser_nm: result.browser.name || 'UNKNOWN',
+      os_nm: result.os.name || 'UNKNOWN'
     };
   } catch (err) {
-    return { browser: 'PARSE_ERROR', os: 'PARSE_ERROR' };
+    return { browser_nm: 'PARSE_ERROR', os_nm: 'PARSE_ERROR' };
   }
 """;
 ```
@@ -353,56 +353,56 @@ AS r"""
 Table-valued functions return a dynamic relational table rather than a solitary scalar value:
 
 ```sql
-CREATE OR REPLACE TABLE FUNCTION `enterprise.analytics.get_high_value_customers`(min_spend FLOAT64)
+CREATE OR REPLACE TABLE FUNCTION `enterprise.retail_sales_04_anl.tvf_high_value_customers`(min_spend_amt FLOAT64)
 RETURNS
   TABLE<
-    customer_id      INT64,
-    lifetime_value   FLOAT64,
-    first_order_date DATE
+    customer_id    INT64,
+    lifetime_val   FLOAT64,
+    first_order_dt DATE
   >
 AS (
   SELECT customer_id,
-         ROUND(SUM(order_amount), 2) AS lifetime_value,
-         MIN(order_date)             AS first_order_date
-    FROM `enterprise.analytics.customer_orders`
+         ROUND(SUM(order_amt), 2) AS lifetime_val,
+         MIN(order_dt)            AS first_order_dt
+    FROM `enterprise.retail_sales_04_anl.customer_order_fact`
    GROUP BY customer_id
-  HAVING lifetime_value >= min_spend
-);
+  HAVING lifetime_val >= min_spend_amt
+)
 ```
 
-Queries invoke TVFs directly within the `FROM` clause: `SELECT customer_id, customer_name, lifetime_value FROM enterprise.analytics.get_high_value_customers(10000.0)`.
+Queries invoke TVFs directly within the `FROM` clause: `SELECT customer_id, lifetime_val, first_order_dt FROM enterprise.retail_sales_04_anl.tvf_high_value_customers(10000.0)`.
 
 ### 6.3 Stored Procedures (`CREATE PROCEDURE`)
 
 Stored procedures execute multi-statement control flow, variable manipulation, transaction boundaries, and dynamic SQL statements:
 
 ```sql
-CREATE OR REPLACE PROCEDURE `enterprise.pipelines.archive_stale_orders`
+CREATE OR REPLACE PROCEDURE `enterprise.retail_sales_04_anl.sp_archive_stale_orders`
 (
-  IN  days_threshold INT64,
-  OUT archived_count INT64
+  IN  days_threshold_qty INT64,
+  OUT archived_row_qty   INT64
 )
 OPTIONS (description='Transfers stale orders into cold storage and purges source partitions')
 BEGIN
-  DECLARE cutoff_date DATE;
+  DECLARE cutoff_dt DATE;
 
-  SET cutoff_date = DATE_SUB(CURRENT_DATE(), INTERVAL days_threshold DAY);
+  SET cutoff_dt = DATE_SUB(CURRENT_DATE(), INTERVAL days_threshold_qty DAY);
 
   BEGIN TRANSACTION;
 
-  INSERT INTO `enterprise.cold_archive.customer_orders`
-    (order_id, customer_id, order_date, order_amount)
-  SELECT order_id, customer_id, order_date, order_amount
-    FROM `enterprise.analytics.customer_orders`
-   WHERE order_date < cutoff_date;
+  INSERT INTO `enterprise.retail_sales_01_lnd.customer_order_snp`
+    (order_id, customer_id, order_dt, order_amt)
+  SELECT order_id, customer_id, order_dt, order_amt
+    FROM `enterprise.retail_sales_04_anl.customer_order_fact`
+   WHERE order_dt < cutoff_dt;
 
-  SET archived_count = @@row_count;
+  SET archived_row_qty = @@row_count;
 
-  DELETE FROM `enterprise.analytics.customer_orders`
-   WHERE order_date < cutoff_date;
+  DELETE FROM `enterprise.retail_sales_04_anl.customer_order_fact`
+   WHERE order_dt < cutoff_dt;
 
   COMMIT TRANSACTION;
-END;
+END
 ```
 
 ---
@@ -413,20 +413,20 @@ BigQuery ML integrates machine learning model training and Vertex AI remote infe
 
 ```sql
 -- In-Database Linear Regression Model
-CREATE OR REPLACE MODEL `enterprise.ml.churn_prediction_model`
+CREATE OR REPLACE MODEL `enterprise.crm_intel_06_trn.mdl_churn_prediction`
 OPTIONS (
   model_type         = 'LOGISTIC_REG',
-  input_label_cols   = ['churned'],
+  input_label_cols   = ['is_churned_ind'],
   auto_class_weights = TRUE,
   data_split_method  = 'AUTO_SPLIT'
 )
 AS (
-  SELECT churned, account_age_days, total_spend, support_ticket_count
-    FROM `enterprise.features.customer_features`
+  SELECT is_churned_ind, account_age_day_qty, spend_tot_amt, support_ticket_qty
+    FROM `enterprise.risk_scoring_05_feat.customer_behavior_feat`
 );
 
 -- Remote Vertex AI Model Binding
-CREATE OR REPLACE MODEL `enterprise.ml.text_embedding_remote`
+CREATE OR REPLACE MODEL `enterprise.ml_ops_06_trn.mdl_text_embedding_remote`
 REMOTE WITH CONNECTION `us-east4.vertex-connection`
 OPTIONS (endpoint='//aiplatform.googleapis.com/projects/corp-prod/locations/us-east4/publishers/google/models/text-embedding-005');
 ```
@@ -443,26 +443,28 @@ Tables evolve without full data restructurings:
 
 ```sql
 -- Adding Columns
-ALTER TABLE `enterprise.analytics.customer_orders`
-  ADD COLUMN IF NOT EXISTS tracking_number STRING,
-  ADD COLUMN IF NOT EXISTS shipping_cost FLOAT64;
+ALTER TABLE `enterprise.retail_sales_04_anl.customer_order_fact`
+  ADD COLUMN IF NOT EXISTS tracking_num STRING,
+  ADD COLUMN IF NOT EXISTS shipping_cost_amt FLOAT64;
 
 -- Modifying Column Attributes
-ALTER TABLE `enterprise.analytics.customer_orders`
-  ALTER COLUMN shipping_cost DROP DEFAULT;
+ALTER TABLE `enterprise.retail_sales_04_anl.customer_order_fact`
+  ALTER COLUMN shipping_cost_amt
+    DROP DEFAULT;
 
-ALTER TABLE `enterprise.analytics.customer_orders`
-  ALTER COLUMN tracking_number SET DATA TYPE STRING;
+ALTER TABLE `enterprise.retail_sales_04_anl.customer_order_fact`
+  ALTER COLUMN tracking_num
+    SET DATA TYPE STRING;
 
-ALTER TABLE `enterprise.analytics.customer_orders`
-  DROP COLUMN IF EXISTS legacy_notes;
+ALTER TABLE `enterprise.retail_sales_04_anl.customer_order_fact`
+  DROP COLUMN IF EXISTS legacy_note_txt;
 
 -- Renaming Columns
-ALTER TABLE `enterprise.analytics.customer_orders`
-  RENAME COLUMN shipping_cost TO freight_cost;
+ALTER TABLE `enterprise.retail_sales_04_anl.customer_order_fact`
+  RENAME COLUMN shipping_cost_amt TO freight_cost_amt;
 
 -- Altering Table Options
-ALTER TABLE `enterprise.analytics.customer_orders`
+ALTER TABLE `enterprise.retail_sales_04_anl.customer_order_fact`
   SET OPTIONS (
         partition_expiration_days = 365,
         description               = 'Updated production orders repository'
@@ -475,16 +477,16 @@ Drop statements remove entities from the dataset namespace:
 
 ```sql
 -- bqfmt: skip
-DROP TABLE IF EXISTS `enterprise.analytics.customer_orders`;
-DROP VIEW IF EXISTS `enterprise.reporting.active_customers`;
-DROP MATERIALIZED VIEW IF EXISTS `enterprise.reporting.daily_revenue_mv`;
-DROP SEARCH INDEX IF EXISTS customer_text_idx ON `enterprise.crm.customers`;
-DROP VECTOR INDEX IF EXISTS product_embedding_idx ON `enterprise.catalog.product_embeddings`;
-DROP FUNCTION IF EXISTS `enterprise.utils.calculate_vat`;
-DROP TABLE FUNCTION IF EXISTS `enterprise.analytics.get_high_value_customers`;
-DROP PROCEDURE IF EXISTS `enterprise.pipelines.archive_stale_orders`;
-DROP MODEL IF EXISTS `enterprise.ml.churn_prediction_model`;
-DROP SCHEMA IF EXISTS `enterprise.temporary_staging` CASCADE;
+DROP TABLE IF EXISTS `enterprise.retail_sales_04_anl.customer_order_fact`;
+DROP VIEW IF EXISTS `enterprise.crm_ident_04_anl.active_customer_vw`;
+DROP MATERIALIZED VIEW IF EXISTS `enterprise.retail_sales_04_anl.daily_revenue_mvw`;
+DROP SEARCH INDEX IF EXISTS customer_text_idx ON `enterprise.crm_ident_04_anl.customer_dim`;
+DROP VECTOR INDEX IF EXISTS product_embedding_idx ON `enterprise.ecom_catalog_05_feat.product_embedding_feat`;
+DROP FUNCTION IF EXISTS `enterprise.fin_tax_04_anl.fn_calculate_vat`;
+DROP TABLE FUNCTION IF EXISTS `enterprise.retail_sales_04_anl.tvf_high_value_customers`;
+DROP PROCEDURE IF EXISTS `enterprise.retail_sales_04_anl.sp_archive_stale_orders`;
+DROP MODEL IF EXISTS `enterprise.crm_intel_06_trn.mdl_churn_prediction`;
+DROP SCHEMA IF EXISTS `enterprise.retail_sales_02_str` CASCADE;
 ```
 
 ---

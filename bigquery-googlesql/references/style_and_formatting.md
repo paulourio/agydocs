@@ -5,19 +5,19 @@ This document provides a technical specification of the GoogleSQL code style con
 ```sql
 WITH
   high_value_orders AS (
-    SELECT customer_id, SUM(order_amount) AS total_spend
-      FROM `enterprise.sales.orders`
-     WHERE order_status = 'COMPLETED'
-       AND transaction_date >= '2026-01-01'
+    SELECT customer_id, SUM(order_amt) AS spend_tot_amt
+      FROM `enterprise.retail_sales_04_anl.order_fact`
+     WHERE order_status_cd = 'COMPLETED'
+       AND transaction_dt >= '2026-01-01'
      GROUP BY customer_id
-    HAVING total_spend > 1000.00
+    HAVING spend_tot_amt > 1000.00
   )
-SELECT c.customer_id, c.customer_name, h.total_spend
+SELECT c.customer_id, c.customer_nm, h.spend_tot_amt
   FROM high_value_orders AS h
        INNER JOIN
-       `enterprise.sales.customers` AS c
+       `enterprise.retail_sales_04_anl.customer_dim` AS c
        ON h.customer_id = c.customer_id
- ORDER BY h.total_spend DESC
+ ORDER BY h.spend_tot_amt DESC
 ```
 
 ---
@@ -61,20 +61,20 @@ The formatter aligns primary SQL clauses along a right-aligned keyword gutter so
 | `ORDER BY` | 1 | 2–9 | 1 space | Column 11 |
 
 ```sql
-SELECT order_id, customer_id, total_amount
-  FROM `retail.orders`
- WHERE total_amount > 50.00
-   AND order_status = 'COMPLETED'
+SELECT order_id, customer_id, order_amt
+  FROM `retail_sales_04_anl.order_fact`
+ WHERE order_amt > 50.00
+   AND order_status_cd = 'COMPLETED'
 ```
 
 Under mixed `OR` disjunctions, `bqfmt` aligns condition expressions at column 12:
 
 ```sql
-SELECT order_id, customer_id, total_amount
-  FROM `retail.orders`
- WHERE     total_amount > 50.00
-       AND order_status = 'COMPLETED'
-    OR is_priority_customer = TRUE
+SELECT order_id, customer_id, order_amt
+  FROM `retail_sales_04_anl.order_fact`
+ WHERE     order_amt       > 50.00
+       AND order_status_cd = 'COMPLETED'
+    OR is_priority_customer_ind = TRUE
 ```
 
 For multi-line column projections exceeding four attributes, the first column identifier follows `SELECT `, and each subsequent attribute indents by seven spaces to start at column 8:
@@ -82,35 +82,36 @@ For multi-line column projections exceeding four attributes, the first column id
 ```sql
 SELECT order_id,
        customer_id,
-       order_amount,
-       order_status
-  FROM `retail.orders`
- WHERE total_amount > 50.00
-   AND order_status = 'COMPLETED'
+       order_amt,
+       order_status_cd,
+       order_dt
+  FROM `retail_sales_04_anl.order_fact`
+ WHERE order_amt > 50.00
+   AND order_status_cd = 'COMPLETED'
 ```
 
 ### 2.2 Join Clause Structuring
 Multi-line join expressions indent under the primary `FROM` relation to preserve parent-child hierarchy. The join operator indents by seven spaces, placing its text in line with the target table name declared in the preceding clause (column 8). The joined relation appears on the subsequent line with identical seven-space indentation, followed by the `ON` predicate starting on the next line with seven-space indentation.
 
 ```sql
-SELECT o.order_id, c.customer_name
-  FROM `retail.orders` AS o
+SELECT o.order_id, c.customer_nm
+  FROM `retail_sales_04_anl.order_fact` AS o
        INNER JOIN
-       `retail.customers` AS c
+       `retail_sales_04_anl.customer_dim` AS c
        ON o.customer_id = c.customer_id
 ```
 
 ### 2.3 Conditional Expression Formatting
-The `indent_case_when = true` setting indents conditional branches inside `CASE` expressions. The `CASE` keyword occupies its own line or follows an existing projection comma. Each subsequent `WHEN ... THEN` condition indents by two spaces relative to `CASE`. The `ELSE` token indents to align beneath the `THEN` result column, and the concluding `END` token aligns flush with the opening `CASE`.
+The `indent_case_when = true` setting indents conditional branches inside `CASE` expressions. The `CASE` keyword occupies its own line or follows an existing projection comma. Simple scalar `WHEN condition THEN result` branches indent by two spaces relative to `CASE` on a single line (whereas `bqfmt` wraps subscripted or compound conditions across `WHEN` and `THEN` lines). The `ELSE` token indents to align beneath the `THEN` result column, and the concluding `END` token aligns flush with the opening `CASE`.
 
 ```sql
 SELECT order_id,
        CASE
-         WHEN total_amount >= 1000.00 THEN 'TIER_1'
-         WHEN total_amount >= 500.00  THEN 'TIER_2'
-                                      ELSE 'STANDARD'
-       END AS customer_tier
-  FROM `retail.orders`
+         WHEN order_amt >= 1000.00 THEN 'TIER_1'
+         WHEN order_amt >= 500.00  THEN 'TIER_2'
+                                   ELSE 'STANDARD'
+       END AS customer_tier_cd
+  FROM `retail_sales_04_anl.order_fact`
 ```
 
 ### 2.4 Single-Line Projection Limit
@@ -150,17 +151,17 @@ Common Table Expressions must remain readable across complex multi-branch analyt
 ```sql
 WITH
   monthly_revenue AS (
-    SELECT customer_id, SUM(amount) AS revenue
-      FROM `finance.invoices`
-     WHERE invoice_date >= '2026-01-01'
+    SELECT customer_id, SUM(invoice_amt) AS revenue_amt
+      FROM `fin_billing_04_anl.invoice_fact`
+     WHERE invoice_dt >= '2026-01-01'
      GROUP BY customer_id
   ),
   customer_tiers AS (
-    SELECT customer_id, tier_name
-      FROM `crm.customers`
-     WHERE is_active = TRUE
+    SELECT customer_id, tier_nm
+      FROM `crm_ident_04_anl.customer_dim`
+     WHERE is_active_ind = TRUE
   )
-SELECT m.customer_id, c.tier_name, m.revenue
+SELECT m.customer_id, c.tier_nm, m.revenue_amt
   FROM monthly_revenue AS m
        INNER JOIN
        customer_tiers AS c
@@ -174,15 +175,15 @@ SELECT m.customer_id, c.tier_name, m.revenue
 Pipe syntax constructs linear data pipelines without nested wrapper subqueries. Each pipe operator starts on a new line with the symbol `|> ` flush against the left margin. Operator keywords render in uppercase, and multi-column extensions indent subsequent expressions to align with the initial assignment. Within aggregate operators, aggregate expressions indent by five spaces with vertical alias alignment, while suffix grouping clauses indent by three spaces.
 
 ```sql
-FROM `enterprise.telemetry.events`
-|> WHERE event_timestamp >= '2026-03-01'
-|> EXTEND JSON_VALUE(payload, '$.user_id') AS parsed_user_id,
-          JSON_VALUE(payload, '$.action')  AS action_type
-|> WHERE action_type IN ('PURCHASE', 'CHECKOUT')
+FROM `enterprise.telem_traffic_01_lnd.event_fact`
+|> WHERE event_ts >= '2026-03-01'
+|> EXTEND JSON_VALUE(payload_txt, '$.user_id') AS parsed_user_id,
+          JSON_VALUE(payload_txt, '$.action')  AS action_cd
+|> WHERE action_cd IN ('PURCHASE', 'CHECKOUT')
 |> AGGREGATE
-     COUNT(*)                       AS total_events,
-     COUNT(DISTINCT parsed_user_id) AS unique_users
-   GROUP AND ORDER BY action_type ASC
+     COUNT(*)                       AS event_tot_qty,
+     COUNT(DISTINCT parsed_user_id) AS unique_user_qty
+   GROUP AND ORDER BY action_cd ASC
 ```
 
 ---
@@ -195,16 +196,16 @@ GoogleSQL supports chained function calls using dot notation (`.`), evaluating s
 When a chained expression contains three or fewer function calls and fits within the 120-character line boundary, format the entire chain on a single line. The initial identifier or expression must sit inside parentheses.
 
 ```sql
-SELECT customer_id, (customer_name).TRIM().UPPER() AS normalized_name
-  FROM `retail.customers`
+SELECT customer_id, (customer_nm).TRIM().UPPER() AS normalized_customer_nm
+  FROM `retail_sales_04_anl.customer_dim`
 ```
 
 ### 5.2 Deep Transformations
 When combining multiple transformations, chain scalar methods consecutively without nested wrappers:
 
 ```sql
-SELECT order_id, (raw_payload).JSON_EXTRACT_SCALAR('$.user.email').TRIM().LOWER() AS sanitized_email
-  FROM `telemetry.ingest_logs`
+SELECT order_id, (payload_txt).JSON_EXTRACT_SCALAR('$.user.email').TRIM().LOWER() AS sanitized_email_txt
+  FROM `telem_traffic_01_lnd.ingest_log`
 ```
 
 ---
@@ -218,22 +219,22 @@ Whenever a query computes, aggregates, or transforms `FLOAT64` values, and the r
 
 ```sql
 -- Non-Compliant Form: Exposes IEEE 754 precision artifacts (e.g. 14.200000000000003)
-CREATE OR REPLACE TABLE `finance.monthly_account_summary`
+CREATE OR REPLACE TABLE `fin_ledger_04_anl.monthly_account_agg`
 AS (
   SELECT account_id,
-         AVG(balance)                     AS average_balance,
-         SUM(fee_amount) / SUM(tx_amount) AS fee_ratio
-    FROM `finance.daily_ledger`
+         AVG(balance_amt)           AS avg_balance_amt,
+         SUM(fee_amt) / SUM(tx_amt) AS fee_rt
+    FROM `fin_ledger_04_anl.daily_ledger_fact`
    GROUP BY account_id
 );
 
 -- Corrected Form: Enforces explicit, context-driven output precision
-CREATE OR REPLACE TABLE `finance.monthly_account_summary`
+CREATE OR REPLACE TABLE `fin_ledger_04_anl.monthly_account_agg`
 AS (
   SELECT account_id,
-         ROUND(AVG(balance), 2)                     AS average_balance,
-         ROUND(SUM(fee_amount) / SUM(tx_amount), 4) AS fee_ratio
-    FROM `finance.daily_ledger`
+         ROUND(AVG(balance_amt), 2)                       AS avg_balance_amt,
+         ROUND(SAFE_DIVIDE(SUM(fee_amt), SUM(tx_amt)), 4) AS fee_rt
+    FROM `fin_ledger_04_anl.daily_ledger_fact`
    GROUP BY account_id
 );
 ```
@@ -297,26 +298,27 @@ Files can override directory-level configuration using modeline comments placed 
 
 ```sql
 -- bqfmt: indentation=4,soft_max_cols=100
-SELECT col1, col2
-  FROM `dataset.table`
+SELECT event_id, user_id
+  FROM `telem_traffic_01_lnd.event_fact`
 ```
 
 To instruct `bqfmt` to bypass a specific file, declare the skip modeline.
 
 ```sql
 -- bqfmt: skip
-SELECT col1, col2
-  FROM `dataset.table`
+SELECT event_id, user_id
+  FROM `telem_traffic_01_lnd.event_fact`
 ```
 
 ---
 
 ## 8. Formatter Parser Constraints
 
-Engineers must account for `bqfmt` parsing constraints when applying automated formatting.
+Engineers must account for `bqfmt` parsing constraints and AST serialization hazards when applying automated formatting.
 
+- **Silent AST Stripping on Multi-Level Aggregates and Generated Columns:** Passing multi-level aggregate calls (`AVG(SUM(revenue) GROUP BY DATE(time))`) or `GENERATED ALWAYS AS (...) STORED` column declarations through `bqfmt` exits with return code `0` while **silently stripping** the inner `GROUP BY ... [HAVING ...]` modifier and the `GENERATED ALWAYS AS` expression from the emitted SQL. Any file or snippet containing multi-level aggregations or stored generated columns must declare `-- bqfmt: skip` on line 1.
 - **CTE Grammar Invariant:** In GoogleSQL syntax, Common Table Expression blocks require an opening parenthesis immediately following the `AS` token (`WITH cte AS (...)`).
-- **Search and Vector Index DDL:** BigQuery supports `CREATE SEARCH INDEX` and `CREATE VECTOR INDEX` statements. Because `bqfmt` does not parse these specialized DDL commands, teams manage index definitions through the `bq` CLI or Terraform configurations.
+- **Unsupported Specialized DDL and GQL Constructs:** Because `bqfmt` predates `CREATE SEARCH INDEX`, `CREATE VECTOR INDEX`, `LOAD DATA`, `CREATE PROPERTY GRAPH`, and `GRAPH_TABLE`, protect scripts containing those statements with `-- bqfmt: skip` at line 1 and format surrounding clauses manually to the 8-column gutter standard.
 - **Grammar Clause Ordering:** In GoogleSQL grammar, the `QUALIFY` clause must strictly precede the `WINDOW` clause. Placing `WINDOW` before `QUALIFY` causes `bqfmt` to abort with a syntax error.
 - **Complete Statement Parsing:** The formatter evaluates code using `ParseScript`. Formatting isolated clause fragments produces a syntax error, requiring all test snippets to exist within complete query blocks.
 - **Mandatory Default Style:** Omitting `default_style` from `.bqfmt.toml` causes the formatter to abort with a fatal validation error. Every configuration file must define `default_style = "default"`.

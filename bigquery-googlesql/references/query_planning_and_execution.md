@@ -119,7 +119,7 @@ Each worker slot possesses a finite quota of high-speed memory. When the volume 
 The physical optimizer selects join algorithms based on estimated input cardinalities and data distributions.
 
 ### 4.1 Broadcast Hash Join
-If one table in a join is small (typically under $10\text{ MB} - 100\text{ MB}$), BigQuery selects a broadcast join strategy:
+If one table in a join is small (typically under $100\text{ MB}$ compressed), BigQuery selects a broadcast join strategy:
 - The coordinator broadcasts the small table in its entirety to every worker slot assigned to scan the large table.
 - Each worker loads the small table into an in-memory hash table.
 - Workers stream through the large table, probing the hash table locally.
@@ -172,10 +172,10 @@ In the BigQuery execution plan, data skew exhibits three verifiable symptoms:
 #### 1. Pre-Filtering or Isolating Default Keys
 If non-matching keys (such as `NULL` or `'UNKNOWN'`) are not needed in the final join result, filter them prior to joining:
 ```sql
-SELECT o.order_id, c.customer_name
-  FROM `retail.orders` AS o
+SELECT o.order_id, c.customer_nm
+  FROM `retail_sales_04_anl.order_fact` AS o
        INNER JOIN
-       `retail.customers` AS c
+       `retail_sales_04_anl.customer_dim` AS c
        ON o.customer_id = c.customer_id
  WHERE o.customer_id IS NOT NULL
 ```
@@ -232,11 +232,11 @@ The `timeline` column captures periodic execution snapshots, sampling cluster st
 - **`estimated_runnable_units`:** Units of work ready for scheduling immediately. When `estimated_runnable_units` exceeds `active_units` over sustained snapshots, the query suffers from slot starvation or reservation cap limits.
 
 ### 6.4 Query Governance, Performance Insights, and Acceleration
-The `query_info` struct provides automated engine diagnostics:
-- **`resource_warning`:** Warning text emitted when internal resource thresholds are breached (such as excessive shuffle memory consumption).
-- **`query_hashes.normalized_literals`:** Hexadecimal query fingerprint that ignores literals, formatting, and comments. Enables grouping identical parameterized query patterns across historical runs.
-- **`performance_insights`:** Contains engine advisories highlighting partition pruning omissions, high-cardinality join risks, and shuffle quota saturation.
-- **`bi_engine_statistics.bi_engine_mode`:** Reports `FULL` when memory acceleration succeeds, `PARTIAL` when complex operators fall back to slot workers, and `DISABLED` when queries exceed allocated reservations.
+The `query_info` and `bi_engine_statistics` columns provide automated engine diagnostics:
+- **`query_info.resource_warning`:** Warning text emitted when internal resource thresholds are breached (such as excessive shuffle memory consumption).
+- **`query_info.query_hashes.normalized_literals`:** Hexadecimal query fingerprint that ignores literals, formatting, and comments. Enables grouping identical parameterized query patterns across historical runs.
+- **`query_info.performance_insights`:** Contains engine advisories highlighting partition pruning omissions, high-cardinality join risks, and shuffle quota saturation.
+- **`bi_engine_statistics.bi_engine_mode`:** Top-level record attribute reporting `FULL` when memory acceleration succeeds, `PARTIAL` when complex operators fall back to slot workers, and `DISABLED` when queries exceed allocated reservations.
 
 ---
 
@@ -283,20 +283,20 @@ Analyze an individual query job by unnesting its `job_stages` array:
 SELECT stage.id,
        stage.name,
        stage.slot_ms,
-       stage.end_ms - stage.start_ms                             AS duration_ms,
-       SAFE_DIVIDE(stage.slot_ms, stage.end_ms - stage.start_ms) AS stage_concurrent_slots,
+       stage.end_ms - stage.start_ms                             AS duration_ms_qty,
+       SAFE_DIVIDE(stage.slot_ms, stage.end_ms - stage.start_ms) AS stage_concurrent_slot_val,
        stage.wait_ms_avg,
        stage.wait_ms_max,
        stage.read_ms_avg,
        stage.read_ms_max,
        stage.compute_ms_avg,
        stage.compute_ms_max,
-       SAFE_DIVIDE(stage.compute_ms_max, stage.compute_ms_avg) AS compute_skew_ratio,
+       SAFE_DIVIDE(stage.compute_ms_max, stage.compute_ms_avg) AS compute_skew_rt,
        stage.write_ms_avg,
        stage.write_ms_max,
        stage.records_read,
        stage.records_written,
-       SAFE_DIVIDE(stage.records_written, stage.records_read) AS cardinality_ratio,
+       SAFE_DIVIDE(stage.records_written, stage.records_read) AS cardinality_rt,
        stage.shuffle_output_bytes,
        stage.shuffle_output_bytes_spilled
   FROM `region-us.INFORMATION_SCHEMA.JOBS_BY_PROJECT` AS j
@@ -332,11 +332,11 @@ Identify high-impact queries in the billing project that suffered from memory sp
 SELECT j.job_id,
        j.user_email,
        j.total_slot_ms,
-       TIMESTAMP_DIFF(j.end_time, j.start_time, SECOND)                                    AS duration_seconds,
-       SAFE_DIVIDE(j.total_slot_ms, TIMESTAMP_DIFF(j.end_time, j.start_time, MILLISECOND)) AS avg_slots_consumed,
-       MAX(stage.shuffle_output_bytes_spilled)                                             AS max_stage_spill_bytes,
-       SUM(stage.shuffle_output_bytes_spilled)                                             AS total_job_spill_bytes,
-       MAX(SAFE_DIVIDE(stage.compute_ms_max, stage.compute_ms_avg))                        AS max_stage_compute_skew
+       TIMESTAMP_DIFF(j.end_time, j.start_time, SECOND)                                    AS duration_sec_qty,
+       SAFE_DIVIDE(j.total_slot_ms, TIMESTAMP_DIFF(j.end_time, j.start_time, MILLISECOND)) AS avg_slot_val,
+       MAX(stage.shuffle_output_bytes_spilled)                                             AS max_stage_spill_byte_qty,
+       SUM(stage.shuffle_output_bytes_spilled)                                             AS job_spill_tot_byte_qty,
+       MAX(SAFE_DIVIDE(stage.compute_ms_max, stage.compute_ms_avg))                        AS max_stage_compute_skew_rt
   FROM `region-us.INFORMATION_SCHEMA.JOBS_BY_PROJECT` AS j
        CROSS JOIN
        UNNEST(j.job_stages) AS stage
@@ -344,8 +344,8 @@ SELECT j.job_id,
    AND j.job_type = 'QUERY'
    AND j.end_time IS NOT NULL
  GROUP BY j.job_id, j.user_email, j.total_slot_ms, j.start_time, j.end_time
-HAVING total_job_spill_bytes > 0
- ORDER BY total_job_spill_bytes DESC
+HAVING job_spill_tot_byte_qty > 0
+ ORDER BY job_spill_tot_byte_qty DESC
  LIMIT 25
 ```
 

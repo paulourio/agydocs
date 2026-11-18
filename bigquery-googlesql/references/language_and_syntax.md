@@ -4,13 +4,13 @@ This document provides a technical specification of the GoogleSQL declarative qu
 
 ```sql
 -- Canonical GoogleSQL Classic Query Structure
-SELECT customer_id, SUM(order_amount) AS total_revenue
-  FROM `project.dataset.orders`
- WHERE order_status = 'COMPLETED'
+SELECT customer_id, SUM(order_amt) AS revenue_tot_amt
+  FROM `corp-prod.retail_sales_04_anl.order_fact`
+ WHERE order_status_cd = 'COMPLETED'
  GROUP BY customer_id
-HAVING total_revenue > 1000.00
- ORDER BY total_revenue DESC
- LIMIT 50;
+HAVING revenue_tot_amt > 1000.00
+ ORDER BY revenue_tot_amt DESC
+ LIMIT 50
 ```
 
 ---
@@ -50,38 +50,39 @@ GoogleSQL provides rich modifiers that alter tuple construction, array handling,
 
 ### 2.1 Projection Modifiers
 - **`SELECT * EXCEPT (col1, col2)`:** Projects all columns while omitting explicitly excluded identifiers.
-- **`SELECT * REPLACE (expression AS col1)`:** Projects all columns, substituting the value of `col1` with the evaluated expression.
+- **`SELECT * REPLACE (expression AS col1)`:** Projects all columns, substituting the value of `col1` with the evaluated expression. Both `EXCEPT` and `REPLACE` chain directly onto a single `*` wildcard without duplicating columns.
 - **`SELECT AS STRUCT`:** Packages the entire projected row into an anonymous or typed `STRUCT` container where column aliases define field names.
-- **`SELECT AS VALUE expression`:** Emits a value table containing a single anonymous column per row, unwrapping the struct or primitive expression directly.
 
 ```sql
-SELECT * EXCEPT(internal_id),
-       *
+SELECT * EXCEPT(internal_id)
        REPLACE(
-         quantity * unit_price AS total_price
+         ROUND(item_qty * unit_price_amt, 2) AS total_price_amt
        )
-  FROM `retail.inventory`;
+  FROM `enterprise.retail_sales_04_anl.inventory_fact`;
 
 SELECT AS STRUCT
-       order_id, customer_id, order_total
-  FROM `retail.orders`;
+       order_id, customer_id, order_amt
+  FROM `enterprise.retail_sales_04_anl.order_fact`;
 ```
 
 ### 2.2 Relational Join Topologies
 - **Standard Joins:** Supports `[INNER] JOIN`, `LEFT [OUTER] JOIN`, `RIGHT [OUTER] JOIN`, `FULL [OUTER] JOIN`, and `CROSS JOIN`.
-- **Correlated Subquery Joins:** GoogleSQL does not support the `LATERAL` keyword. To execute correlated subqueries that reference outer columns for each row, combine `CROSS JOIN` or `LEFT JOIN` with `UNNEST(ARRAY(SELECT AS STRUCT ...))`:
+- **Correlated Row-Wise Subquery Joins:** Execute correlated per-row subqueries that reference outer columns by combining `CROSS JOIN` or `LEFT JOIN` with `UNNEST(ARRAY(SELECT AS STRUCT ...))`:
 
 ```sql
-SELECT a.account_id, recent_tx.transaction_id, recent_tx.amount
-  FROM `finance.accounts` AS a
+SELECT a.account_id, recent_tx.transaction_id, recent_tx.transaction_amt
+  FROM `enterprise.fin_ledger_04_anl.account_dim` AS a
        CROSS JOIN
-       UNNEST(ARRAY(
-         SELECT AS STRUCT tx.transaction_id, tx.amount
-           FROM `finance.transactions` AS tx
-          WHERE tx.account_id = a.account_id
-          ORDER BY tx.transaction_timestamp DESC
-          LIMIT 3
-       )) AS recent_tx;
+       UNNEST(
+         ARRAY(
+           SELECT AS STRUCT
+                  tx.transaction_id, tx.transaction_amt
+             FROM `enterprise.fin_ledger_04_anl.transaction_fact` AS tx
+            WHERE tx.account_id = a.account_id
+            ORDER BY tx.transaction_ts DESC
+            LIMIT 3
+         )
+       ) AS recent_tx
 ```
 
 ### 2.3 Array Unnesting, Offsets, and Subscripting
@@ -93,18 +94,16 @@ The `UNNEST` operator flattens an `ARRAY` expression into an independent relatio
 
 ```sql
 -- Unnest with LEFT JOIN to preserve parent rows with empty arrays
-SELECT c.customer_id,
-       t.transaction_id,
-       t.amount
-  FROM `retail.customers` AS c
+SELECT c.customer_id, t.transaction_id, t.transaction_amt
+  FROM `retail_sales_04_anl.customer_dim` AS c
        LEFT JOIN
        UNNEST(c.transactions) AS t;
 
 -- Safe array subscripting protecting against out-of-bounds crashes
 SELECT order_id,
-       items[SAFE_OFFSET(0)].sku         AS primary_sku,
-       items[SAFE_ORDINAL(1)].unit_price AS primary_price
-  FROM `retail.orders`;
+       items[SAFE_OFFSET(0)].sku_cd          AS primary_sku_cd,
+       items[SAFE_ORDINAL(1)].unit_price_amt AS primary_price_amt
+  FROM `retail_sales_04_anl.order_fact`;
 ```
 
 ### 2.4 Reshaping Operators: `PIVOT` and `UNPIVOT`
@@ -113,28 +112,33 @@ SELECT order_id,
 
 ```sql
 -- PIVOT: Reshapes quarterly sales into distinct columns
-SELECT product_category,
-       total_sales_q1,
-       total_sales_q2,
-       total_sales_q3,
-       total_sales_q4
+SELECT product_category_cd,
+       q1_sales_amt,
+       q2_sales_amt,
+       q3_sales_amt,
+       q4_sales_amt
   FROM (
-         SELECT product_category, sales_amount, sales_quarter
-           FROM `retail.quarterly_sales`
+         SELECT product_category_cd, sales_amt, sales_quarter_cd
+           FROM `retail_sales_04_anl.quarterly_sales_agg`
        )
        PIVOT (
-         SUM(sales_amount) AS total_sales
-         FOR sales_quarter IN ('Q1', 'Q2', 'Q3', 'Q4')
+         SUM(sales_amt)
+         FOR sales_quarter_cd IN (
+           'Q1' AS q1_sales_amt,
+           'Q2' AS q2_sales_amt,
+           'Q3' AS q3_sales_amt,
+           'Q4' AS q4_sales_amt
+         )
        );
 
 -- UNPIVOT: Normalizes column metrics into row tuples
-SELECT product_id, quarter_code, revenue
-  FROM `retail.matrix_sales`
+SELECT product_id, quarter_cd, revenue_amt
+  FROM `retail_sales_04_anl.matrix_sales_agg`
        UNPIVOT (
-         revenue
-         FOR quarter_code IN (
-           q1_rev AS 'Q1',
-           q2_rev AS 'Q2'
+         revenue_amt
+         FOR quarter_cd IN (
+           q1_revenue_amt AS 'Q1',
+           q2_revenue_amt AS 'Q2'
          )
        );
 ```
@@ -144,9 +148,9 @@ The `TABLESAMPLE` operator reduces scan volume by reading a probabilistic sample
 - **`SYSTEM (percentage PERCENT)`:** Selects physical data blocks randomly from Capacitor storage, delivering high scan throughput over petabyte tables without decoding unselected blocks.
 
 ```sql
-SELECT event_id, user_id, event_payload
-  FROM `telemetry.raw_events`
-       TABLESAMPLE SYSTEM (1.0 PERCENT);
+SELECT event_id, user_id, payload_json
+  FROM `telem_traffic_01_lnd.raw_event_jnl`
+       TABLESAMPLE SYSTEM (1.0 PERCENT)
 ```
 
 ### 2.6 `MATCH_RECOGNIZE` Row Pattern Recognition
@@ -159,23 +163,23 @@ Performs regular-expression pattern matching across partitioned, ordered streams
 
 ```sql
 -- bqfmt: skip
-SELECT ticker,
-       first_price,
-       peak_price,
-       trough_price
-  FROM `finance.stock_ticks`
+SELECT ticker_cd,
+       first_price_amt,
+       peak_price_amt,
+       trough_price_amt
+  FROM `fin_market_02_str.stock_tick_jnl`
        MATCH_RECOGNIZE (
-         PARTITION BY ticker
-         ORDER BY tick_time
+         PARTITION BY ticker_cd
+         ORDER BY tick_ts
          MEASURES
-           FIRST(price) AS first_price,
-           MAX(price)   AS peak_price,
-           LAST(price)  AS trough_price
+           FIRST(price_amt) AS first_price_amt,
+           MAX(price_amt)   AS peak_price_amt,
+           LAST(price_amt)  AS trough_price_amt
          AFTER MATCH SKIP PAST LAST ROW
          PATTERN (up+ down+)
          DEFINE
-           up   AS price > PREV(price),
-           down AS price < PREV(price)
+           up   AS price_amt > PREV(price_amt),
+           down AS price_amt < PREV(price_amt)
        );
 ```
 
@@ -187,34 +191,34 @@ GoogleSQL supports chained function calls using the dot (`.`) character. This sy
 
 ```sql
 -- Nested Function Calls (Inside-Out)
-SELECT UPPER(TRIM(REGEXP_REPLACE(user_email, r'@.*', ''))) AS username
-  FROM `enterprise.identity.users`;
+SELECT UPPER(TRIM(REGEXP_REPLACE(email_txt, r'@.*', ''))) AS user_nm
+  FROM `enterprise.core_ident_04_anl.user_dim`;
 
 -- Chained Function Evaluation (Left-to-Right)
-SELECT (user_email).REGEXP_REPLACE(r'@.*', '').TRIM().UPPER() AS username
-  FROM `enterprise.identity.users`;
+SELECT (email_txt).REGEXP_REPLACE(r'@.*', '').TRIM().UPPER() AS user_nm
+  FROM `enterprise.core_ident_04_anl.user_dim`;
 ```
 
 ### 3.1 Evaluation Mechanics and Argument Passing
 In a chained call, each function treats the output of the preceding expression as its first positional argument. Subsequent function parameters declared within the invocation parentheses map to the second, third, and remaining positions of the target signature.
 
 ```sql
--- Equivalent: SUBSTR(CONCAT(prefix, base_token), 1, 8)
-SELECT (prefix).CONCAT(base_token).SUBSTR(1, 8) AS short_token
-  FROM `enterprise.security.keys`;
+-- Equivalent: SUBSTR(CONCAT(prefix_cd, base_token_cd), 1, 8)
+SELECT (prefix_cd).CONCAT(base_token_cd).SUBSTR(1, 8) AS short_token_cd
+  FROM `enterprise.core_sec_02_str.key_ref`
 ```
 
 ### 3.2 Syntactic Invariants and Requirements
 Chained function calls must satisfy explicit parser rules:
 
-- **Initial Expression Parenthesization:** If the chain originates from a column identifier, system variable, or literal value, the opening expression must be enclosed in parentheses. For example, `(customer_name).TRIM()` is valid, whereas `customer_name.TRIM()` triggers a syntax error because the parser treats the dot as a struct field navigation token. Subsequent functions in the chain do not require input parentheses.
+- **Initial Expression Parenthesization:** If the chain originates from a column identifier, system variable, or literal value, the opening expression must be enclosed in parentheses. For example, `(customer_nm).TRIM()` is valid, whereas `customer_nm.TRIM()` triggers a syntax error because the parser treats the dot as a struct field navigation token. Subsequent functions in the chain do not require input parentheses.
 - **Positional Expression Constraint:** The target function must take at least one argument, and its first parameter must accept a value expression. Functions requiring table descriptors, machine learning models, or connection paths cannot appear in scalar chains.
 - **Standard Call Syntax Only:** The function must adhere to standard comma-separated parameter syntax. Language constructs using specialized keywords (such as `CAST(x AS TYPE)`, `EXTRACT(part FROM x)`, or `CASE ... END`) cannot participate in chained calls.
-- **Multi-Part Function Names:** Functions scoped under namespace prefixes (such as the `SAFE.` error-suppression prefix or user-defined routines) require the function name itself to sit inside parentheses:
+- **Multi-Part Function Names:** Functions scoped under namespace prefixes (such as the `SAFE.` error-suppression prefix or dataset-qualified routines) require the function name itself to sit inside parentheses:
   ```sql
-SELECT (account_balance).(SAFE.SQRT)()              AS root_balance,
-       (event_payload).(analytics.extract_geo_ip)() AS geo_location
-  FROM `enterprise.finance.accounts`;
+  SELECT (balance_amt).(SAFE.SQRT)().ROUND(4)                     AS sqrt_balance_val,
+         (payload_txt).(telem_traffic_02_str.fn_extract_geo_ip)() AS geo_location_cd
+    FROM `enterprise.fin_ledger_04_anl.account_dim`
   ```
 
 ### 3.3 Aggregate Functions in Chains
@@ -222,10 +226,10 @@ Chained function syntax operates across aggregate functions in grouping and wind
 
 ```sql
 SELECT department_id,
-       (employee_id).COUNT(DISTINCT) AS distinct_staff,
-       (salary).AVG().ROUND(2)       AS average_salary
-  FROM `enterprise.corp.employees`
- GROUP BY department_id;
+       (employee_id).COUNT(DISTINCT) AS distinct_employee_qty,
+       (salary_amt).AVG().ROUND(2)   AS avg_salary_amt
+  FROM `enterprise.core_hr_04_anl.employee_dim`
+ GROUP BY department_id
 ```
 
 ### 3.4 Distinction from Pipe Syntax (`|>`)
@@ -236,12 +240,12 @@ Engineers must separate chained function calls from BigQuery Pipe Syntax (`|>`):
 Both mechanisms complement each other within unified query pipelines:
 
 ```sql
-FROM `enterprise.retail.orders`
-|> WHERE order_status = 'COMPLETED'
-|> EXTEND (order_notes).TRIM().UPPER()                    AS clean_notes,
-          (order_amount * (1.0 - discount_rate)).ROUND(2) AS final_amount
-|> AGGREGATE (final_amount).SUM().ROUND(2) AS total_revenue
-   GROUP BY clean_notes;
+FROM `enterprise.retail_sales_04_anl.order_fact`
+|> WHERE order_status_cd = 'COMPLETED'
+|> EXTEND (order_note_txt).TRIM().UPPER()            AS clean_note_txt,
+          (order_amt * (1.0 - discount_rt)).ROUND(2) AS final_order_amt
+|> AGGREGATE (final_order_amt).SUM().ROUND(2) AS revenue_tot_amt
+   GROUP BY clean_note_txt
 ```
 
 ---
@@ -258,12 +262,12 @@ GoogleSQL provides analytical operations for multi-dimensional aggregation and w
 - **`GROUPING(column)`:** Returns `0` if the column is an active grouping element, and `1` if it has been aggregated into a subtotal.
 
 ```sql
-SELECT region,
-       sales_channel,
-       GROUPING(region) AS is_region_subtotal,
-       SUM(revenue)     AS total_revenue
-  FROM `retail.sales`
- GROUP BY ROLLUP (region, sales_channel);
+SELECT region_cd,
+       sales_channel_cd,
+       GROUPING(region_cd) AS is_region_subtotal_ind,
+       SUM(revenue_amt)    AS revenue_tot_amt
+  FROM `retail_sales_04_anl.sales_fact`
+ GROUP BY ROLLUP (region_cd, sales_channel_cd)
 ```
 
 ### 4.2 Window Functions, Frames, and the `QUALIFY` Clause
@@ -280,24 +284,24 @@ This default behaves differently than many developers anticipate when ordering k
 
 ```sql
 SELECT customer_id,
-       order_date,
-       order_amount,
-       SUM(order_amount) OVER (
+       order_dt,
+       order_amt,
+       SUM(order_amt) OVER (
          PARTITION BY customer_id
-             ORDER BY order_date
+             ORDER BY order_dt
               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-       ) AS cumulative_amount
-  FROM `retail.orders`;
+       ) AS cum_order_amt
+  FROM `retail_sales_04_anl.order_fact`;
 
-SELECT customer_id,
+ SELECT customer_id,
         order_id,
-        order_amount,
-        ROW_NUMBER() OVER w AS purchase_rank
-   FROM `retail.orders`
-QUALIFY purchase_rank <= 3
+        order_amt,
+        ROW_NUMBER() OVER w AS purchase_rank_qty
+   FROM `retail_sales_04_anl.order_fact`
+QUALIFY purchase_rank_qty <= 3
  WINDOW w AS (
           PARTITION BY customer_id
-              ORDER BY order_amount DESC
+              ORDER BY order_amt DESC
         );
 ```
 
@@ -307,10 +311,10 @@ GoogleSQL supports multi-level aggregation, allowing an aggregate function to ta
 
 ```sql
 -- bqfmt: skip
-SELECT product,
-       ROUND(AVG(SUM(revenue) GROUP BY DATE(time)), 2) AS avg_daily_sales
-  FROM `enterprise.retail.sales`
- GROUP BY product;
+SELECT product_nm,
+       ROUND(AVG(SUM(revenue_amt) GROUP BY DATE(sale_ts)), 2) AS avg_daily_sales_amt
+  FROM `enterprise.retail_sales_04_anl.sales_fact`
+ GROUP BY product_nm;
 ```
 
 #### 4.3.1 Syntax Grammar
@@ -343,12 +347,12 @@ Multi-level aggregation addresses three primary architectural requirements:
 ```sql
 -- bqfmt: skip
 -- Join deduplication: Evaluates salary once per employee regardless of dependent count
-SELECT ROUND(AVG(ANY_VALUE(e.salary) GROUP BY e.empno), 2) AS avg_employee_salary
-  FROM `enterprise.hr.employees` AS e
+SELECT ROUND(AVG(ANY_VALUE(e.salary_amt) GROUP BY e.employee_id), 2) AS avg_salary_amt
+  FROM `enterprise.core_hr_04_anl.employee_dim` AS e
        INNER JOIN
-       `enterprise.hr.dependents` AS d
-       USING (empno)
- WHERE d.relationship = 'Child';
+       `enterprise.core_hr_04_anl.dependent_dim` AS d
+       USING (employee_id)
+ WHERE d.relationship_cd = 'Child';
 ```
 
 #### 4.3.4 When Not to Use (Architectural Alternatives)
@@ -375,25 +379,23 @@ A recursive CTE computes transitive closures and hierarchical relationships usin
 
 ```sql
 WITH RECURSIVE
-  OrgHierarchy AS (
+  org_hierarchy AS (
     -- Anchor member
-    SELECT employee_id, manager_id, 1 AS organizational_depth
-      FROM `corp.employees`
+    SELECT employee_id, manager_id, 1 AS org_depth_qty
+      FROM `core_hr_04_anl.employee_dim`
      WHERE manager_id IS NULL
-
-    UNION ALL
-
+     UNION ALL
     -- Recursive member
-    SELECT e.employee_id, e.manager_id, h.organizational_depth + 1
-      FROM `corp.employees` AS e
+    SELECT e.employee_id, e.manager_id, h.org_depth_qty + 1
+      FROM `core_hr_04_anl.employee_dim` AS e
            INNER JOIN
-           OrgHierarchy AS h
+           org_hierarchy AS h
            ON e.manager_id = h.employee_id
-     WHERE h.organizational_depth < 20
+     WHERE h.org_depth_qty < 20
   )
-SELECT employee_id, manager_id, organizational_depth
-  FROM OrgHierarchy
- ORDER BY organizational_depth, employee_id;
+SELECT employee_id, manager_id, org_depth_qty
+  FROM org_hierarchy
+ ORDER BY org_depth_qty, employee_id
 ```
 
 *Structural Invariants:*
@@ -403,112 +405,20 @@ SELECT employee_id, manager_id, organizational_depth
 
 ---
 
-## 6. Data Definition Language (DDL) and Table Schemas
-
-GoogleSQL DDL statements declare persistent database objects, storage layout topologies, and analytical routines. For the exhaustive specification covering datasets, persistent tables, views, search and vector indexes, SQL and JavaScript UDFs, TVFs, and schema evolution, consult the [Data Definition Language (DDL) Reference](ddl_reference.md).
-
-### 6.1 `CREATE TABLE` with Partitioning and Clustering
-```sql
-CREATE OR REPLACE TABLE `analytics.user_events`
-(
-  event_id         STRING
-                   NOT NULL,
-  event_timestamp  TIMESTAMP
-                   NOT NULL,
-  user_id          INT64,
-  tenant_id        INT64
-                   NOT NULL,
-  event_attributes JSON,
-  load_date        DATE
-                   NOT NULL
-)
-PARTITION BY load_date
-  CLUSTER BY tenant_id, user_id
-OPTIONS (
-  description               = 'Partitioned user telemetry events',
-  require_partition_filter  = TRUE,
-  partition_expiration_days = 365
-);
-```
-
-### 6.2 Materialized Views
-Materialized views compute query results periodically in the background and expose query rewrite acceleration:
-
-```sql
-CREATE MATERIALIZED VIEW `analytics.daily_revenue_mv`
-PARTITION BY report_date
-  CLUSTER BY tenant_id
-AS (
-  SELECT DATE(event_timestamp) AS report_date,
-         tenant_id,
-         COUNT(*)         AS total_events,
-         SUM(order_value) AS aggregate_revenue
-    FROM `analytics.user_events`
-   GROUP BY report_date, tenant_id
-);
-```
-
----
-
-## 7. Procedural Language and Multi-Statement Scripting
-
-GoogleSQL procedural scripting enables control flow, dynamic query execution, and transactional semantics.
-
-```sql
-DECLARE target_date DATE DEFAULT CURRENT_DATE('UTC') - 1;
-DECLARE affected_rows INT64;
-
-BEGIN
-  CREATE TEMP TABLE DailyStaging
-  AS (
-    SELECT order_id, customer_id, order_amount
-      FROM `retail.raw_orders`
-     WHERE order_date = target_date
-  );
-
-  MERGE INTO `retail.daily_orders` AS target
-  USING DailyStaging AS source
-     ON target.order_id = source.order_id
-   WHEN MATCHED THEN
-        UPDATE SET
-          order_amount = source.order_amount,
-          updated_at   = CURRENT_TIMESTAMP()
-   WHEN NOT MATCHED THEN
-        INSERT
-          (order_id, customer_id, order_amount, updated_at)
-        VALUES
-          (source.order_id, source.customer_id, source.order_amount, CURRENT_TIMESTAMP());
-
-  SET affected_rows = @@row_count;
-EXCEPTION WHEN ERROR THEN
-  RAISE USING MESSAGE = CONCAT('Pipeline failed during date processing: ', @@error.message);
-END;
-```
-
-### 7.1 Control Flow Statements
-- **Variable Declarations:** `DECLARE variable_name TYPE [DEFAULT expression]`.
-- **Assignment:** `SET variable_name = expression`.
-- **Branching:** `IF ... THEN ... ELSEIF ... ELSE ... END IF`.
-- **Iteration:** `LOOP`, `WHILE condition DO`, `REPEAT ... UNTIL`, `FOR var IN (query) DO`.
-- **Dynamic SQL:** `EXECUTE IMMEDIATE dynamic_sql_string [INTO var1, var2] [USING param1, param2]`.
-- **Exception Handling:** `BEGIN ... EXCEPTION WHEN ERROR THEN ... END`.
-
----
-
-## 8. Native JSON Operations and Semi-Structured Data
+## 6. Native JSON Operations and Semi-Structured Data
 
 GoogleSQL provides native binary `JSON` support. This format stores nested data structures efficiently and permits schema-agnostic querying without JSON string re-parsing.
 
-### 8.1 Path Navigation and Subscripting
+### 6.1 Path Navigation and Subscripting
 Engineers extract JSON elements using dot notation or bracket subscripting. Path expressions return values of type `JSON`:
 
 ```sql
 SELECT payload_json.user.id               AS user_json,
        payload_json['user']['address'][0] AS primary_address_json
-  FROM `enterprise.telemetry_01_raw.events_fact`;
+  FROM `enterprise.telem_traffic_01_lnd.event_raw`
 ```
 
-### 8.2 Type Casting and Scalar Extraction
+### 6.2 Type Casting and Scalar Extraction
 Because path navigation yields `JSON` tokens, engineers cast values to SQL primitive types using explicit scalar constructors:
 - `STRING(json_expr)`: Extracts a scalar string without enclosing JSON quotes.
 - `INT64(json_expr)`: Parses numeric JSON integers into 64-bit signed integers.
@@ -516,13 +426,13 @@ Because path navigation yields `JSON` tokens, engineers cast values to SQL primi
 - `BOOL(json_expr)`: Converts JSON booleans into SQL booleans.
 
 ```sql
-SELECT STRING(payload_json.user.email) AS user_email,
-       INT64(payload_json.user.age)    AS user_age,
+SELECT STRING(payload_json.user.email) AS email_txt,
+       INT64(payload_json.user.age)    AS age_qty,
        BOOL(payload_json.is_active)    AS active_ind
-  FROM `enterprise.telemetry_01_raw.events_fact`;
+  FROM `enterprise.telem_traffic_01_lnd.event_raw`
 ```
 
-### 8.3 Safe Parsing and Lax Conversion Functions
+### 6.3 Safe Parsing and Lax Conversion Functions
 - **`PARSE_JSON(string_expr)`:** Parses a JSON-formatted string into native `JSON`. If the string is malformed, evaluation fails.
 - **`SAFE.PARSE_JSON(string_expr)`:** Returns `NULL` if the input string contains invalid JSON syntax.
 - **`JSON_VALUE(json_expr [, json_path])`:** Extracts a scalar value as SQL `STRING`.
@@ -534,24 +444,25 @@ SELECT STRING(payload_json.user.email) AS user_email,
 - **`LAX_BOOL(json_expr)`:** Parses boolean literals or string boolean tokens into SQL `BOOL`.
 - **`LAX_FLOAT64(json_expr)`:** Parses floating-point numbers or numeric strings into SQL `FLOAT64`.
 
-### 8.4 Array Unnesting with JSON
+### 6.4 Array Unnesting with JSON
 Engineers combine `JSON_QUERY_ARRAY()` with `UNNEST()` to iterate over dynamic JSON collections:
 
 ```sql
-SELECT event_id,
+SELECT e.event_id,
        STRING(item.sku) AS sku_cd,
        INT64(item.qty)  AS item_qty
-  FROM `enterprise.telemetry_01_raw.events_fact`,
-       UNNEST(JSON_QUERY_ARRAY(payload_json.items)) AS item;
+  FROM `enterprise.telem_traffic_01_lnd.event_raw` AS e
+       LEFT JOIN
+       UNNEST(JSON_QUERY_ARRAY(e.payload_json.items)) AS item
 ```
 
 ---
 
-## 9. Type Casting Semantics, Rounding, and Precision Controls
+## 7. Type Casting Semantics, Rounding, and Precision Controls
 
 GoogleSQL enforces strict type safety and deterministic casting semantics across integer, floating-point, and high-precision decimal domains.
 
-### 9.1 `CAST(... AS INT64)` Rounding vs. Truncation
+### 7.1 `CAST(... AS INT64)` Rounding vs. Truncation
 In GoogleSQL, casting fractional values or fixed-point decimals to integers does not truncate toward zero. The specification mandates **round-half-away-from-zero**:
 - The expression `CAST(1.4 AS INT64)` yields `1`.
 - The expression `CAST(1.5 AS INT64)` yields `2`.
@@ -560,20 +471,20 @@ In GoogleSQL, casting fractional values or fixed-point decimals to integers does
 If business logic requires truncation toward zero, engineers must explicitly invoke `TRUNC()`:
 ```sql
 -- Rounding (Default GoogleSQL CAST semantics: half-away-from-zero)
-SELECT CAST(1.5 AS INT64) AS rounded_val; -- Returns 2
+SELECT CAST(1.5 AS INT64) AS rounded_val;
 
 -- Truncation (Explicit integer truncation toward zero)
-SELECT CAST(TRUNC(1.5) AS INT64) AS truncated_val; -- Returns 1
+SELECT CAST(TRUNC(1.5) AS INT64) AS truncated_val;
 ```
 
-### 9.2 Safe Casting with `SAFE_CAST`
+### 7.2 Safe Casting with `SAFE_CAST`
 Standard `CAST(expr AS target_type)` triggers a runtime query failure if the input string or value cannot be converted or causes numerical overflow. In contrast, `SAFE_CAST` returns `NULL` when conversion fails:
 ```sql
 SELECT SAFE_CAST('2026-03-01' AS DATE)   AS valid_dt,
-       SAFE_CAST('invalid_date' AS DATE) AS null_dt;
+       SAFE_CAST('invalid_date' AS DATE) AS null_dt
 ```
 
-### 9.3 Numeric Precision and Mantissa Capacity
+### 7.3 Numeric Precision and Mantissa Capacity
 Engineers select numeric representations based on dynamic range and precision requirements:
 
 | Type | Storage Size | Precision Boundaries | Mathematical Semantics |
@@ -585,22 +496,22 @@ Engineers select numeric representations based on dynamic range and precision re
 
 When converting `NUMERIC` to `FLOAT64`, the engine preserves least-significant-bit rounding invariants to ensure IEEE-754 round-to-nearest-even tie-breaking never mistakes inexact quotients for exact halfway points.
 
-### 9.4 Division Operators and Zero Divisor Protection
+### 7.4 Division Operators and Zero Divisor Protection
 GoogleSQL differentiates between floating-point division and integer division:
 - **Floating-Point Division (`/`):** The `/` operator always evaluates floating-point division returning `FLOAT64` (for example, `5 / 2` yields `2.5`).
 - **Integer Division (`DIV`):** For integer division that truncates towards zero and returns an `INT64`, engineers must invoke `DIV(dividend, divisor)`. The expression `DIV(5, 2)` returns `2`.
 - **Zero-Divisor Safety (`SAFE_DIVIDE`):** Dividing by zero via `/` or `DIV()` halts query execution with a runtime `division by zero` error. Use `SAFE_DIVIDE(x, y)` to return `NULL` cleanly when the divisor evaluates to zero or overflow occurs.
 
 ```sql
-SELECT 5 / 2              AS float_div,
-       DIV(5, 2)          AS int_div,
-       SAFE_DIVIDE(10, 0) AS safe_div;
+SELECT 5 / 2              AS float_quotient_val,
+       DIV(5, 2)          AS int_quotient_qty,
+       SAFE_DIVIDE(10, 0) AS safe_quotient_val
 ```
 
-### 9.5 String Concatenation and Null Propagation in `CONCAT`
+### 7.5 String Concatenation and Null Propagation in `CONCAT`
 In GoogleSQL, `CONCAT(str1, str2, ...)` returns `NULL` if any argument evaluates to `NULL`. Concatenating nullable attributes (such as middle initials or secondary address lines) nullifies the entire resulting string. To preserve non-null fragments, wrap nullable columns in `IFNULL(col, '')` or use `FORMAT('%s%s', str1, IFNULL(str2, ''))`.
 
-### 9.6 Temporal Functions, Timezones, and Boundary Crossings
+### 7.6 Temporal Functions, Timezones, and Boundary Crossings
 Production queries in BigQuery execute in UTC by standard engineering policy (`CURRENT_DATE('UTC')`, `CURRENT_TIMESTAMP()`) unless explicitly documented in the query header that logic deliberately operates within a designated local civil timezone (such as `CURRENT_DATE('America/New_York')`).
 
 - **Timezone Drift:** Omitting timezone parameters from `CURRENT_DATE()` defaults to UTC. Depending on the time of day, querying `CURRENT_DATE()` can evaluate to the subsequent calendar date relative to local civil business time.
@@ -609,17 +520,12 @@ Production queries in BigQuery execute in UTC by standard engineering policy (`C
 
 ---
 
-## 10. Data Manipulation Language (DML) and Transactions
+## 8. Related Specifications for DDL, Scripting, and DML
 
-GoogleSQL provides statements to modify rows and execute multi-statement ACID transactions. For the exhaustive specification covering `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE TABLE`, `MERGE` clause matrices, partition boundary pruning, snapshot read isolation, and Capacitor write mechanics, consult the [Data Manipulation Language (DML) and Transactions Reference](dml_and_transactions.md).
-
----
-
-## 11. Related References and Operational Tooling
-
+- **DDL Specifications:** Consult [Data Definition Language (DDL) Reference](ddl_reference.md) for datasets, partitioned/clustered tables, clones, snapshots, materialized views, search/vector indexes, UDFs, and TVFs.
+- **Procedural Scripting:** Consult [Procedural SQL and Scripting](procedural_sql_and_scripting.md) for `BEGIN...END` blocks, `DECLARE`, loops, dynamic `EXECUTE IMMEDIATE`, exception handling, and system variables.
+- **DML and Transactions:** Consult [DML and Transactions Guide](dml_and_transactions.md) for `INSERT`, `UPDATE`, `DELETE`, `MERGE` partition-pruned mutations, and multi-statement ACID transactions.
 - **Pipe Syntax:** Consult [Pipe Query Syntax Reference](pipe_syntax.md) for linear relational pipeline operations.
-- **DDL Specifications:** Consult [DDL Reference](ddl_reference.md) for complete CREATE and ALTER statement matrices.
-- **DML and Transactions:** Consult [DML and Transactions Guide](dml_and_transactions.md) for data mutation semantics.
 - **Query Optimization:** Consult [Query Design and Optimization Framework](query_design_and_optimization.md) for execution cost models.
 - **Machine Learning:** Consult [BigQuery Machine Learning](bigquery_ml.md) for in-database model declarations.
 

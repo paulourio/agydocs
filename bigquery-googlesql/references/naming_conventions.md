@@ -170,7 +170,15 @@ Data science assets store engineered model features, vectorized arrays, and hist
 | `_lbl` | Training Label | Isolated ground-truth binary or continuous target for supervised tasks | `bacen_default_lbl` |
 | `_pred`| Prediction Log | Model inference outputs, probabilities, deciles, and shapley values | `credit_pf_app_v5_pred` |
 
-### 4.5 Reference and Master Data Suffixes
+### 4.5 Observability and Metrics Suffixes (Layer `08_met`)
+
+Observability tables persist pipeline telemetry, service-level indicators, and statistical model drift metrics. The table below defines the metrics layer suffix.
+
+| Suffix | Asset Type | Description | Canonical Example |
+| :--- | :--- | :--- | :--- |
+| `_met` | Metrics Summary | Aggregated pipeline telemetry, SLA metrics, and statistical drift scores | `scorecard_behavioral_psi_met`, `service_metric_met` |
+
+### 4.6 Reference and Master Data Suffixes
 
 Enterprise master data tables provide shared lookup codes and cross-system mappings. The table below outlines master data types.
 
@@ -180,7 +188,7 @@ Enterprise master data tables provide shared lookup codes and cross-system mappi
 | `_ref` | Reference Data | Enterprise-wide regulatory tables, master calendars, or currencies | `brazilian_calendar_ref` |
 | `_map` | Mapping Table | Cross-reference table translating external vendor IDs to internal IDs | `cadpos_bvs_to_nuclea_map` |
 
-### 4.6 Views and Pipeline Control Suffixes
+### 4.7 Views and Pipeline Control Suffixes
 
 Virtual relations and pipeline state markers utilize explicit administrative suffixes. The table below lists these control objects.
 
@@ -229,12 +237,13 @@ Class words define the physical data category and semantic role of each attribut
 | **Chronology** | Timestamp | `TIMESTAMP` | `_ts` | Point in time with microsecond precision (`event_ts`, `created_ts`). |
 | **Measurement**| Amount | `NUMERIC`, `FLOAT64` | `_amt` | Monetary value expressed in currency units (`loan_amt`, `order_amt`). |
 | **Measurement**| Quantity | `INT64` | `_qty`, `_qt` | Count of discrete items or events (`contract_qt`, `installment_qty`). |
+| **Measurement**| Value | `FLOAT64`, `INT64`, `NUMERIC` | `_val` | Continuous score, index, or computed scalar metric (`credit_scorecard_val`, `psi_val`). |
 | **Measurement**| Proportion | `FLOAT64` | `_p` | Bounded fraction between 0.0 and 1.0 (`revolving_spend_p`, `diamonds_p`). |
 | **Measurement**| Ratio | `FLOAT64`, `NUMERIC` | `_rt` | Dimensionless quotient comparing two values (`overdue_rt`, `cc_debt_rt`). |
 | **Measurement**| Rate | `FLOAT64` | `_rate` | Temporal quotient across different units (`savings_growth_rate`). |
 | **Measurement**| Percent | `FLOAT64`, `INT64` | `_pct` | Value scaled to a hundred-point baseline (`cc_debt_pct`). |
 | **Description**| Description | `STRING` | `_desc` | Human-readable explanation of a code or state (`profession_desc`). |
-| **Description**| Text | `STRING` | `_text` | Freeform unstructured notes or narrative content (`transaction_text`). |
+| **Description**| Text | `STRING` | `_txt` | Freeform unstructured notes or narrative content (`transaction_txt`, `feedback_txt`). |
 
 ### 5.3 Nested and Array Fields Naming Grammar
 
@@ -413,12 +422,13 @@ Tasks use abbreviated tokens to constrain identifier lengths within orchestratio
 | `core_banking` | `core` | `ledger` | `ledg` | `denorm_core_ledg_account_balance` |
 | `payments` | `pay` | `pix` | `pix` | `unify_pay_pix_clearing_records` |
 | `payments` | `pay` | `transfers` | `trf` | `ingest_pay_trf_ted_settlement` |
-| `credit` | `cred` | `cards` | `card` | `build_cred_card_statement_fact` |
-| `credit` | `cred` | `loans` | `loan` | `clean_cred_loan_contract_documents`|
+| `lending` | `lend` | `cards` | `card` | `build_lend_card_statement_fact` |
+| `lending` | `lend` | `loans` | `loan` | `clean_lend_loan_contract_documents`|
+| `credit` | `cred` | `scoring` | `scor` | `predict_cred_scor_origination_v5` |
 | `risk` | `risk` | `credit_risk` | `crisk`| `compute_fea_risk_crisk_behavioral_30d`|
 | `external_data`| `ext` | `bureau` | `bur` | `fetch_ext_bur_serasa_score` |
 | `external_data`| `ext` | `regulatory` | `reg` | `ingest_ext_reg_bacen_scr_monthly` |
-| `fraud_prevention`| `frd` | `transactional`| `trx` | `score_frd_trx_pix_high_amount` |
+| `fraud_prevention`| `frd` | `transactional_fraud`| `trx` | `score_frd_trx_pix_high_amount` |
 
 ---
 

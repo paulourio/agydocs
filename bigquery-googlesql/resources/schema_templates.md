@@ -11,7 +11,7 @@ This document provides JSON schema definitions conforming to the BigQuery `Table
     "description": "Primary UUID key"
   },
   {
-    "name": "created_at",
+    "name": "created_ts",
     "type": "TIMESTAMP",
     "mode": "REQUIRED"
   }
@@ -50,7 +50,7 @@ The JSON listing below defines a telemetry schema with nested repeated structs a
     "description": "Canonical UUIDv4 event identifier"
   },
   {
-    "name": "event_timestamp",
+    "name": "event_ts",
     "type": "TIMESTAMP",
     "mode": "REQUIRED",
     "description": "UTC timestamp of event creation"
@@ -68,13 +68,13 @@ The JSON listing below defines a telemetry schema with nested repeated structs a
     "description": "Internal customer identifier"
   },
   {
-    "name": "event_type",
+    "name": "event_type_cd",
     "type": "STRING",
     "mode": "REQUIRED",
     "description": "Categorical event classification (e.g. LOGIN, CHECKOUT)"
   },
   {
-    "name": "payload",
+    "name": "payload_json",
     "type": "JSON",
     "mode": "NULLABLE",
     "description": "Semi-structured schema-less operational payload"
@@ -92,12 +92,12 @@ The JSON listing below defines a telemetry schema with nested repeated structs a
         "description": "Unique SKU identifier"
       },
       {
-        "name": "quantity",
+        "name": "item_qty",
         "type": "INTEGER",
         "mode": "REQUIRED"
       },
       {
-        "name": "unit_price",
+        "name": "unit_price_amt",
         "type": "NUMERIC",
         "mode": "REQUIRED",
         "roundingMode": "ROUND_HALF_AWAY_FROM_ZERO"
@@ -111,7 +111,7 @@ The JSON listing below defines a telemetry schema with nested repeated structs a
     ]
   },
   {
-    "name": "user_email",
+    "name": "user_email_txt",
     "type": "STRING",
     "mode": "NULLABLE",
     "description": "Personally identifiable email address masked by Data Catalog",
@@ -123,8 +123,6 @@ The JSON listing below defines a telemetry schema with nested repeated structs a
   }
 ]
 ```
-
----
 
 ---
 
@@ -217,18 +215,18 @@ OPTIONS (
 
 ## 4. Physical Table Provisioning via BigQuery CLI
 
-Run the  command to create the partitioned table:
+Run the `bq mk` command to create the partitioned table:
 
 ```bash
 # Provision table with Day partitioning, clustering, and enforced partition filters
 bq mk \
   --table \
   --schema=telemetry_schema.json \
-  --time_partitioning_field=event_timestamp \
+  --time_partitioning_field=event_ts \
   --time_partitioning_type=DAY \
   --time_partitioning_expiration=7776000 \
   --require_partition_filter=true \
-  --clustering_fields=tenant_id,event_type,user_id \
+  --clustering_fields=tenant_id,event_type_cd,user_id \
   --description="Production telemetry events table" \
-  enterprise-prod:analytics.user_telemetry
+  enterprise-prod:telem_traffic_01_lnd.user_event_fact
 ```

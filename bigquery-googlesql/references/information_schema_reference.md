@@ -7,14 +7,14 @@ This reference details the GoogleSQL system views in BigQuery. It defines view g
 SELECT job_id,
        user_email,
        total_slot_ms,
-       ROUND(total_bytes_billed / POW(1024, 4), 2) AS billed_terabytes,
+       ROUND(total_bytes_billed / POW(1024, 4), 2) AS billed_tib_val,
        query
   FROM `region-us.INFORMATION_SCHEMA.JOBS_BY_PROJECT`
  WHERE creation_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 24 HOUR)
    AND job_type = 'QUERY'
    AND end_time IS NOT NULL
  ORDER BY total_slot_ms DESC
- LIMIT 10;
+ LIMIT 10
 ```
 
 ---
@@ -59,6 +59,7 @@ All 11 core catalog views support querying at either the dataset level or the re
 | :--- | :--- | :--- |
 | `TABLES` | `dataset.INFORMATION_SCHEMA.TABLES` | `` `region-REGION`.INFORMATION_SCHEMA.TABLES `` |
 | `TABLE_OPTIONS` | `dataset.INFORMATION_SCHEMA.TABLE_OPTIONS` | `` `region-REGION`.INFORMATION_SCHEMA.TABLE_OPTIONS `` |
+| `TABLE_SNAPSHOTS` | `dataset.INFORMATION_SCHEMA.TABLE_SNAPSHOTS` | `` `region-REGION`.INFORMATION_SCHEMA.TABLE_SNAPSHOTS `` |
 | `COLUMNS` | `dataset.INFORMATION_SCHEMA.COLUMNS` | `` `region-REGION`.INFORMATION_SCHEMA.COLUMNS `` |
 | `COLUMN_FIELD_PATHS` | `dataset.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS` | `` `region-REGION`.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS `` |
 | `VIEWS` | `dataset.INFORMATION_SCHEMA.VIEWS` | `` `region-REGION`.INFORMATION_SCHEMA.VIEWS `` |
@@ -66,8 +67,7 @@ All 11 core catalog views support querying at either the dataset level or the re
 | `ROUTINES` | `dataset.INFORMATION_SCHEMA.ROUTINES` | `` `region-REGION`.INFORMATION_SCHEMA.ROUTINES `` |
 | `ROUTINE_OPTIONS` | `dataset.INFORMATION_SCHEMA.ROUTINE_OPTIONS` | `` `region-REGION`.INFORMATION_SCHEMA.ROUTINE_OPTIONS `` |
 | `PARAMETERS` | `dataset.INFORMATION_SCHEMA.PARAMETERS` | `` `region-REGION`.INFORMATION_SCHEMA.PARAMETERS `` |
-| `TABLE_CONSTRAINTS` | `dataset.INFORMATION_SCHEMA.TABLE_CONSTRAINTS` | `` `region-REGION`.INFORMATION_SCHEMA.TABLE_CONSTRAINTS `` |
-| `KEY_COLUMN_USAGE` | `dataset.INFORMATION_SCHEMA.KEY_COLUMN_USAGE` | `` `region-REGION`.INFORMATION_SCHEMA.KEY_COLUMN_USAGE `` |
+| `PROPERTY_GRAPHS` | `dataset.INFORMATION_SCHEMA.PROPERTY_GRAPHS` | `` `region-REGION`.INFORMATION_SCHEMA.PROPERTY_GRAPHS `` |
 
 #### Strictly Dataset-Scoped Views (11 Views)
 The following 11 views prohibit regional qualifiers and require an explicit dataset identifier.
@@ -82,9 +82,9 @@ The following 11 views prohibit regional qualifiers and require an explicit data
 | `VECTOR_INDEXES` | Vector embedding index status and row coverage |
 | `VECTOR_INDEX_COLUMNS` | Columns bound to vector indexes |
 | `VECTOR_INDEX_OPTIONS` | Vector distance types and algorithm options |
-| `CONSTRAINT_COLUMN_USAGE` | Column references in table constraints |
-| `SCHEMATA_LINKS` | Linked dataset connection mappings |
-| `SHARED_DATASET_USAGE` | Analytics Hub shared dataset consumer usage |
+| `TABLE_CONSTRAINTS` | Declared primary and foreign key table constraints |
+| `KEY_COLUMN_USAGE` | Constrained key columns and ordinal positions |
+| `CONSTRAINT_COLUMN_USAGE` | Referenced columns in foreign key constraints |
 
 #### Folder-Scoped Views (6 Views)
 BigQuery provides 6 dedicated views that pool telemetry across all projects grouped under a Google Cloud folder.
@@ -93,10 +93,10 @@ BigQuery provides 6 dedicated views that pool telemetry across all projects grou
 | :--- | :--- |
 | `JOBS_BY_FOLDER` | All executed query and extract jobs in folder |
 | `JOBS_TIMELINE_BY_FOLDER` | Slot millisecond timelines across folder jobs |
-| `STREAMING_BY_FOLDER` | Streaming buffer ingestion metrics across folder |
+| `STREAMING_TIMELINE_BY_FOLDER` | Streaming buffer ingestion metrics across folder |
 | `TABLE_STORAGE_BY_FOLDER` | Storage bytes across folder projects |
-| `TABLE_STORAGE_USAGE_BY_FOLDER` | Daily storage usage in MiB-seconds for folder |
-| `WRITE_API_BY_FOLDER` | Storage Write API traffic across folder projects |
+| `TABLE_STORAGE_USAGE_TIMELINE_BY_FOLDER` | Daily storage usage in MiB-seconds for folder |
+| `WRITE_API_TIMELINE_BY_FOLDER` | Storage Write API traffic across folder projects |
 
 #### Organization-Scoped Views (10 Views)
 BigQuery provides 10 organization-level views that aggregate metrics across every project linked to the parent organization node.
@@ -109,10 +109,10 @@ BigQuery provides 10 organization-level views that aggregate metrics across ever
 | `ORGANIZATION_OPTIONS` | Active configuration options for organization |
 | `ORGANIZATION_OPTIONS_CHANGES` | Audit history of configuration modifications |
 | `RECOMMENDATIONS_BY_ORGANIZATION` | Slot and reservation optimization recommendations |
-| `STREAMING_BY_ORGANIZATION` | Real-time streaming metrics across organization |
+| `STREAMING_TIMELINE_BY_ORGANIZATION` | Real-time streaming metrics across organization |
 | `TABLE_STORAGE_BY_ORGANIZATION` | Total storage footprint across all projects |
-| `TABLE_STORAGE_USAGE_BY_ORGANIZATION` | Daily storage billing tier usage in MiB-seconds |
-| `WRITE_API_BY_ORGANIZATION` | High-throughput Write API streams in organization |
+| `TABLE_STORAGE_USAGE_TIMELINE_BY_ORGANIZATION` | Daily storage billing tier usage in MiB-seconds |
+| `WRITE_API_TIMELINE_BY_ORGANIZATION` | High-throughput Write API streams in organization |
 
 ---
 
@@ -125,17 +125,19 @@ Catalog views expose database object structures, column types, relational keys, 
 | View Name | Scope | Key Columns | Primary Purpose and When to Use |
 | :--- | :--- | :--- | :--- |
 | **`SCHEMATA`** | Regional | `schema_name`, `location`, `default_collation_name` | Audit dataset geographic placement and default collation rules across a region. |
+| **`SCHEMATA_LINKS`** | Regional | `schema_name`, `linked_schema_catalog_name`, `linked_schema_name`, `link_type` | Audit Analytics Hub and linked dataset connection mappings across a region. |
+| **`SHARED_DATASET_USAGE`** | Regional | `dataset_id`, `table_id`, `subscriber_org_number`, `num_rows_processed`, `total_bytes_processed` | Track Analytics Hub shared dataset subscriber consumption at the regional project level. |
 | **`TABLES`** | Dual | `table_name`, `table_type`, `creation_time` | Inventory tables, distinguish views from base tables, and detect stale tables. |
 | **`TABLE_OPTIONS`** | Dual | `table_name`, `option_name`, `option_value` | Verify active table parameters (`require_partition_filter`, expiration). |
 | **`COLUMNS`** | Dual | `column_name`, `ordinal_position`, `data_type`, `is_nullable` | Audit column types, null constraints, and verify schema migrations. |
 | **`COLUMN_FIELD_PATHS`** | Dual | `table_name`, `column_name`, `field_path`, `data_type`, `description`, `rounding_mode`, `policy_tags` | Inspect nested `RECORD` and `STRUCT` subfields, field descriptions, and policy tags without table joins. |
 | **`VIEWS`** | Dual | `table_name`, `view_definition` | Audit SQL query definitions, tracking view dependencies and lineage. |
 | **`MATERIALIZED_VIEWS`** | Dual | `table_name`, `last_refresh_time`, `refresh_watermark` | Check refresh status, staleness gaps, and rewrite eligibility. |
-| **`ROUTINES`** | Dual | `routine_name`, `routine_type`, `language`, `routine_definition` | Catalog SQL UDFs, JavaScript routines, TVFs, and stored procedures. |
+| **`ROUTINES`** | Dual | `routine_name`, `routine_type`, `routine_body`, `external_language`, `routine_definition` | Catalog SQL UDFs, external JavaScript/Python routines, TVFs, and stored procedures. |
 | **`PARAMETERS`** | Dual | `specific_name`, `ordinal_position`, `parameter_name`, `data_type` | Inspect routine argument signatures and return types. |
 | **`SEARCH_INDEXES`** | Dataset | `index_name`, `table_name`, `index_status`, `analyzer` | Track text search index readiness and background build progress. |
 | **`VECTOR_INDEXES`** | Dataset | `index_name`, `table_name`, `index_status`, `coverage_percentage`, `unindexed_row_count`, `total_logical_bytes`, `total_storage_bytes` | Verify vector embedding index build state, coverage percentage, and storage footprint (distance metric lives in `VECTOR_INDEX_OPTIONS`). |
-| **`TABLE_CONSTRAINTS`** | Dual | `constraint_name`, `constraint_type`, `enforced` | Inspect declared `PRIMARY KEY` and `FOREIGN KEY` metadata hints. |
+| **`TABLE_CONSTRAINTS`** | Dataset | `constraint_name`, `table_name`, `constraint_type`, `enforced` | Inspect declared `PRIMARY KEY` and `FOREIGN KEY` metadata hints within a dataset. |
 
 ### 2.2 Operational Use Cases for Catalog Views
 
@@ -170,7 +172,7 @@ Job views expose physical runtime metrics, slot usage, billing volumes, and stag
 | View Name | Scope | Performance Columns | Primary Purpose and When to Use |
 | :--- | :--- | :--- | :--- |
 | **`JOBS_BY_PROJECT`** | Regional | `job_id`, `user_email`, `total_slot_ms`, `total_bytes_billed`, `query`, `error_result`, `cache_hit` | Profile expensive queries, audit billing bytes, and debug failed batch jobs. |
-| **`JOBS_TIMELINE_BY_PROJECT`** | Regional | `period_start`, `job_id`, `period_slot_ms`, `period_estimated_runnable_units` | Detect slot starvation spikes and evaluate reservation sizing. |
+| **`JOBS_TIMELINE_BY_PROJECT`** | Regional | `job_creation_time`, `period_start`, `job_id`, `period_slot_ms`, `period_estimated_runnable_units` | Detect slot starvation spikes and evaluate reservation sizing (partitioned by `job_creation_time`). |
 | **`STREAMING_TIMELINE_BY_PROJECT`** | Regional | `start_timestamp`, `dataset_id`, `table_id`, `total_rows`, `total_input_bytes`, `error_code`, `total_requests` | Monitor 1-minute streaming buffer throughput, byte volumes, and error codes. |
 
 ### 4.2 Operational Guidance for Query Profiling
@@ -187,8 +189,8 @@ Slot pool views expose capacity commitments, tier allocations, and project assig
 
 | View Name | Scope | Key Columns | Primary Purpose and When to Use |
 | :--- | :--- | :--- | :--- |
-| **`RESERVATIONS`** | Regional | `reservation_name`, `edition`, `slot_capacity`, `autoscale_max_slots` | Monitor baseline slots, maximum autoscale limits, and edition features. |
-| **`CAPACITY_COMMITMENTS`** | Regional | `commitment_name`, `plan`, `slot_count`, `state` | Track annual and monthly slot commitments to control budget burn. |
+| **`RESERVATIONS`** | Regional | `reservation_name`, `edition`, `slot_capacity`, `autoscale`, `max_slots` | Monitor baseline slots, `autoscale.max_slots` limits, predictability ceilings, and edition features. |
+| **`CAPACITY_COMMITMENTS`** | Regional | `capacity_commitment_id`, `commitment_plan`, `slot_count`, `state`, `edition` | Track annual and monthly slot commitments to control budget burn. |
 | **`ASSIGNMENTS`** | Regional | `reservation_name`, `assignee_id`, `job_type` | Verify project routing into assigned workload pools. |
 | **`BI_CAPACITIES`** | Regional | `size`, `preferred_tables` | Audit BigQuery BI Engine memory sizing and acceleration rates. |
 
@@ -208,16 +210,16 @@ Engineers execute these production recipes to audit costs, partition layouts, an
 SELECT job_id,
        user_email,
        total_slot_ms,
-       ROUND(total_slot_ms / (1000 * 60 * 60), 2)  AS slot_hours,
-       ROUND(total_bytes_billed / POW(1024, 4), 2) AS billed_tb,
+       ROUND(total_slot_ms / (1000 * 60 * 60), 2)  AS slot_hour_val,
+       ROUND(total_bytes_billed / POW(1024, 4), 2) AS billed_tib_val,
        cache_hit,
-       SUBSTR(query, 1, 100) AS query_preview
+       SUBSTR(query, 1, 100) AS query_preview_txt
   FROM `region-us.INFORMATION_SCHEMA.JOBS_BY_PROJECT`
  WHERE creation_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)
    AND job_type = 'QUERY'
    AND end_time IS NOT NULL
  ORDER BY total_bytes_billed DESC
- LIMIT 20;
+ LIMIT 20
 ```
 
 ### 6.2 Audit Storage Billing Savings: Physical vs. Logical Model
@@ -225,46 +227,44 @@ SELECT job_id,
 ```sql
 SELECT table_schema,
        table_name,
-       ROUND(total_logical_bytes / POW(1024, 3), 2)                    AS logical_gb,
-       ROUND(total_physical_bytes / POW(1024, 3), 2)                   AS physical_gb,
-       ROUND(total_logical_bytes / NULLIF(total_physical_bytes, 0), 2) AS compression_ratio,
-       -- Evaluate projected cost under typical regional pricing ($0.020/GB logical vs $0.040/GB physical)
-       ROUND((total_logical_bytes / POW(1024, 3)) * 0.020, 2)  AS cost_logical_usd,
-       ROUND((total_physical_bytes / POW(1024, 3)) * 0.040, 2) AS cost_physical_usd
+       ROUND(total_logical_bytes / POW(1024, 3), 2)                    AS logical_gib_val,
+       ROUND(total_physical_bytes / POW(1024, 3), 2)                   AS physical_gib_val,
+       ROUND(total_logical_bytes / NULLIF(total_physical_bytes, 0), 2) AS compression_rt,
+       -- Evaluate projected cost under typical regional pricing ($0.020/GiB logical vs $0.040/GiB physical)
+       ROUND((total_logical_bytes / POW(1024, 3)) * 0.020, 2)  AS cost_logical_amt,
+       ROUND((total_physical_bytes / POW(1024, 3)) * 0.040, 2) AS cost_physical_amt
   FROM `region-us.INFORMATION_SCHEMA.TABLE_STORAGE`
  WHERE NOT deleted
-   AND total_logical_bytes > POW(1024, 3) -- Filter active tables larger than 1 GB (exclude dropped tables in time travel)
- ORDER BY logical_gb DESC
- LIMIT 25;
+   AND total_logical_bytes > POW(1024, 3) -- Filter active tables larger than 1 GiB (exclude dropped tables in time travel)
+ ORDER BY logical_gib_val DESC
+ LIMIT 25
 ```
 
 ### 6.3 Detect Partition Skew and Micro-Partition Fragmentation
 
 ```sql
 SELECT table_name,
-       COUNT(partition_id)                                    AS total_partitions,
-       ROUND(AVG(total_rows), 0)                              AS avg_rows_per_partition,
-       ROUND(STDDEV(total_rows), 0)                           AS stddev_rows_per_partition,
-       ROUND(MAX(total_rows) / NULLIF(MIN(total_rows), 0), 2) AS row_skew_factor,
-       ROUND(SUM(total_logical_bytes) / POW(1024, 3), 2)      AS total_gb
-  FROM `enterprise.warehouse.INFORMATION_SCHEMA.PARTITIONS`
+       COUNT(partition_id)                                    AS partition_tot_qty,
+       ROUND(AVG(total_rows), 0)                              AS avg_partition_row_qty,
+       ROUND(STDDEV(total_rows), 0)                           AS std_partition_row_val,
+       ROUND(MAX(total_rows) / NULLIF(MIN(total_rows), 0), 2) AS row_skew_rt,
+       ROUND(SUM(total_logical_bytes) / POW(1024, 3), 2)      AS logical_tot_gib_val
+  FROM `enterprise.retail_sales_04_anl.INFORMATION_SCHEMA.PARTITIONS`
  WHERE partition_id NOT IN ('__NULL__', '__UNPARTITIONED__')
  GROUP BY table_name
-HAVING total_partitions > 30
- ORDER BY row_skew_factor DESC
- LIMIT 20;
+HAVING partition_tot_qty > 30
+ ORDER BY row_skew_rt DESC
+ LIMIT 20
 ```
 
-### 6.4 Find Undocumented Columns Across Gold Marts
+### 6.4 Find Undocumented Columns Across Analytical Marts
 
 ```sql
-SELECT table_name,
-       column_name,
-       field_path,
-       data_type
-  FROM `enterprise.gold_marts.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS`
- WHERE description IS NULL OR description = ''
- ORDER BY table_name, column_name, field_path;
+SELECT table_name, column_name, field_path, data_type
+  FROM `enterprise.retail_sales_04_anl.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS`
+ WHERE description IS NULL
+    OR description = ''
+ ORDER BY table_name, column_name, field_path
 ```
 
 ---
@@ -273,7 +273,7 @@ SELECT table_name,
 
 Enforce scan discipline. Querying system views requires strict scan discipline:
 
-- **Filter on `creation_time`:** Queries targeting job views must supply explicit range predicates over `creation_time` (`WHERE creation_time >= ...`). Omitting this filter scans all historical records in the project, burning scan budget.
+- **Filter on Partition Timestamps:** Queries targeting `JOBS_BY_*` views must supply explicit range predicates over `creation_time`, whereas queries targeting `JOBS_TIMELINE_BY_*` views must filter on `job_creation_time`. Omitting partition filters scans all historical records in the project, burning scan budget.
 - **Regional Qualifier Consistency:** Regional views mandate matching the compute job location to the regional metadata store. Running a query in `us-central1` against `region-us.INFORMATION_SCHEMA.*` triggers cross-region execution errors.
 - **Access Roles:** Inspecting project-level jobs requires BigQuery Resource Admin or Viewer roles. Inspecting enterprise-level views mandates enterprise administrative roles.
 

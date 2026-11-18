@@ -5,14 +5,14 @@ This document provides a seven-step engineering methodology for designing, struc
 ```sql
 -- Optimal Query Blueprint: Partition Pruning, Early Filter, and QUALIFY
  SELECT customer_id,
-        order_date,
-        total_amount
-   FROM `enterprise.orders`
-  WHERE order_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY) -- Prunes partitions
-    AND status = 'COMPLETED'                                    -- Prunes clustered blocks
+        order_dt,
+        order_amt
+   FROM `enterprise.retail_sales_04_anl.order_fact`
+  WHERE order_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY) -- Prunes partitions
+    AND order_status_cd = 'COMPLETED'                         -- Prunes clustered blocks
 QUALIFY ROW_NUMBER() OVER (
           PARTITION BY customer_id
-              ORDER BY total_amount DESC
+              ORDER BY order_amt DESC
         ) <= 3
 ```
 
@@ -91,20 +91,20 @@ By default, BigQuery treats CTEs as non-materialized inline query views.
 BigQuery's query planner evaluates Common Table Expressions dynamically. The optimizer decides whether to inline the subquery expression or cache intermediate tuples into shuffle memory based on subquery cost and cardinality estimates. When an intermediate reduction is heavy and referenced multiple times across disparate joins, create a temporary table (`CREATE TEMP TABLE ... AS SELECT ...`) to guarantee that the computation runs only once.
 
 ```sql
-CREATE TEMP TABLE DailyAggregates
+CREATE TEMP TABLE daily_spend_agg
 AS (
-  SELECT customer_id, SUM(amount) AS daily_spend
-    FROM `retail.transactions`
-   WHERE transaction_date = CURRENT_DATE()
+  SELECT customer_id, SUM(transaction_amt) AS daily_spend_amt
+    FROM `fin_ledger_04_anl.transaction_fact`
+   WHERE transaction_dt = CURRENT_DATE()
    GROUP BY customer_id
 );
 
-SELECT a.customer_id, a.daily_spend, b.credit_limit
-  FROM DailyAggregates AS a
+SELECT a.customer_id, a.daily_spend_amt, b.credit_limit_amt
+  FROM daily_spend_agg AS a
        INNER JOIN
-       `retail.accounts` AS b
+       `fin_ledger_04_anl.account_dim` AS b
        ON a.customer_id = b.customer_id
- WHERE a.daily_spend > b.credit_limit;
+ WHERE a.daily_spend_amt > b.credit_limit_amt;
 ```
 
 ### 2.3 When to Use Temporary Tables
@@ -132,10 +132,10 @@ For exploratory data analysis or dashboards spanning hundreds of millions of rec
 - **`APPROX_TOP_COUNT(x, 10)`:** Returns top $K$ most frequent items using the Space-Saving sketch algorithm.
 
 ```sql
-SELECT APPROX_COUNT_DISTINCT(user_id)        AS estimated_active_users,
-       APPROX_QUANTILES(session_duration, 4) AS duration_quartiles
-  FROM `telemetry.user_sessions`
- WHERE session_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)
+SELECT APPROX_COUNT_DISTINCT(user_id)                AS approx_active_user_qty,
+       APPROX_QUANTILES(session_duration_sec_qty, 4) AS duration_quartiles_arr
+  FROM `telem_traffic_04_anl.user_session_fact`
+ WHERE session_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)
 ```
 
 ### 3.2 BigQuery Search Indexes
@@ -143,9 +143,9 @@ For semi-structured text search over large log tables, regular expressions (`REG
 
 ```sql
 -- Query logs using the indexed SEARCH() function over partition-pruned storage
-SELECT log_timestamp, severity, message
-  FROM `telemetry.application_logs`
- WHERE SEARCH(message, 'NullPointerException `UserAuthService`')
+SELECT log_ts, severity_cd, message_txt
+  FROM `telem_traffic_01_lnd.application_log`
+ WHERE SEARCH(message_txt, 'NullPointerException `UserAuthService`')
 ```
 
 ### 3.3 BI Engine In-Memory Acceleration
@@ -168,9 +168,12 @@ Engineers choose conversion placement by evaluating $R$:
   ```sql
   -- Evaluates CAST once per output group (G times) rather than per row (N times)
   SELECT category_id,
-         CAST(SUM(amount_num) AS FLOAT64) AS category_revenue_num
-    FROM `retail.transactions`
-   GROUP BY category_id;
+         ROUND(
+           CAST(SUM(transaction_amt) AS FLOAT64),
+           2
+         ) AS category_revenue_amt
+    FROM `fin_ledger_04_anl.transaction_fact`
+   GROUP BY category_id
   ```
   Evaluating conversions inside the aggregate (`SUM(CAST(...))`) forces the engine to run $N$ conversion operations during stage 1 input processing. When groups collapse millions of rows into dozens, shuffle savings approach zero, and upfront casting burns slot processing time unnecessarily.
 
@@ -180,9 +183,14 @@ Engineers choose conversion placement by evaluating $R$:
   -- Slims 16-byte NUMERIC down to 8-byte FLOAT64 before cross-network shuffle
   SELECT user_id,
          order_id,
-         SUM(CAST(item_price_num AS FLOAT64)) AS order_total_num
-    FROM `retail.orders`
-   GROUP BY user_id, order_id;
+         ROUND(
+           SUM(
+             CAST(item_price_amt AS FLOAT64)
+           ),
+           2
+         ) AS order_tot_amt
+    FROM `retail_sales_04_anl.order_fact`
+   GROUP BY user_id, order_id
   ```
   Converting 16-byte `NUMERIC` values to 8-byte `FLOAT64` values prior to aggregation slims the intermediate payload emitted into the Jupiter shuffle tier. When shuffle volume is heavy and reduction per worker is minimal, halving wire serialization and compression workloads offsets the upfront CPU conversion cost.
 

@@ -140,7 +140,7 @@ Capacitor evaluates filter expressions directly against compressed and dictionar
 Partitioning divides large tables into discrete physical segments based on a time column, ingestion timestamp, or integer range.
 
 ```
-Table: `analytics.events` (Partitioned by DATE(event_timestamp))
+Table: `telem_traffic_01_lnd.event_fact` (Partitioned by DATE(event_ts))
 Colossus Directory / Metadata Hierarchy:
 ├── Partition 2026-03-01/  -> [stripe_001.cap, stripe_002.cap] (Metadata: Min 00:00, Max 23:59)
 ├── Partition 2026-03-02/  -> [stripe_003.cap, stripe_004.cap]
@@ -157,10 +157,10 @@ Colossus Directory / Metadata Hierarchy:
 
 ### 3.2 Partition Pruning at Query Compilation
 When a query executes, the BigQuery engine analyzes predicates in the `WHERE` clause during logical plan optimization.
-- If the filter contains static constraints on the partitioning column (for example, `WHERE event_date BETWEEN '2026-03-01' AND '2026-03-03'`), the query coordinator consults table metadata.
+- If the filter contains static constraints on the partitioning column (for example, `WHERE event_dt BETWEEN '2026-03-01' AND '2026-03-03'`), the query coordinator consults table metadata.
 - Unmatched partition directories are pruned before worker slot dispatch.
 - **Physical I/O impact:** Workers open and read file footers only for matched partitions. Bytes in unselected partitions contribute zero cost to bytes processed.
-- **Dynamic Partition Pruning:** If the partition filter references a subquery (for example, `WHERE event_date = (SELECT MAX(date) FROM DimDates)`), pruning cannot occur at compilation. BigQuery evaluates the subquery in Stage 1, broadcasts the scalar date, and prunes partitions dynamically at runtime.
+- **Dynamic Partition Pruning:** If the partition filter references a subquery (for example, `WHERE event_dt = (SELECT MAX(calendar_dt) FROM \`core_ref_04_anl.calendar_ref\`)`), pruning cannot occur at compilation. BigQuery evaluates the subquery in Stage 1, broadcasts the scalar date, and prunes partitions dynamically at runtime.
 
 ---
 
@@ -242,14 +242,14 @@ When scripts, sessions, or stored procedures declare temporary tables:
 - **Capacitor Columnar Storage:** Temporary tables use full Capacitor format, applying both Tier 1 columnar encodings (dictionary, RLE, bit-packing) and Tier 2 block compression.
 - **Partitioning and Clustering Support:** Temporary tables support `PARTITION BY` and `CLUSTER BY` specifications. Multi-step workflows benefit from partition pruning and cluster zone map skipping across intermediate steps:
   ```sql
-CREATE TEMP TABLE temp_orders
-PARTITION BY order_date
-  CLUSTER BY customer_id
-AS (
-  SELECT order_id, customer_id, order_date, order_amount
-    FROM `enterprise.analytics.customer_orders`
-   WHERE order_date >= '2026-03-01'
-)
+  CREATE TEMP TABLE temp_order_stg
+  PARTITION BY order_dt
+    CLUSTER BY customer_id
+  AS (
+    SELECT order_id, customer_id, order_dt, order_amt
+      FROM `enterprise.retail_sales_04_anl.customer_order_fact`
+     WHERE order_dt >= '2026-03-01'
+  )
   ```
 - **Storage Lifecycle:** Temporary tables persist for the duration of the multi-statement script or session and automatically expire without persistent storage billing charges.
 
@@ -261,7 +261,7 @@ Queries executed without an explicit destination table store results in anonymou
 ### 6.3 Shuffle Spills to Disk
 When distributed query stages exceed slot memory during large hash joins or aggregations, the execution engine spills shuffle records onto Colossus:
 - **Serialized Compression:** Spilled shuffle buffers are serialized and compressed using lightweight block compression codecs (such as Snappy) to minimize network transfer and Colossus disk write overhead.
-- **Diagnostic Signal:** Positive values for `shuffle_spilled_bytes` in stage execution profiles indicate memory exhaustion requiring query refactoring or slot quota expansion.
+- **Diagnostic Signal:** Positive values for `shuffle_output_bytes_spilled` in stage execution profiles indicate memory exhaustion requiring query refactoring or slot quota expansion.
 
 ---
 

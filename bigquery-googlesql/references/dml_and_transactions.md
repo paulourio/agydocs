@@ -4,42 +4,42 @@ This reference details the GoogleSQL Data Manipulation Language (DML) and multi-
 
 ```sql
 -- Canonical GoogleSQL Batched MERGE Mutation
-MERGE INTO `enterprise.warehouse.customer_orders` AS target
-USING `enterprise.staging.orders_delta` AS source
-   ON     target.order_date = source.order_date
+MERGE INTO `enterprise.retail_sales_04_anl.customer_order_fact` AS target
+USING `enterprise.retail_sales_02_str.order_delta_stg` AS source
+   ON     target.order_dt = source.order_dt
       AND target.order_id = source.order_id
- WHEN MATCHED AND source.action_type = 'CANCEL' THEN
+ WHEN MATCHED AND source.action_cd = 'CANCEL' THEN
       UPDATE SET
-        order_status = 'CANCELLED',
-        updated_at   = CURRENT_TIMESTAMP()
- WHEN MATCHED AND source.action_type = 'UPDATE' THEN
+        order_status_cd = 'CANCELLED',
+        update_ts       = CURRENT_TIMESTAMP()
+ WHEN MATCHED AND source.action_cd = 'UPDATE' THEN
       UPDATE SET
-        order_amount = ROUND(source.order_amount, 2),
-        order_status = source.order_status,
-        updated_at   = CURRENT_TIMESTAMP()
- WHEN NOT MATCHED BY TARGET AND source.action_type = 'INSERT' THEN
+        order_amt       = ROUND(source.order_amt, 2),
+        order_status_cd = source.order_status_cd,
+        update_ts       = CURRENT_TIMESTAMP()
+ WHEN NOT MATCHED BY TARGET AND source.action_cd = 'INSERT' THEN
       INSERT
         (
           order_id,
           customer_id,
-          order_amount,
-          order_status,
-          order_date,
-          updated_at
+          order_amt,
+          order_status_cd,
+          order_dt,
+          update_ts
         )
       VALUES
         (
           source.order_id,
           source.customer_id,
-          ROUND(source.order_amount, 2),
-          source.order_status,
-          source.order_date,
+          ROUND(source.order_amt, 2),
+          source.order_status_cd,
+          source.order_dt,
           CURRENT_TIMESTAMP()
         )
  WHEN NOT MATCHED BY SOURCE AND
-        target.order_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)
+        target.order_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)
       THEN
-      DELETE;
+      DELETE
 ```
 
 ---
@@ -54,21 +54,21 @@ The `INSERT` statement appends rows to target tables using literal value tuples 
 
 ```sql
 -- Multi-row literal insertion
-INSERT INTO `enterprise.warehouse.order_events`
-  (event_id, order_id, event_type, event_time)
+INSERT INTO `enterprise.retail_sales_02_str.order_event_jnl`
+  (event_id, order_id, event_type_cd, event_ts)
 VALUES
   ('evt_101', 'ord_501', 'CREATED', CURRENT_TIMESTAMP()),
      ('evt_102', 'ord_502', 'PAID', CURRENT_TIMESTAMP());
 
 -- Query-driven bulk insertion
-INSERT INTO `enterprise.warehouse.order_summary`
-  (report_date, total_orders, gross_revenue)
-SELECT order_date,
-       COUNT(order_id)             AS total_orders,
-       ROUND(SUM(order_amount), 2) AS gross_revenue
-  FROM `enterprise.warehouse.customer_orders`
- WHERE order_date = CURRENT_DATE() - 1
- GROUP BY order_date;
+INSERT INTO `enterprise.retail_sales_04_anl.order_summary_agg`
+  (report_dt, order_tot_qty, gross_revenue_amt)
+SELECT order_dt,
+       COUNT(order_id)          AS order_tot_qty,
+       ROUND(SUM(order_amt), 2) AS gross_revenue_amt
+  FROM `enterprise.retail_sales_04_anl.customer_order_fact`
+ WHERE order_dt = CURRENT_DATE() - 1
+ GROUP BY order_dt;
 ```
 
 - Target column lists can omit fields that define default values or allow `NULL` states.
@@ -80,17 +80,17 @@ The `UPDATE` statement alters column values in existing rows that satisfy a filt
 
 ```sql
 -- Simple filtered update
-UPDATE `enterprise.warehouse.customer_orders`
-   SET order_status = 'PROCESSED',
-       updated_at   = CURRENT_TIMESTAMP()
- WHERE order_date = CURRENT_DATE() AND order_status = 'PENDING';
+UPDATE `enterprise.retail_sales_04_anl.customer_order_fact`
+   SET order_status_cd = 'PROCESSED',
+       update_ts       = CURRENT_TIMESTAMP()
+ WHERE order_dt = CURRENT_DATE() AND order_status_cd = 'PENDING';
 
 -- Join-style update using a secondary FROM relation
-UPDATE `enterprise.warehouse.customer_orders` AS target
-   SET order_amount = ROUND(source.revised_amount, 2),
-       updated_at   = CURRENT_TIMESTAMP()
-  FROM `enterprise.staging.price_corrections` AS source
- WHERE target.order_id = source.order_id AND target.order_date = source.order_date;
+UPDATE `enterprise.retail_sales_04_anl.customer_order_fact` AS target
+   SET order_amt = ROUND(source.revised_amt, 2),
+       update_ts = CURRENT_TIMESTAMP()
+  FROM `enterprise.retail_sales_02_str.price_correction_stg` AS source
+ WHERE target.order_id = source.order_id AND target.order_dt = source.order_dt;
 ```
 
 - Each assigned target column can appear only once in the `SET` clause.
@@ -101,20 +101,20 @@ UPDATE `enterprise.warehouse.customer_orders` AS target
 The `DELETE` statement purges rows satisfying a filter predicate from target tables:
 
 ```sql
-DELETE FROM `enterprise.warehouse.customer_orders`
- WHERE order_date = '2024-01-01' AND order_status = 'CANCELLED';
+DELETE FROM `enterprise.retail_sales_04_anl.customer_order_fact`
+ WHERE order_dt = '2024-01-01' AND order_status_cd = 'CANCELLED'
 ```
 
 - In GoogleSQL, the `WHERE` clause is mandatory in a `DELETE` statement. Unqualified deletes without a `WHERE` clause trigger compile-time syntax errors. To delete all rows using `DELETE`, provide an unconditional predicate such as `WHERE true`.
 - To clear an entire table, prefer `TRUNCATE TABLE` over an unqualified `DELETE` statement.
-- **Zero-Cost Metadata Partition Deletion:** When a `DELETE` statement targets a partitioned table and the `WHERE` condition aligns strictly with partition boundaries (for example, `WHERE order_date = '2024-01-01'`) without evaluating non-partition column expressions, BigQuery executes the deletion as an instantaneous catalog metadata update. No Capacitor storage blocks are decompressed or rewritten, slot utilization remains negligible, and zero scan bytes are billed.
+- **Zero-Cost Metadata Partition Deletion:** When a `DELETE` statement targets a partitioned table and the `WHERE` condition aligns strictly with partition boundaries (for example, `WHERE order_dt = '2024-01-01'`) without evaluating non-partition column expressions, BigQuery executes the deletion as an instantaneous catalog metadata update. No Capacitor storage blocks are decompressed or rewritten, slot utilization remains negligible, and zero scan bytes are billed.
 
 ### 1.4 `TRUNCATE TABLE` Statement
 
 The `TRUNCATE TABLE` statement empties a table completely without scanning underlying Capacitor files:
 
 ```sql
-TRUNCATE TABLE `enterprise.staging.daily_scratch_buffer`;
+TRUNCATE TABLE `enterprise.retail_sales_02_str.daily_scratch_stg`
 ```
 
 - The engine updates table metadata in the Colossus catalog to reference an empty file set.
@@ -162,14 +162,14 @@ Partitioned tables store data in segmented physical blocks. If an `UPDATE`, `DEL
 
 ```sql
 -- UNOPTIMIZED: Scans all 1,000 table partitions to modify one order
-UPDATE `enterprise.warehouse.customer_orders`
-   SET order_status = 'DELIVERED'
+UPDATE `enterprise.retail_sales_04_anl.customer_order_fact`
+   SET order_status_cd = 'DELIVERED'
  WHERE order_id = 'ORD-98421';
 
 -- OPTIMIZED: Prunes scan down to a single partition
-UPDATE `enterprise.warehouse.customer_orders`
-   SET order_status = 'DELIVERED'
- WHERE order_date = '2026-03-24' AND order_id = 'ORD-98421';
+UPDATE `enterprise.retail_sales_04_anl.customer_order_fact`
+   SET order_status_cd = 'DELIVERED'
+ WHERE order_dt = '2026-03-24' AND order_id = 'ORD-98421';
 ```
 
 ### 3.2 Partition Pruning in `MERGE` Queries
@@ -177,37 +177,35 @@ UPDATE `enterprise.warehouse.customer_orders`
 To prune target partitions during a basic `MERGE` lacking a `WHEN NOT MATCHED BY SOURCE` clause, place partition boundary predicates directly into the `ON` join clause:
 
 ```sql
-MERGE INTO `enterprise.warehouse.customer_orders` AS target
-USING `enterprise.staging.recent_updates` AS source
-   ON     target.order_date = source.order_date
+MERGE INTO `enterprise.retail_sales_04_anl.customer_order_fact` AS target
+USING `enterprise.retail_sales_02_str.recent_update_stg` AS source
+   ON     target.order_dt = source.order_dt
       AND target.order_id = source.order_id
-      AND target.order_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 3 DAY)
+      AND target.order_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 3 DAY)
  WHEN MATCHED THEN
       UPDATE SET
-        target.order_status = source.order_status;
+        target.order_status_cd = source.order_status_cd
 ```
 
-- When the partition column appears on both sides of the equijoin (`target.order_date = source.order_date`), the query planner performs dynamic partition pruning based on the distinct dates present in the source dataset.
-- Adding a static boundary condition (`target.order_date >= DATE_SUB(...)`) ensures that the planner limits the physical scan window before evaluating source rows.
+- When the partition column appears on both sides of the equijoin (`target.order_dt = source.order_dt`), the query planner performs dynamic partition pruning based on the distinct dates present in the source dataset.
+- Adding a static boundary condition (`target.order_dt >= DATE_SUB(...)`) ensures that the planner limits the physical scan window before evaluating source rows.
 - If the table sets `require_partition_filter = TRUE`, any DML query lacking an explicit target partition filter fails during query compilation.
 
 ### 3.3 The Catastrophic `WHEN NOT MATCHED BY SOURCE` Partition Purge Hazard
 
 A destructive failure occurs when combining partition boundary predicates in the `ON` clause with a `WHEN NOT MATCHED BY SOURCE THEN DELETE` or `UPDATE` clause.
 
-Under GoogleSQL join mechanics, any target row where the `ON` predicate evaluates to `FALSE` is classified as `NOT MATCHED BY SOURCE`. If an engineer places a partition boundary like `target.order_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 3 DAY)` in the `ON` clause, every historical partition older than 3 days evaluates to `FALSE`. Consequently, the query engine marks every historical row across the entire table as unmatched by the source relation and purges all historical data.
+Under GoogleSQL join mechanics, any target row where the `ON` predicate evaluates to `FALSE` is classified as `NOT MATCHED BY SOURCE`. If an engineer places a partition boundary like `target.order_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 3 DAY)` in the `ON` clause, every historical partition older than 3 days evaluates to `FALSE`. Consequently, the query engine marks every historical row across the entire table as unmatched by the source relation and purges all historical data.
 
 To safely prune partitions when using `WHEN NOT MATCHED BY SOURCE`:
-1. **Confine `ON` predicates to key equality:** Match on business keys and partition keys (`target.order_date = source.order_date AND target.order_id = source.order_id`).
+1. **Confine `ON` predicates to key equality:** Match on business keys and partition keys (`target.order_dt = source.order_dt AND target.order_id = source.order_id`).
 2. **Attach boundary conditions to the match clause:** Place the partition lookback filter directly on the `WHEN NOT MATCHED BY SOURCE` clause:
-```sql
+```text
 WHEN NOT MATCHED BY SOURCE
-     AND target.order_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 3 DAY)
-THEN DELETE;
+     AND target.order_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 3 DAY)
+THEN DELETE
 ```
-3. **Pre-filter target scope:** Alternatively, supply target partitions via an explicit parameterized array (`target.order_date IN UNNEST(g_target_dates)`).
-
----
+3. **Pre-filter target scope:** Alternatively, supply target partitions via an explicit parameterized array (`target.order_dt IN UNNEST(g_target_dates)`).
 
 ---
 
@@ -245,7 +243,7 @@ SELECT person_bk,
            CAST(IFNULL(active_ind, FALSE) AS STRING)
          )
        ) AS data_hd
-  FROM `enterprise.lend_debt_02_str.customer_debt_rec`;
+  FROM `enterprise.lend_debt_02_str.customer_debt_rec`
 ```
 
 - **Struct Serialization Pattern (Wide or Nested Schemas):**
@@ -262,14 +260,14 @@ SELECT a.person_bk,
                    a.* EXCEPT(person_bk, month_dt))
          )
        ) AS data_hd
-  FROM `enterprise.lend_debt_02_str.customer_debt_rec` AS a;
+  FROM `enterprise.lend_debt_02_str.customer_debt_rec` AS a
 ```
 
 ### 4.3 Mandatory Target Partition Pruning via Parameterized Arrays
 Merging without explicit target partition predicates scans the entire target table across historical years. In recurrent pipelines, declare target partition arrays to restrict scan bounds:
 
 ```sql
-DECLARE g_months ARRAY<DATE> DEFAULT [DATE '2026-03-01', DATE '2026-03-02'];
+DECLARE g_months ARRAY<DATE> DEFAULT [DATE '2026-03-01', DATE '2026-03-02']
 ```
 
 Place the partition predicate first in the `ON` join condition:
@@ -294,7 +292,7 @@ IF
   ) = 0
 THEN
   RETURN;
-END IF;
+END IF
 ```
 
 ### 4.5 Change Tracking via Hash Comparison
@@ -381,16 +379,16 @@ Transactions begin with `BEGIN TRANSACTION` and terminate with `COMMIT TRANSACTI
 
 ```sql
 BEGIN
-  DECLARE transfer_amount FLOAT64 DEFAULT 250.00;
-  DECLARE source_acc STRING DEFAULT 'ACC-101';
-  DECLARE dest_acc STRING DEFAULT 'ACC-202';
+  DECLARE transfer_amt FLOAT64 DEFAULT 250.00;
+  DECLARE src_account_id STRING DEFAULT 'ACC-101';
+  DECLARE dst_account_id STRING DEFAULT 'ACC-202';
 
   BEGIN TRANSACTION;
 
   -- Step 1: Deduct balance from source account
-  UPDATE `enterprise.banking.accounts`
-     SET balance = balance - transfer_amount
-   WHERE account_id = source_acc AND balance >= transfer_amount;
+  UPDATE `enterprise.core_ledger_04_anl.account_dim`
+     SET balance_amt = balance_amt - transfer_amt
+   WHERE account_id = src_account_id AND balance_amt >= transfer_amt;
 
   -- Verify that deduction affected exactly one row
   IF @@row_count != 1 THEN
@@ -398,15 +396,15 @@ BEGIN
   END IF;
 
   -- Step 2: Credit balance to destination account
-  UPDATE `enterprise.banking.accounts`
-     SET balance = balance + transfer_amount
-   WHERE account_id = dest_acc;
+  UPDATE `enterprise.core_ledger_04_anl.account_dim`
+     SET balance_amt = balance_amt + transfer_amt
+   WHERE account_id = dst_account_id;
 
   -- Step 3: Record transaction ledger audit record
-  INSERT INTO `enterprise.banking.ledger`
-    (source_id, dest_id, amount, transfer_time)
+  INSERT INTO `enterprise.core_ledger_04_anl.transfer_jnl`
+    (src_account_id, dst_account_id, transfer_amt, transfer_ts)
   VALUES
-    (source_acc, dest_acc, ROUND(transfer_amount, 2), CURRENT_TIMESTAMP());
+    (src_account_id, dst_account_id, ROUND(transfer_amt, 2), CURRENT_TIMESTAMP());
 
   COMMIT TRANSACTION;
 EXCEPTION WHEN ERROR THEN
@@ -418,7 +416,7 @@ EXCEPTION WHEN ERROR THEN
   END;
 
   RAISE USING MESSAGE = CONCAT('Transaction aborted due to error: ', @@error.message);
-END;
+END
 ```
 
 ### 5.2 Snapshot Read Semantics

@@ -15,14 +15,14 @@ Engineers choose between appending new records with `INTO` or replacing table co
 ```sql
 -- bqfmt: skip
 -- Appending Parquet files with explicit schema mapping
-LOAD DATA INTO `enterprise.warehouse.web_events`
+LOAD DATA INTO `enterprise.telem_traffic_01_lnd.web_event_fact`
 FROM FILES (
   format = 'PARQUET',
   uris   = ['gs://corp-telemetry-prod/events/2026/03/*.parquet']
 );
 
 -- Overwriting existing tables with delimited CSV files and table options
-LOAD DATA OVERWRITE `enterprise.staging.vendor_catalog`
+LOAD DATA OVERWRITE `enterprise.ecom_vendor_02_str.vendor_catalog_stg`
 OPTIONS (
   description = 'Vendor staging catalog loaded from external partner drop'
 )
@@ -41,15 +41,15 @@ When reading external directories arranged by directory key paths (`/year=2026/m
 
 ```sql
 -- bqfmt: skip
-LOAD DATA INTO `enterprise.telemetry.device_logs`
+LOAD DATA INTO `enterprise.telem_device_01_lnd.device_event_log`
 FROM FILES (
   format                    = 'PARQUET',
   uris                      = ['gs://corp-device-telemetry/logs/*'],
   hive_partition_uri_prefix = 'gs://corp-device-telemetry/logs'
 )
 WITH PARTITION COLUMNS (
-  log_year  INT64,
-  log_month INT64
+  log_year_num  INT64,
+  log_month_num INT64
 );
 ```
 
@@ -63,7 +63,7 @@ The `EXPORT DATA` statement streams query results directly into external storage
 
 BigQuery supports exporting query results to multiple external storage and database destinations:
 - **Cloud Storage:** Native exports in `PARQUET`, `CSV`, `JSON` (`NEWLINE_DELIMITED_JSON`), and `AVRO` formats.
-- **Amazon S3 and Azure Blob Storage:** Exports targeting `s3://` or `azure://` bucket paths using BigQuery Omni connections declared with `WITH CONNECTION \`project.region.connection_id\``.
+- **Amazon S3 and Azure Blob Storage:** Exports targeting `s3://` or `azure://` bucket paths using BigQuery Omni connections declared via `WITH CONNECTION project.region.connection_id`.
 - **Operational Databases:** Direct ingestion into Cloud Bigtable (`format = 'CLOUD_BIGTABLE'`), Cloud Spanner (`format = 'CLOUD_SPANNER'`), and AlloyDB (`format = 'ALLOYDB'`).
 - **Streaming Sinks:** Cloud Pub/Sub topics (`format = 'CLOUD_PUBSUB'`) within continuous streaming queries.
 
@@ -82,11 +82,11 @@ OPTIONS (
   overwrite   = TRUE
 )
 AS (
-  SELECT order_id, customer_id, order_dt, order_amount
-    FROM `enterprise.sales.orders_fact`
+  SELECT order_id, customer_id, order_dt, order_amt
+    FROM `enterprise.retail_sales_04_anl.order_fact`
    WHERE order_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
    ORDER BY order_dt DESC
-);
+)
 ```
 
 ### 2.3 Pipe Syntax Integration
@@ -102,47 +102,45 @@ OPTIONS (
   overwrite = TRUE
 )
 AS (
-  FROM `enterprise.sales.orders_fact`
+  FROM `enterprise.retail_sales_04_anl.order_fact`
   |> WHERE order_dt = CURRENT_DATE()
   |> AGGREGATE
-       COUNT(*)          AS order_count,
-       SUM(order_amount) AS total_revenue
+       COUNT(*)       AS order_qty,
+       SUM(order_amt) AS revenue_tot_amt
      GROUP BY store_id
-  |> ORDER BY total_revenue DESC
-);
+  |> ORDER BY revenue_tot_amt DESC
+)
 ```
 
 ---
 
 ## 3. BigQuery Continuous Queries (Real-Time Streaming SQL)
 
-BigQuery Continuous Queries execute streaming SQL transformations over unbounded data streams. Unlike batch queries that execute once over static Colossus files, continuous queries run indefinitely. They process incoming rows as records arrive.
+BigQuery Continuous Queries execute streaming SQL transformations over incoming table appends. Results stream continuously into Cloud Pub/Sub, Bigtable, Spanner, or BigQuery destination tables. Continuous workloads run standard `EXPORT DATA` or `INSERT` statements submitted with the `continuous = true` job configuration flag.
 
-### 3.1 Continuous Query Declaration
-A continuous query uses `CREATE CONTINUOUS QUERY` combined with `EXPORT DATA` to stream transformed records directly to Cloud Pub/Sub topics or Bigtable:
+### 3.1 Continuous Pub/Sub Export Statement
+When streaming to Cloud Pub/Sub, the `EXPORT DATA` statement sets `format = 'CLOUD_PUBSUB'`. The `uri` option must follow `https://pubsub.googleapis.com/projects/PROJECT_ID/topics/TOPIC_ID` and the query must project a single serialized `STRING` or `BYTES` column:
 
 ```sql
-CREATE CONTINUOUS QUERY `enterprise.telemetry_08_met.fraud_alert_stream`
 EXPORT DATA
 OPTIONS (
   format = 'CLOUD_PUBSUB',
-  uri    = '//pubsub.googleapis.com/projects/corp-prod/topics/fraud-alerts'
+  uri    = 'https://pubsub.googleapis.com/projects/corp-prod/topics/fraud-alerts'
 )
 AS (
-  SELECT order_id,
-         customer_id,
-         order_amt,
-         event_ts
-    FROM `enterprise.retail_01_raw.live_orders_stream`
+  SELECT TO_JSON_STRING(
+           STRUCT(order_id, customer_id, order_amt, event_ts)
+         ) AS message_txt
+    FROM `enterprise.retail_sales_01_lnd.live_order_raw`
    WHERE order_amt > 10000.00
-);
+)
 ```
 
-### 3.2 Operational Lifecycle Management
-Continuous queries require dedicated slot reservations assigned to continuous query workloads:
-- **Inspect Status:** Check active execution state via `INFORMATION_SCHEMA.JOBS` filtering by `statement_type = 'CREATE_CONTINUOUS_QUERY'` or `continuous = TRUE`.
-- **Suspend Stream:** Pause active processing using `ALTER CONTINUOUS QUERY name SUSPEND`.
-- **Resume Processing:** Resume stream processing using `ALTER CONTINUOUS QUERY name RESUME`.
+### 3.2 Submitting, Monitoring, and Cancelling Continuous Jobs
+Continuous queries require an `ENTERPRISE` or `ENTERPRISE_PLUS` slot reservation configured with a `CONTINUOUS` job assignment:
+- **Submit Continuous Job:** Pass `--continuous=true` via the `bq` CLI (`bq query --use_legacy_sql=false --continuous=true ...`) or set `configuration.query.continuous = true` in the Jobs REST API.
+- **Inspect Active Jobs:** Query `region-REGION.INFORMATION_SCHEMA.JOBS_BY_PROJECT` filtering on `job_type = 'QUERY' AND continuous IS TRUE AND state = 'RUNNING'`.
+- **Cancel Continuous Job:** Terminate an active continuous stream cleanly in the job's regional location via `CALL BQ.JOBS.CANCEL('project_id.job_id')` or `bq cancel --location=REGION job_id`.
 
 ---
 
@@ -159,9 +157,9 @@ bq load \
   --source_format=PARQUET \
   --time_partitioning_field=event_ts \
   --time_partitioning_type=DAY \
-  --clustering_fields=tenant_id,event_name \
+  --clustering_fields=tenant_id,event_nm \
   --schema_update_option=ALLOW_FIELD_ADDITION \
-  enterprise:telemetry_01_raw.events_fact \
+  enterprise:telem_traffic_01_lnd.event_fact \
   'gs://corp-telemetry-prod/events/2026/03/15/*.parquet'
 ```
 
@@ -173,7 +171,7 @@ Export entire existing tables without formulating SQL projection queries. The CL
 bq extract \
   --destination_format=PARQUET \
   --compression=SNAPPY \
-  enterprise:analytics_04_anl.monthly_churn_summary_agg \
+  enterprise:crm_intel_04_anl.monthly_churn_summary_agg \
   'gs://corp-exports/churn/monthly_summary_*.parquet'
 ```
 
@@ -185,22 +183,26 @@ BigQuery Data Transfer Service executes SQL statements on recurring chronologica
 
 ### 5.1 Provisioning Scheduled Queries via CLI
 
-
 The transfer configuration setup in `bq mk` automates recurring query jobs. The service triggers scheduled executions without requiring external orchestration workers:
 
 ```bash
+QUERY_SQL='SELECT store_id, order_dt AS report_dt, SUM(order_amt) AS sales_amt
+  FROM `enterprise.retail_sales_04_anl.order_fact`
+ WHERE order_dt = @run_date
+ GROUP BY 1, 2'
+
 bq mk \
   --transfer_config \
   --data_source=scheduled_query \
   --display_name="Daily Sales Aggregation Rollup" \
-  --target_dataset=analytics \
+  --target_dataset=retail_sales_04_anl \
   --schedule="every 24 hours" \
-  --params='{
-    "query": "SELECT store_id, DATE(order_ts) AS report_dt, SUM(amount) AS daily_sales FROM `enterprise.sales.orders` WHERE DATE(order_ts) = @run_date GROUP BY store_id, report_dt",
-    "destination_table_name_template": "daily_store_sales_agg",
-    "write_disposition": "WRITE_APPEND",
-    "partitioning_field": "report_dt"
-  }'
+  --params="$(jq -nc --arg q "$QUERY_SQL" '{
+    query: $q,
+    destination_table_name_template: "daily_store_sales_agg",
+    write_disposition: "WRITE_APPEND",
+    partitioning_field: "report_dt"
+  }')"
 ```
 
 ### 5.2 Dynamic Parameter Substitution
@@ -211,8 +213,8 @@ BigQuery scheduled query configurations provide built-in execution parameters fo
 
 ```sql
 SELECT transaction_id, account_id, transaction_amt, @run_date AS snapshot_dt
-  FROM `enterprise.payments.cleared_transactions`
- WHERE clearing_dt = DATE_SUB(@run_date, INTERVAL 1 DAY);
+  FROM `enterprise.pay_clearing_04_anl.cleared_transaction_fact`
+ WHERE clearing_dt = DATE_SUB(@run_date, INTERVAL 1 DAY)
 ```
 
 ---

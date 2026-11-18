@@ -90,7 +90,7 @@ Data originating outside enterprise boundaries, needed for landing and unified t
 | `regulatory` | `receita_federal` | Federal Revenue corporate registry, tax status, and CNAE codes. |
 | `market_clearing`| `cip_b3_anbima` | Interbank clearing house settlement and custody transaction files. |
 
-#### Lending and Credit Domains (`lending` and `credit`)
+#### Lending, Credit, and Risk Domains (`lending`, `credit`, and `risk`)
 Operational loan lifecycles, credit cards, risk underwriting, and mathematical provisioning.
 
 | Subdomain | Data Product | Operational Scope and Description |
@@ -108,6 +108,9 @@ Operational loan lifecycles, credit cards, risk underwriting, and mathematical p
 | `exposure` | `limit_inference` | External limit estimation using open finance and bureau indicators. |
 | `provisioning` | `ifrs9_retail` | Regulatory Expected Credit Loss models for individual portfolios. |
 | `provisioning` | `ifrs9_corporate` | Regulatory Expected Credit Loss models for corporate business loans. |
+| `credit_risk` | `pd_exposure_models` | Portfolio probability of default and credit exposure inference. |
+| `regulatory_risk`| `bacen_ifrs9_models` | Central Bank risk provisioning and regulatory capital engines. |
+| `monitoring` | `risk_drift_monitors` | Portfolio scorecard stability and early warning drift metrics. |
 
 #### Customer Relationship and Marketing Domains (`crm` and `marketing`)
 Customer care, outbound campaigns, sales tracking, and predictive scores.
@@ -118,7 +121,7 @@ Customer care, outbound campaigns, sales tracking, and predictive scores.
 | `customer_care` | `chat_assistant` | Chatbot conversational turn logs, intent detection, and resolution. |
 | `engagement` | `consent` | Customer opt-in preferences across marketing channels. |
 | `engagement` | `contact_policy` | Campaign fatigue rules and outbound touch frequency caps. |
-| `growth` | `campaigns` | Push notifications, email campaigns, and ad conversion tracking. |
+| `campaigns` | `campaign_attribution` | Push notifications, email campaigns, and ad conversion tracking. |
 | `customer_intel`| `churn_prediction` | Propensity models identifying customer flight risk across products. |
 | `customer_intel`| `product_propensity`| Cross-sell recommendation models for financial products. |
 | `customer_intel`| `next_best_offer` | Real-time banner prioritization models in mobile applications. |
@@ -134,7 +137,7 @@ Real-time financial crime detection, identity verification, and machine learning
 | `transactional_fraud`| `boleto_engine`| Barcode slip validation to detect fraudulent issuance. |
 | `identity_fraud`| `application_fraud`| Synthetic identity and stolen tax credential detection models. |
 | `identity_fraud`| `account_takeover` | Anomaly detection flagging credential stuffing and impossible travel. |
-| `financial_crime`| `aml_monitoring` | Anti-Money Laundering alerts and Politically Exposed Persons screening. |
+| `aml`| `aml_monitoring` | Anti-Money Laundering alerts and Politically Exposed Persons screening. |
 | `data_quality` | `lake_ingestion_tracker`| Data lake freshness checks, schema drift monitors, and volume stats. |
 | `model_ops` | `model_monitoring` | Production drift tracking, population stability index, and calibration. |
 
@@ -235,8 +238,11 @@ bq query \
   --label=data-product:card_ledger \
   --label=owner-team:credit-data-eng \
   --label=environment:prod \
-  --label=pipeline_task:build_cred_card_statement_fact \
-  'SELECT customer_id, SUM(billed_amt) FROM `lend_card_04_anl.statement_payment_fact` GROUP BY 1;'
+  --label=pipeline_task:build_lend_card_statement_fact \
+  'SELECT customer_id, SUM(billed_amt) AS billed_tot_amt
+     FROM `lend_card_04_anl.statement_payment_fact`
+    WHERE clearing_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
+    GROUP BY 1;'
 ```
 
 ### 4.2 Python SDK Query Job Labeling
@@ -255,15 +261,15 @@ job_config = bigquery.QueryJobConfig(
         "data-product": "card_ledger",
         "owner-team": "credit-data-eng",
         "environment": "prod",
-        "pipeline_task": "build_cred_card_statement_fact",
+        "pipeline_task": "build_lend_card_statement_fact",
     }
 )
 
 sql = """
-SELECT customer_id, SUM(billed_amt) AS total_billed
-FROM `mybank-analytics-prod.lend_card_04_anl.statement_payment_fact`
-WHERE clearing_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
-GROUP BY customer_id
+SELECT customer_id, SUM(billed_amt) AS billed_tot_amt
+  FROM `mybank-analytics-prod.lend_card_04_anl.statement_payment_fact`
+ WHERE clearing_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
+ GROUP BY customer_id
 """
 
 query_job = client.query(sql, job_config=job_config)
@@ -298,20 +304,21 @@ FinOps guardrails reject queries executing without mandatory domain tags. The au
 SELECT job_id,
        user_email,
        creation_time,
-       ROUND(total_slot_ms / 1000.0, 2) AS slot_seconds,
+       ROUND(total_slot_ms / 1000.0, 2) AS slot_sec_val,
        query
   FROM `region-us`.INFORMATION_SCHEMA.JOBS_BY_PROJECT
  WHERE creation_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)
    AND job_type = 'QUERY'
    AND (
-            ARRAY_LENGTH(labels) = 0
+            labels IS NULL
+         OR ARRAY_LENGTH(labels) = 0
          OR NOT EXISTS(
                   SELECT 1
                     FROM UNNEST(labels)
                    WHERE key = 'data-domain'
             )
        )
- ORDER BY slot_seconds DESC
+ ORDER BY slot_sec_val DESC
  LIMIT 50
 ```
 
@@ -370,7 +377,7 @@ OPTIONS (
              ('data-classification', 'restricted_pii'),
              ('owner-team', 'credit-data-eng')
            ]
-);
+)
 ```
 
 Users lacking the Fine-Grained Reader role on the policy tag cannot inspect plaintext values. BigQuery automatically replaces sensitive strings with null values, hashed digests, or masked tokens according to configured data masking rules.

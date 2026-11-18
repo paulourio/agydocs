@@ -154,20 +154,23 @@ The data platform organizes datasets across ten core business domains. The table
 | `lending` | `loans` | Personal credit lines, overdraft loans, consigned payroll debt |
 | `lending` | `financing` | Vehicle financing, collateral liens, home equity credit |
 | `lending` | `recovery` | Delinquent recovery, renegotiation agreements, debt charge-offs |
-| `credit` | `scoring` | Default probability models (PD), behavioral credit scoring, limit inference |
+| `credit` | `scoring` | Default probability models (PD), behavioral credit scoring, origination scorecards |
+| `credit` | `exposure` | External limit estimation using open finance and bureau indicators |
 | `credit` | `provisioning` | Expected Credit Loss models (BACEN Resolution 2682, IFRS9 retail and corporate) |
 | `risk` | `credit_risk` | Probability of Default (PD), behavioral limits, exposure inference |
 | `risk` | `regulatory_risk`| Central Bank risk provisioning (BACEN Resolution 2682, IFRS9 models) |
+| `risk` | `monitoring` | Portfolio risk drift monitoring, scorecard stability, early warning triggers |
 | `external_data` | `bureau` | Credit bureau scores and negative registries (Serasa, Boa Vista) |
 | `external_data` | `regulatory` | Brazilian Central Bank SCR feeds, Federal Revenue company records |
 | `external_data` | `market_clearing`| Interbank clearing settlements (CIP, B3, Anbima market feeds) |
-| `fraud_prevention`| `transactional` | Real-time transaction fraud scoring engines (Pix, Card Swipes) |
+| `fraud_prevention`| `transactional_fraud` | Real-time transaction fraud scoring engines (Pix, Card Swipes, Boletos) |
 | `fraud_prevention`| `identity_fraud` | Account takeover protection, synthetic identity detection |
 | `fraud_prevention`| `aml` | Anti-Money Laundering monitoring, Politically Exposed Persons (PEP) |
 | `crm` | `customer_care` | Support tickets, contact center interactions, customer sentiment |
 | `crm` | `engagement` | Contact policy rules, message fatigue prevention models |
 | `marketing` | `campaigns` | Conversion attribution, push notification delivery funnels |
 | `marketing` | `customer_intel` | Cross-sell propensity models, churn prediction, Next Best Offer |
+| `marketing` | `retention` | Long-term customer lifetime value and retention projections |
 | `ml_platform` | `data_quality` | Lake ingestion tracking, column completeness, anomaly monitors |
 | `ml_platform` | `model_ops` | Prediction drift trackers, model stability metrics, calibration monitors |
 

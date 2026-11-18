@@ -20,7 +20,7 @@ OPTIONS (
   description                       = 'Primary production eCommerce analytical warehouse',
   default_table_expiration_days     = 1095,
   default_partition_expiration_days = 730,
-  kms_key_name                      = 'projects/corp-sec/locations/us-east4/keyRings/hsm/cryptoKeys/dw-key',
+  default_kms_key_name              = 'projects/corp-sec/locations/us-east4/keyRings/hsm/cryptoKeys/dw-key',
   storage_billing_model             = 'PHYSICAL'
 );
 
@@ -127,7 +127,10 @@ OPTIONS (
 
 -- Pattern 1.8: SQL and JavaScript User-Defined Functions (UDFs)
 -- Deterministic SQL UDF with Float Rounding
-CREATE OR REPLACE FUNCTION `corp-prod.ecom_sales_04_anl.fn_calculate_discount`(base_price_amt FLOAT64, discount_pct FLOAT64)
+CREATE OR REPLACE FUNCTION `corp-prod.ecom_sales_04_anl.fn_calculate_discount`(
+  base_price_amt FLOAT64,
+  discount_pct FLOAT64
+)
 RETURNS FLOAT64
 DETERMINISTIC
 AS (
@@ -135,16 +138,19 @@ AS (
 );
 
 -- JavaScript UDF for Specialized Transformation
-CREATE OR REPLACE FUNCTION `corp-prod.ecom_sales_04_anl.fn_clean_postal_code`(raw_postal STRING)
+CREATE OR REPLACE FUNCTION `corp-prod.ecom_sales_04_anl.fn_clean_postal_code`(raw_postal_cd STRING)
 RETURNS STRING
 LANGUAGE js
 AS r"""
-  if (!raw_postal) return null;
-  return raw_postal.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (!raw_postal_cd) return null;
+  return raw_postal_cd.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 """;
 
 -- Pattern 1.9: Table-Valued Function (TVF)
-CREATE OR REPLACE TABLE FUNCTION `corp-prod.ecom_sales_04_anl.tvf_recent_high_spenders`(lookback_days_qty INT64, threshold_spend_amt FLOAT64)
+CREATE OR REPLACE TABLE FUNCTION `corp-prod.ecom_sales_04_anl.tvf_recent_high_spenders`(
+  lookback_days_qty INT64,
+  threshold_spend_amt FLOAT64
+)
 RETURNS TABLE <customer_id INT64, order_qty INT64, spend_tot_amt FLOAT64>
 AS (
   SELECT customer_id,
@@ -232,10 +238,19 @@ USING (
  -- 3. Unmatched source row to be inserted into target
  WHEN NOT MATCHED BY TARGET AND source.cdc_action_cd = 'I' THEN
       INSERT (order_id, customer_id, order_ts, order_amt, order_status_cd, order_dt)
-      VALUES (source.order_id, source.customer_id, source.order_ts, source.order_amt, source.order_status_cd, source.order_dt)
+      VALUES (
+        source.order_id,
+        source.customer_id,
+        source.order_ts,
+        source.order_amt,
+        source.order_status_cd,
+        source.order_dt
+      )
 
  -- 4. Target record absent from recent source partition window (retire or purge)
- WHEN NOT MATCHED BY SOURCE AND target.order_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 3 DAY) AND target.order_status_cd = 'PENDING' THEN
+ WHEN NOT MATCHED BY SOURCE
+  AND target.order_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 3 DAY)
+  AND target.order_status_cd = 'PENDING' THEN
       UPDATE SET
         order_status_cd = 'PURGED_FROM_SOURCE';
 

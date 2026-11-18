@@ -3,15 +3,15 @@
 This document provides a technical specification of BigQuery Pipe Query Syntax (`|>`). It details the linear dataflow execution paradigm, the complete suite of supported pipe operators, statement integration with Data Definition Language (DDL) and Data Manipulation Language (DML), and practical debugging protocols.
 
 ```sql
-FROM `project.dataset.orders`
-|> WHERE order_status = 'COMPLETED'
-|> EXTEND order_amount * 0.90 AS discounted_total
+FROM `corp-prod.retail_sales_04_anl.order_fact`
+|> WHERE order_status_cd = 'COMPLETED'
+|> EXTEND ROUND(order_amt * 0.90, 2) AS discounted_order_amt
 |> AGGREGATE
-     COUNT(*)              AS total_orders,
-     SUM(discounted_total) AS total_revenue
+     COUNT(*)                  AS order_tot_qty,
+     SUM(discounted_order_amt) AS revenue_tot_amt
    GROUP BY customer_id
-|> WHERE total_revenue > 1000.00
-|> ORDER BY total_revenue DESC
+|> WHERE revenue_tot_amt > 1000.00
+|> ORDER BY revenue_tot_amt DESC
 |> LIMIT 50
 ```
 
@@ -40,12 +40,12 @@ Engineers must maintain the structural distinction between relational pipe opera
 These two features compose harmoniously. In pipe queries, scalar function chains evaluate inside `|> EXTEND`, `|> SET`, and `|> AGGREGATE` expressions:
 
 ```sql
-FROM `retail.orders`
-|> WHERE order_status = 'COMPLETED'
-|> EXTEND (customer_email).TRIM().LOWER()                AS clean_email,
-          (order_total * (1.0 - discount_rate)).ROUND(2) AS net_total
-|> AGGREGATE (net_total).SUM().ROUND(2) AS total_revenue
-   GROUP BY clean_email
+FROM `retail_sales_04_anl.order_fact`
+|> WHERE order_status_cd = 'COMPLETED'
+|> EXTEND (customer_email_txt).TRIM().LOWER()        AS clean_email_txt,
+          (order_amt * (1.0 - discount_rt)).ROUND(2) AS net_order_amt
+|> AGGREGATE (net_order_amt).SUM().ROUND(2) AS revenue_tot_amt
+   GROUP BY clean_email_txt
 ```
 
 ---
@@ -60,65 +60,71 @@ BigQuery supports a curated suite of pipe operators tailored to distributed data
 Filters the input relation using a boolean predicate. Placing `|> WHERE` after `FROM` filters base rows; placing it after `AGGREGATE` filters aggregated groups; placing it after `EXTEND` filters window calculations.
 
 ```sql
-FROM `retail.produce`
+FROM `retail_sales_04_anl.produce_sales_fact`
 |> EXTEND ROW_NUMBER() OVER (
-            PARTITION BY category
-                ORDER BY sales_volume DESC
-          ) AS category_rank
-|> WHERE category_rank <= 3
+            PARTITION BY category_cd
+                ORDER BY sales_qty DESC
+          ) AS category_rank_qty
+|> WHERE category_rank_qty <= 3
 ```
 
 #### 2. `|> SELECT`
 Produces a new relation containing only the listed columns, pruning unlisted attributes from the downstream stream.
 
 ```sql
-FROM `retail.orders`
-|> SELECT order_id, customer_id, total_amount * 0.90 AS discounted_amount
+FROM `retail_sales_04_anl.order_fact`
+|> SELECT order_id, customer_id, ROUND(order_amt * 0.90, 2) AS discounted_order_amt
 ```
 
 #### 3. `|> EXTEND`
 Appends new computed columns to the input relation without dropping existing attributes. It serves as the primary mechanism for declaring analytical window calculations and derived values prior to filtering.
 
 ```sql
-FROM `corp.employees`
-|> EXTEND AVG(salary) OVER (PARTITION BY department_id)          AS dept_avg_salary,
-          salary - AVG(salary) OVER (PARTITION BY department_id) AS salary_deviation
+FROM `core_hr_04_anl.employee_dim`
+|> EXTEND ROUND(
+            AVG(salary_amt) OVER (PARTITION BY department_id),
+            2
+          ) AS dept_avg_salary_amt,
+          ROUND(
+            salary_amt - AVG(salary_amt) OVER (PARTITION BY department_id),
+            2
+          ) AS salary_diff_amt
 ```
 
 #### 4. `|> SET`
 Replaces the values of existing columns in-place using new evaluation expressions, functionally matching classic `SELECT * REPLACE (expr AS col)`.
 
 ```sql
-FROM `web.sessions`
-|> SET session_duration_seconds = GREATEST(session_duration_seconds, 0)
+FROM `telem_traffic_04_anl.web_session_fact`
+|> SET session_duration_sec_qty = GREATEST(session_duration_sec_qty, 0)
 ```
 
 #### 5. `|> DROP`
 Removes specified columns from the input relation without requiring an exhaustive column projection list, functionally matching classic `SELECT * EXCEPT (col1, col2)`.
 
 ```sql
-FROM `finance.transactions`
-|> DROP internal_tracking_token, transient_hash
+FROM `fin_ledger_04_anl.transaction_fact`
+|> DROP internal_tracking_cd, transient_hd
 ```
 
 #### 6. `|> RENAME`
 Renames specified columns in the input relation: `|> RENAME old_name AS new_name [, ...]`.
 
 ```sql
-FROM `retail.customers`
-|> RENAME id AS customer_id, addr AS delivery_address
+FROM `retail_sales_04_anl.customer_dim`
+|> RENAME id AS customer_id, addr_txt AS delivery_addr_txt
 ```
 
 #### 7. `|> AS`
 Assigns a new table alias to the input relation, invalidating prior table aliases. This operator is essential after schema-synthesizing operations prior to joins.
 
 ```sql
-FROM `retail.orders`
-|> AGGREGATE SUM(amount) AS customer_total
+FROM `retail_sales_04_anl.order_fact`
+|> AGGREGATE SUM(order_amt) AS customer_tot_amt
    GROUP BY customer_id
 |> AS o
 |> INNER JOIN
-   `retail.customers` AS c
+   `retail_sales_04_anl.customer_dim` AS c
    ON o.customer_id = c.customer_id
 ```
 
@@ -126,8 +132,8 @@ FROM `retail.orders`
 Prunes duplicate rows across all visible columns while preserving current table aliases.
 
 ```sql
-FROM `telemetry.page_views`
-|> SELECT user_id, page_path
+FROM `telem_traffic_04_anl.page_view_fact`
+|> SELECT user_id, page_path_txt
 |> DISTINCT
 ```
 
@@ -142,17 +148,17 @@ The operator natively supports multi-level aggregation expressions. Inner `GROUP
 
 ```sql
 -- bqfmt: skip
-FROM `retail.produce`
+FROM `retail_sales_04_anl.produce_sales_fact`
 |> AGGREGATE
-     COUNT(*)          AS total_items,
-     SUM(sales_volume) AS total_sales ASC
-   GROUP AND ORDER BY category, item_name DESC;
+     COUNT(*)       AS item_tot_qty,
+     SUM(sales_amt) AS sales_tot_amt ASC
+   GROUP AND ORDER BY category_cd, item_nm DESC;
 
 -- Multi-level aggregation in pipe syntax: Average daily revenue per region
-FROM `retail.orders`
-|> WHERE order_status = 'COMPLETED'
-|> AGGREGATE ROUND(AVG(SUM(order_amount) GROUP BY DATE(order_timestamp)), 2) AS avg_daily_revenue
-   GROUP BY region_code;
+FROM `retail_sales_04_anl.order_fact`
+|> WHERE order_status_cd = 'COMPLETED'
+|> AGGREGATE ROUND(AVG(SUM(order_amt) GROUP BY DATE(order_ts)), 2) AS avg_daily_revenue_amt
+   GROUP BY region_cd;
 ```
 
 ---
@@ -163,9 +169,9 @@ FROM `retail.orders`
 Merges the incoming pipeline stream (as the left input) with a right-hand relation: `|> [join_type] JOIN from_item [[AS] alias] [{ ON bool_expr | USING (column_list) }]`.
 
 ```sql
-FROM `retail.orders` AS o
+FROM `retail_sales_04_anl.order_fact` AS o
 |> LEFT JOIN
-   `retail.customers` AS c
+   `retail_sales_04_anl.customer_dim` AS c
    ON o.customer_id = c.customer_id
 |> LEFT JOIN
    UNNEST(o.line_items) AS items
@@ -175,25 +181,25 @@ FROM `retail.orders` AS o
 Invokes a Table-Valued Function (TVF), passing the pipe input table implicitly as the first relational argument.
 
 ```sql
-FROM `sensor.raw_metrics`
-|> CALL CleanseAnomalies(3.5)
-|> CALL NormalizeTimestamps('UTC')
+FROM `telem_sensor_01_lnd.raw_metric_jnl`
+|> CALL `telem_sensor_02_str.tvf_cleanse_anomalies`(3.5)
+|> CALL `telem_sensor_02_str.tvf_normalize_timestamps`('UTC')
 ```
 
 #### 12. `|> UNION`, `|> INTERSECT`, `|> EXCEPT`
 Executes set operations between the pipeline stream and one or more parenthesized query blocks. While `|> UNION` supports `{ ALL | DISTINCT } [ BY NAME ]`, both `|> INTERSECT` and `|> EXCEPT` strictly mandate `DISTINCT`:
 
 ```sql
-FROM `sales.north_america`
+FROM `retail_na_04_anl.order_fact`
 |> UNION ALL BY NAME
    (
-     SELECT order_id, order_date, order_amount
-       FROM `sales.europe`
+     SELECT order_id, order_dt, order_amt
+       FROM `retail_europe_04_anl.order_fact`
    ),
    (
-     SELECT order_id, order_date, order_amount
-       FROM `sales.asia`
-   );
+     SELECT order_id, order_dt, order_amt
+       FROM `retail_asia_04_anl.order_fact`
+   )
 ```
 
 ---
@@ -204,64 +210,64 @@ FROM `sales.north_america`
 Applies row-to-column or column-to-row transformations directly within the linear dataflow.
 
 ```sql
-FROM `finance.quarterly_metrics`
+FROM `fin_reporting_08_met.quarterly_metric_met`
 |> PIVOT (
-     SUM(revenue)
-     FOR quarter_id IN ('Q1', 'Q2', 'Q3', 'Q4')
+     SUM(revenue_amt)
+     FOR quarter_cd IN ('Q1', 'Q2', 'Q3', 'Q4')
    )
 |> UNPIVOT (
-     revenue
-     FOR quarter_name IN (q1, q2, q3, q4)
-   );
+     revenue_amt
+     FOR quarter_cd IN (q1, q2, q3, q4)
+   )
 ```
 
 #### 14. `|> TABLESAMPLE`
 Selects a random sample of physical data blocks from the input relation using BigQuery block sampling.
 
 ```sql
-FROM `telemetry.clickstream`
-|> TABLESAMPLE SYSTEM (0.1 PERCENT);
+FROM `telem_traffic_01_lnd.clickstream_jnl`
+|> TABLESAMPLE SYSTEM (0.1 PERCENT)
 ```
 
 #### 15. `|> MATCH_RECOGNIZE`
 Applies complex row pattern recognition across partitioned, ordered streams within the pipeline.
 
 ```sql
-FROM `finance.stock_ticks`
+FROM `fin_market_02_str.stock_tick_jnl`
 |> MATCH_RECOGNIZE (
-     PARTITION BY ticker
-     ORDER BY tick_time
-     MEASURES FIRST(price) AS start_price, LAST(price) AS peak_price
+     PARTITION BY ticker_cd
+     ORDER BY tick_ts
+     MEASURES FIRST(price_amt) AS start_price_amt, LAST(price_amt) AS peak_price_amt
      PATTERN (up + down +)
      DEFINE
-       up AS   price > PREV(price),
-       down AS price < PREV(price)
-   );
+       up AS   price_amt > PREV(price_amt),
+       down AS price_amt < PREV(price_amt)
+   )
 ```
 
 #### 16. `|> WITH`
 Declares Common Table Expressions mid-pipeline: `|> WITH alias AS (query) [, ...]`. The `|> WITH` operator does not support recursive CTEs (`RECURSIVE` is prohibited). The pipeline input relation passes through completely unchanged to the subsequent operator.
 
 ```sql
-FROM `retail.orders`
+FROM `retail_sales_04_anl.order_fact`
 |> WITH
-     TaxRates AS (
-       SELECT state_code, rate
-         FROM `finance.tax_rates`
+     tax_rates AS (
+       SELECT state_cd, tax_rt
+         FROM `fin_tax_04_anl.tax_rate_ref`
      )
 |> INNER JOIN
-   TaxRates
-   USING (state_code)
-|> EXTEND order_amount * rate AS tax_due;
+   tax_rates
+   USING (state_cd)
+|> EXTEND ROUND(order_amt * tax_rt, 2) AS tax_due_amt
 ```
 
 #### 17. `|> ORDER BY` and `|> LIMIT`
 Sorts output tuples and bounds output row cardinality:
 
 ```sql
-FROM `retail.orders`
-|> ORDER BY order_date DESC
-|> LIMIT 100 OFFSET 20;
+FROM `retail_sales_04_anl.order_fact`
+|> ORDER BY order_dt DESC
+|> LIMIT 100 OFFSET 20
 ```
 
 ---
@@ -274,30 +280,30 @@ In BigQuery, pipe query expressions integrate natively with Data Definition Lang
 Create persistent or temporary tables by assigning a pipe query expression to `AS`:
 
 ```sql
-CREATE OR REPLACE TABLE `analytics.daily_order_summary`
-PARTITION BY order_date
+CREATE OR REPLACE TABLE `retail_sales_04_anl.daily_order_summary_agg`
+PARTITION BY order_dt
   CLUSTER BY customer_id
 AS (
-  FROM `retail.orders`
-  |> WHERE order_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
+  FROM `retail_sales_04_anl.order_fact`
+  |> WHERE order_dt >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
   |> AGGREGATE
-       COUNT(*)          AS order_count,
-       SUM(order_amount) AS total_spend
-     GROUP BY customer_id, order_date
-);
+       COUNT(*)       AS order_qty,
+       SUM(order_amt) AS spend_tot_amt
+     GROUP BY customer_id, order_dt
+)
 ```
 
 ### 3.2 Data Insertion
 Append pipeline results into existing tables:
 
 ```sql
-INSERT INTO `analytics.reconciled_payments`
-  (payment_id, account_id, cleared_amount)
-FROM `finance.incoming_transfers`
-|> WHERE transfer_status = 'CLEARED'
+INSERT INTO `pay_clearing_04_anl.reconciled_payment_fact`
+  (payment_id, account_id, cleared_amt)
+FROM `pay_transfers_02_str.incoming_transfer_jnl`
+|> WHERE transfer_status_cd = 'CLEARED'
 |> SELECT transfer_id AS payment_id,
           account_id,
-          amount AS cleared_amount;
+          transfer_amt AS cleared_amt
 ```
 
 ### 3.3 Data Export to Cloud Storage
@@ -311,10 +317,10 @@ OPTIONS (
   compression = 'SNAPPY'
 )
 AS (
-  FROM `retail.orders`
-  |> WHERE order_date = CURRENT_DATE()
-  |> DROP internal_notes, billing_hash
-);
+  FROM `retail_sales_04_anl.order_fact`
+  |> WHERE order_dt = CURRENT_DATE()
+  |> DROP internal_note_txt, billing_hd
+)
 ```
 
 ---
@@ -348,22 +354,22 @@ BigQuery Pipe Syntax streamlines iterative query engineering by eliminating nest
 Engineers can isolate regressions by commenting out downstream operators. Each pipeline prefix forms an independently valid query:
 
 ```sql
-FROM `telemetry.api_logs`
-|> WHERE response_status >= 500;
--- |> AGGREGATE COUNT(*) AS error_count GROUP BY endpoint
--- |> ORDER BY error_count DESC
+FROM `telem_traffic_01_lnd.api_request_log`
+|> WHERE response_status_cd >= 500
+-- |> AGGREGATE COUNT(*) AS error_qty GROUP BY endpoint_txt
+-- |> ORDER BY error_qty DESC
 ```
 
 ### 5.2 In-Place Window Inspection
 Inspect intermediate rankings or deviations without nesting queries inside wrapper layers:
 
 ```sql
-FROM `sales.transactions`
+FROM `retail_sales_04_anl.transaction_fact`
 |> EXTEND DENSE_RANK() OVER (
-            PARTITION BY region
-                ORDER BY transaction_amount DESC
-          ) AS rank_in_region
-|> WHERE rank_in_region <= 5;
+            PARTITION BY region_cd
+                ORDER BY transaction_amt DESC
+          ) AS region_rank_qty
+|> WHERE region_rank_qty <= 5
 ```
 
 ---
