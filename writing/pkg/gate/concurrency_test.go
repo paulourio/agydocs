@@ -2,18 +2,13 @@ package gate
 
 import (
 	"fmt"
-	"os"
 	"strings"
 	"sync"
 	"testing"
 )
 
 func TestCacheThreadSafety(t *testing.T) {
-	tempDir, err := os.MkdirTemp("", "qg_cache_test_*")
-	if err != nil {
-		t.Fatalf("MkdirTemp failed: %v", err)
-	}
-	defer os.RemoveAll(tempDir)
+	tempDir := t.TempDir()
 
 	cache := NewCache(tempDir, true)
 
@@ -104,11 +99,7 @@ func TestCollectFilesDirectory(t *testing.T) {
 }
 
 func TestDiskCachePersistence(t *testing.T) {
-	tempDir, err := os.MkdirTemp("", "qg_disk_cache_*")
-	if err != nil {
-		t.Fatalf("MkdirTemp failed: %v", err)
-	}
-	defer os.RemoveAll(tempDir)
+	tempDir := t.TempDir()
 
 	content := []byte("The leader serializes client mutations to an append-only log. This invariant preserves safety.")
 	cache1 := NewCache(tempDir, true)

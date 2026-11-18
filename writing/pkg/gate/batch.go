@@ -30,14 +30,17 @@ func CollectFiles(inputs []string) ([]string, error) {
 			return nil, fmt.Errorf("file not found: %s", in)
 		}
 		if fi.IsDir() {
+			cleanRoot := filepath.Clean(in)
 			err = filepath.WalkDir(in, func(path string, d fs.DirEntry, walkErr error) error {
 				if walkErr != nil {
 					return walkErr
 				}
 				name := d.Name()
 				if d.IsDir() {
-					if strings.HasPrefix(name, ".") || name == "node_modules" || name == "vendor" {
-						return filepath.SkipDir
+					if filepath.Clean(path) != cleanRoot {
+						if strings.HasPrefix(name, ".") || name == "node_modules" || name == "vendor" {
+							return filepath.SkipDir
+						}
 					}
 					return nil
 				}
@@ -99,15 +102,22 @@ func AuditFileWithLevel(path string, profile string, level Level, cache *Cache) 
 		return nil, err
 	}
 
+	var rep *AuditReport
 	if cache != nil {
-		if rep, ok := cache.GetWithLevel(content, profile, level); ok {
-			return rep, nil
+		if cached, ok := cache.GetWithLevel(content, profile, level); ok {
+			rep = cached
 		}
 	}
 
-	rep, err := AuditDocumentWithLevel(string(content), profile, level)
-	if err != nil {
-		return nil, err
+	if rep == nil {
+		docRep, err := AuditDocumentWithLevel(string(content), profile, level)
+		if err != nil {
+			return nil, err
+		}
+		if cache != nil {
+			cache.PutWithLevel(content, profile, level, docRep)
+		}
+		rep = docRep
 	}
 
 	// Check for non-markdown file extension
@@ -139,10 +149,6 @@ func AuditFileWithLevel(path string, profile string, level Level, cache *Cache) 
 				rep.InfoCount++
 			}
 		}
-	}
-
-	if cache != nil {
-		cache.PutWithLevel(content, profile, level, rep)
 	}
 
 	return rep, nil

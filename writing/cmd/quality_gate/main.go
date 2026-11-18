@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"runtime"
 	"sort"
 	"strings"
@@ -30,8 +29,8 @@ func main() {
 	flag.StringVar(&profileName, "p", "essay", "Target writing profile band (shorthand)")
 	flag.StringVar(&levelName, "level", "standard", "Strictness enforcement tier (draft, standard, strict)")
 	flag.StringVar(&levelName, "l", "standard", "Strictness enforcement tier (shorthand)")
-	flag.StringVar(&format, "format", "full", "Terminal output format (full, compact)")
-	flag.StringVar(&format, "f", "full", "Terminal output format (shorthand)")
+	flag.StringVar(&format, "format", "full", "Output format (full, compact, json)")
+	flag.StringVar(&format, "f", "full", "Output format (shorthand)")
 	flag.BoolVar(&jsonOutput, "json", false, "Emit structured JSON for automated agent loops and CI pipelines")
 	flag.BoolVar(&verbose, "verbose", false, "Display extended diagnostic details")
 	flag.BoolVar(&verbose, "v", false, "Display extended diagnostic details (shorthand)")
@@ -42,7 +41,7 @@ func main() {
 	flag.IntVar(&maxViolations, "max-violations", 20, "Maximum number of violations to display (0 for unlimited)")
 
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Usage: %s [--profile {rfc,paper,essay,tutorial,chat,briefing}] [--level {draft,standard,strict}] [--format {full,compact}] [--json] [--cache] [--workers N] [FILE/DIR...]\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "Usage: %s [--profile {rfc,paper,essay,tutorial,chat,briefing}] [--level {draft,standard,strict}] [--format {full,compact,json}] [--json] [--cache[=false]] [--workers N] [FILE/DIR...]\n", os.Args[0])
 		flag.PrintDefaults()
 	}
 
@@ -58,18 +57,46 @@ func main() {
 		"-workers": true, "--workers": true,
 		"-max-violations": true, "--max-violations": true,
 	}
+	boolFlags := map[string]bool{
+		"-json": true, "--json": true,
+		"-verbose": true, "--verbose": true,
+		"-v": true, "--v": true,
+		"-cache": true, "--cache": true,
+		"-fix-hints": true, "--fix-hints": true,
+	}
 	var flagArgs, posArgs []string
 	rawArgs := os.Args[1:]
+	sawDoubleDash := false
 	for i := 0; i < len(rawArgs); i++ {
 		arg := rawArgs[i]
-		if valFlags[arg] && i+1 < len(rawArgs) {
+		if arg == "--" {
+			sawDoubleDash = true
+			for _, p := range rawArgs[i+1:] {
+				if p == "-" {
+					p = "./-"
+				}
+				posArgs = append(posArgs, p)
+			}
+			break
+		}
+		if valFlags[arg] {
+			if i+1 >= len(rawArgs) {
+				fmt.Fprintf(os.Stderr, "Error: flag needs an argument: %s\n", arg)
+				os.Exit(2)
+			}
 			flagArgs = append(flagArgs, arg, rawArgs[i+1])
+			i++
+		} else if boolFlags[arg] && i+1 < len(rawArgs) && (strings.EqualFold(rawArgs[i+1], "true") || strings.EqualFold(rawArgs[i+1], "false")) {
+			flagArgs = append(flagArgs, arg+"="+strings.ToLower(rawArgs[i+1]))
 			i++
 		} else if strings.HasPrefix(arg, "-") && arg != "-" {
 			flagArgs = append(flagArgs, arg)
 		} else {
 			posArgs = append(posArgs, arg)
 		}
+	}
+	if sawDoubleDash {
+		flagArgs = append(flagArgs, "--")
 	}
 	os.Args = append([]string{os.Args[0]}, append(flagArgs, posArgs...)...)
 
@@ -91,16 +118,24 @@ func main() {
 		os.Exit(2)
 	}
 
+	format = strings.ToLower(format)
+	if format != "full" && format != "compact" && format != "json" {
+		fmt.Fprintf(os.Stderr, "Error: Unknown format '%s'. Available: full, compact, json\n", format)
+		os.Exit(2)
+	}
+	if format == "json" {
+		jsonOutput = true
+	}
+	if maxViolations < 0 {
+		fmt.Fprintf(os.Stderr, "Error: --max-violations must be >= 0 (got %d)\n", maxViolations)
+		os.Exit(2)
+	}
+
 	var cache *gate.Cache
 	if useCache {
 		resolvedCacheDir := cacheDir
 		if resolvedCacheDir == "" {
-			uCache, err := os.UserCacheDir()
-			if err != nil || uCache == "" {
-				resolvedCacheDir = filepath.Join(os.TempDir(), "quality_gate_cache")
-			} else {
-				resolvedCacheDir = filepath.Join(uCache, "quality_gate")
-			}
+			resolvedCacheDir = gate.DefaultCacheDir()
 		}
 		cache = gate.NewCache(resolvedCacheDir, true)
 	}
