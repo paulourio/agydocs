@@ -11,6 +11,22 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+_LOCAL_SUBCOMMANDS = frozenset(
+    {"auth", "components", "config", "help", "info", "projects", "topic", "version"}
+)
+_RELEASE_TRACKS = frozenset({"alpha", "beta", "preview"})
+_FILTER_SPECIAL_CHARS = frozenset(" \t\n\r\"'():=<>~!")
+
+
+def _resolve_primary_group(subcommand_args: list[str]) -> str:
+    for tok in subcommand_args:
+        if tok == "--" or tok.startswith("-"):
+            break
+        if tok in _RELEASE_TRACKS:
+            continue
+        return tok
+    return ""
+
 
 class GcloudError(Exception):
     """Base exception for all gcloud client errors."""
@@ -58,10 +74,36 @@ class ComputeInstance:
 
 @dataclass(frozen=True)
 class StorageBucket:
+    """Represents the standardized JSON schema emitted by `gcloud storage buckets list --format=json`."""
+
     name: str
+    storage_url: str
     location: str
-    storage_class: str
-    time_created: str
+    default_storage_class: str
+    creation_time: str
+    uniform_bucket_level_access: bool = False
+    public_access_prevention: str = ""
+
+
+def _has_explicit_project_flag(subcommand_args: list[str]) -> bool:
+    for token in subcommand_args:
+        if token == "--":
+            break
+        if token == "--project" or token.startswith("--project="):
+            return True
+    return False
+
+
+def _format_filter_literal(val: str) -> str:
+    if val == "":
+        return '""'
+    needs_quote = val.upper() in {"AND", "OR", "NOT"} or any(
+        ch in _FILTER_SPECIAL_CHARS for ch in val
+    )
+    if not needs_quote:
+        return val
+    escaped = val.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
 
 
 def default_runner(
@@ -108,11 +150,10 @@ class GcloudClient:
     def build_args(
         self, subcommand_args: list[str], format_spec: str | None = None
     ) -> list[str]:
-        """Compiles base global flags alongside command-specific arguments."""
+        """Compiles gcloud-wide flags before subcommands so `--` pass-through args stay intact."""
         args = [self.binary_path]
-        args.extend(subcommand_args)
 
-        if self.project:
+        if self.project and not _has_explicit_project_flag(subcommand_args):
             args.append(f"--project={self.project}")
         if self.impersonate_service_account:
             args.append(
@@ -125,6 +166,7 @@ class GcloudClient:
         if format_spec:
             args.append(f"--format={format_spec}")
 
+        args.extend(subcommand_args)
         return args
 
     def run_raw(
@@ -136,6 +178,15 @@ class GcloudClient:
         """Executes a gcloud command and returns standard output."""
         if not subcommand_args:
             raise ValueError("subcommand_args cannot be empty")
+
+        first_group = _resolve_primary_group(subcommand_args)
+        if (
+            first_group
+            and first_group not in _LOCAL_SUBCOMMANDS
+            and not self.project
+            and not _has_explicit_project_flag(subcommand_args)
+        ):
+            raise ValueError(f"--project is mandatory for '{first_group}' API outcalls")
 
         cmd = self.build_args(subcommand_args, format_spec)
         t = timeout if timeout is not None else self.default_timeout
@@ -204,15 +255,37 @@ class GcloudClient:
             )
         return results
 
+    def list_buckets(self) -> list[StorageBucket]:
+        """Lists Cloud Storage buckets mapped to standardized `gcloud storage` JSON fields."""
+        data = self.run_json(["storage", "buckets", "list"])
+        if not data:
+            return []
+
+        return [
+            StorageBucket(
+                name=item.get("name", ""),
+                storage_url=item.get("storage_url", ""),
+                location=item.get("location", ""),
+                default_storage_class=item.get("default_storage_class", ""),
+                creation_time=item.get("creation_time", ""),
+                uniform_bucket_level_access=bool(
+                    item.get("uniform_bucket_level_access", False)
+                ),
+                public_access_prevention=item.get("public_access_prevention", ""),
+            )
+            for item in data
+        ]
+
     @staticmethod
     def build_filter(terms: dict[str, str]) -> str:
-        """Compiles a safe boolean filter expression from key-value pairs."""
+        """Compiles a deterministic, properly quoted boolean filter expression."""
         if not terms:
             return ""
         parts: list[str] = []
-        for k, v in terms.items():
+        for k, v in sorted(terms.items()):
+            formatted_val = _format_filter_literal(v)
             if "*" in v:
-                parts.append(f"{k}:{v}")
+                parts.append(f"{k}:{formatted_val}")
             else:
-                parts.append(f"{k}={v}")
+                parts.append(f"{k}={formatted_val}")
         return " AND ".join(parts)

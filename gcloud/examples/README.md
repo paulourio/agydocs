@@ -1,44 +1,47 @@
 # Google Cloud CLI Reference SDK Clients and Examples
 
-This directory provides working reference implementations demonstrating programmatic client wrappers, argument vector safety, and idempotent shell scripts for the Google Cloud CLI (`gcloud`). Reference code eliminates shell injection hazards and handles exit codes deterministically.
+This directory contains verified reference implementations demonstrating programmatic `gcloud` subprocess wrappers, argument vector isolation, deterministic filter quoting, and idempotent operational shell workflows.
 
 ---
 
 ## 1. Directory Structure
 
-The files within this directory demonstrate client workflows across Go, Python, and Bash:
+The reference suite spans Go, Python, and Bash implementations:
 
 ```
 examples/
 ├── README.md                     # Setup and verification instructions
-├── go.mod                        # Go module definition
+├── go.mod                        # Go 1.22 module definition
 ├── client.go                     # Go programmatic client wrapper
 ├── client_test.go                # Go client unit tests
 ├── client.py                     # Python programmatic client wrapper
 ├── test_client.py                # Python client unit tests
 ├── provision_service_account.sh  # Idempotent IAM provisioning workflow
-├── batch_snapshot_disks.sh       # Async disk snapshotting with operation polling
-└── query_infrastructure.sh       # Resource queries with transforms and projections
+├── batch_snapshot_disks.sh       # Async disk snapshotting with bounded LRO error checks
+└── query_infrastructure.sh       # Resource queries with standardized projections and flattening
 ```
 
-Client wrappers parse JSON streams directly into typed structs. The scripts enforce headless execution by disabling prompts.
+Both SDK clients place global `gcloud` flags ahead of subcommand arguments to preserve `--` pass-through payloads, enforce explicit `--project` bindings on API outcalls, quote whitespace-bearing filter literals, and deserialize standardized `gcloud storage` JSON schemas.
 
 ---
 
 ## 2. Verification Commands
 
-Engineers execute test suites across language runtimes:
+Execute the language-specific verification suites directly or via `bash scripts/verify.sh`:
 
 ```bash
-# Verify Go client
-go -C examples vet ./...
-go -C examples test -v -count=1 ./...
+# Verify Go client formatting, static analysis, and unit tests
+go -C gcloud/examples vet ./...
+go -C gcloud/examples test -v -count=1 ./...
 
-# Verify Python client
-python3 -m unittest examples/test_client.py
+# Verify Python client linting, static typing, and unit tests
+ruff check gcloud/examples
+pyright gcloud/examples
+python3 -m unittest gcloud/examples/test_client.py
 
-# Verify shell scripts syntax
-bash -n examples/*.sh
+# Verify shell script syntax and 2-space formatting
+bash -n gcloud/examples/*.sh
+shfmt -i 2 -ci -d gcloud/examples/*.sh
 ```
 
-Tests run quickly. Executing these commands confirms that client wrappers and scripts operate cleanly before deployment.
+Every test executes offline using deterministic mock runners without requiring live cloud credentials.

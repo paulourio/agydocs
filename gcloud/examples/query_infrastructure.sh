@@ -20,10 +20,10 @@ gcloud compute instances list \
   --quiet
 
 echo ""
-echo "=== 2. Storage Buckets with Standard Storage Class ==="
+echo "=== 2. Storage Buckets with Standardized Metadata Projection ==="
 gcloud storage buckets list \
   --project="${PROJECT_ID}" \
-  --format="table(name,location,defaultStorageClass,timeCreated.date('%Y-%m-%d'):label=CREATED)" \
+  --format="table(name,location,default_storage_class,creation_time.date('%Y-%m-%d'):label=CREATED)" \
   --quiet
 
 echo ""

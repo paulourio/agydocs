@@ -13,7 +13,8 @@ echo "==> Checking if service account ${SA_EMAIL} exists..."
 EXISTS=$(gcloud iam service-accounts list \
   --project="${PROJECT_ID}" \
   --filter="email=${SA_EMAIL}" \
-  --format="value(email)")
+  --format="value(email)" \
+  --quiet)
 
 if [[ -z "${EXISTS}" ]]; then
   echo "==> Creating service account ${SA_NAME}..."
@@ -37,4 +38,4 @@ gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
   --role="roles/monitoring.metricWriter" \
   --quiet
 
-echo "✅ Service account provisioning completed successfully: ${SA_EMAIL}"
+echo "Service account provisioning completed cleanly: ${SA_EMAIL}"
