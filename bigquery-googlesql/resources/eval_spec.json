@@ -1,0 +1,25 @@
+{
+  "tool_name": "bigquery-googlesql",
+  "prohibited_tokens": [
+    "AS MATERIALIZED",
+    "AS NOT MATERIALIZED",
+    "SELECT AS VALUE",
+    "LATERAL",
+    "CREATE CONTINUOUS QUERY",
+    "ALTER CONTINUOUS QUERY",
+    "DROP PARTITION",
+    "NVL(",
+    "FROM_UNIXTIME(",
+    "ILIKE "
+  ],
+  "required_tokens": [
+    "SELECT",
+    "FROM",
+    "WHERE"
+  ],
+  "naming_conventions": [
+    "^[a-z0-9]+_[a-z0-9_]+_0[1-8]_(lnd|str|int|uni|anl|fea|feat|trn|inf|met)\\.((fn|tvf|sp|mdl)_[a-z0-9_]+|[a-z0-9_]+_(raw|rec|jnl|snp|bat|stg|log|err|doc|hub|lnk|sat|hlnk|hlink|sal|salnk|esat|masat|nhlnk|pit|explnk|dim|fact|agg|brdg|bridge|hist|feat|fea|mtx|lbl|pred|met|lkp|ref|map|vw|mvw|ctrl|graph))$"
+  ],
+  "max_line_length": 120,
+  "indent_step": 0
+}

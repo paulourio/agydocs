@@ -19,8 +19,8 @@ Options:
   -h, --help            Display this help message.
 
 Examples:
-  $(basename "$0") my-project:analytics.events
-  $(basename "$0") analytics.events -o /tmp/events_schema.json
+  $(basename "$0") corp-prod:telem_traffic_01_lnd.event_fact
+  $(basename "$0") telem_traffic_01_lnd.event_fact -o /tmp/event_fact_schema.json
 EOF
   exit "$exit_code"
 }
@@ -30,11 +30,15 @@ TABLE_REF=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    -o|--output)
+    -o | --output)
+      if [[ $# -lt 2 || -z "${2:-}" ]]; then
+        echo "Error: Option '$1' requires an output file path." >&2
+        usage
+      fi
       OUTPUT_FILE="$2"
       shift 2
       ;;
-    -h|--help)
+    -h | --help)
       usage 0
       ;;
     *)
@@ -59,15 +63,23 @@ if ! command -v bq >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! SCHEMA_JSON=$(bq show --schema --format=prettyjson "$TABLE_REF" 2>&1); then
+STDERR_FILE="$(mktemp)"
+trap 'rm -f "$STDERR_FILE"' EXIT
+
+if ! SCHEMA_JSON=$(bq show --schema --format=prettyjson "$TABLE_REF" 2>"$STDERR_FILE"); then
   echo "Error: Failed to extract schema for table '$TABLE_REF':" >&2
-  echo "$SCHEMA_JSON" >&2
+  if [[ -s "$STDERR_FILE" ]]; then
+    cat "$STDERR_FILE" >&2
+  fi
+  if [[ -n "$SCHEMA_JSON" ]]; then
+    printf '%s\n' "$SCHEMA_JSON" >&2
+  fi
   exit 1
 fi
 
 if [[ -n "$OUTPUT_FILE" ]]; then
   mkdir -p "$(dirname "$OUTPUT_FILE")"
-  printf '%s\n' "$SCHEMA_JSON" > "$OUTPUT_FILE"
+  printf '%s\n' "$SCHEMA_JSON" >"$OUTPUT_FILE"
   echo "Schema exported successfully to $OUTPUT_FILE"
 else
   printf '%s\n' "$SCHEMA_JSON"

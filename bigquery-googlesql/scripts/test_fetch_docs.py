@@ -1,27 +1,19 @@
-#!/usr/bin/env python3
-"""
-Unit tests for BigQuery Documentation Fetcher and Link Rewriter (fetch_docs.py).
-"""
+"""Unit tests for BigQuery Documentation Fetcher and Link Rewriter (fetch_docs.py)."""
 
 from __future__ import annotations
 
-import os
-from pathlib import Path
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from fetch_docs import (
     DEFAULT_CATALOG,
-    STANDARD_SQL_PAGES,
-    BIGQUERYML_PAGES,
-    GRAPH_PAGES,
-    INFORMATION_SCHEMA_PAGES,
-    SYSTEM_PAGES,
     build_url_mapping,
     categorize_path,
+    generate_index,
     generate_index_markdown,
     mask_code_blocks,
     normalize_doc_path,
@@ -33,29 +25,88 @@ from fetch_docs import (
 class TestBigQueryDocFetcher(unittest.TestCase):
     def test_normalize_doc_path(self) -> None:
         cases = [
-            ("https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax.md.txt", "/bigquery/docs/reference/standard-sql/query-syntax"),
-            ("https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/pipe-syntax", "/bigquery/docs/reference/standard-sql/pipe-syntax"),
-            ("/bigquery/docs/information-schema-tables.md.txt", "/bigquery/docs/information-schema-tables"),
-            ("/bigquery/docs/reference/standard-sql/conversion_rules/", "/bigquery/docs/reference/standard-sql/conversion_rules"),
-            ("https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/subqueries#concepts", "/bigquery/docs/reference/standard-sql/subqueries"),
+            (
+                "https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax.md.txt",
+                "/bigquery/docs/reference/standard-sql/query-syntax",
+            ),
+            (
+                "https://cloud.google.com/bigquery/docs/reference/standard-sql/pipe-syntax",
+                "/bigquery/docs/reference/standard-sql/pipe-syntax",
+            ),
+            (
+                "/bigquery/docs/information-schema-tables.md.txt",
+                "/bigquery/docs/information-schema-tables",
+            ),
+            (
+                "/bigquery/docs/reference/standard-sql/conversion_rules/",
+                "/bigquery/docs/reference/standard-sql/conversion_rules",
+            ),
+            (
+                "https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/subqueries#concepts",
+                "/bigquery/docs/reference/standard-sql/subqueries",
+            ),
         ]
         for inp, expected in cases:
             with self.subTest(inp=inp):
                 self.assertEqual(normalize_doc_path(inp), expected)
 
     def test_categorize_path(self) -> None:
-        self.assertEqual(categorize_path("/bigquery/docs/reference/standard-sql/query-syntax"), "standard-sql")
-        self.assertEqual(categorize_path("/bigquery/docs/reference/standard-sql/pipe-syntax"), "standard-sql")
-        self.assertEqual(categorize_path("/bigquery/docs/reference/standard-sql/geography_functions"), "standard-sql")
-        self.assertEqual(categorize_path("/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create"), "bigqueryml")
-        self.assertEqual(categorize_path("/bigquery/docs/reference/standard-sql/bigqueryml-syntax-predict"), "bigqueryml")
-        self.assertEqual(categorize_path("/bigquery/docs/information-schema-tables"), "information-schema")
-        self.assertEqual(categorize_path("/bigquery/docs/information-schema-jobs"), "information-schema")
-        self.assertEqual(categorize_path("/bigquery/docs/reference/standard-sql/graph-query-statements"), "graph")
-        self.assertEqual(categorize_path("/bigquery/docs/reference/standard-sql/graph-gql-functions"), "graph")
+        self.assertEqual(
+            categorize_path("/bigquery/docs/reference/standard-sql/query-syntax"),
+            "standard-sql",
+        )
+        self.assertEqual(
+            categorize_path("/bigquery/docs/reference/standard-sql/pipe-syntax"),
+            "standard-sql",
+        )
+        self.assertEqual(
+            categorize_path(
+                "/bigquery/docs/reference/standard-sql/geography_functions"
+            ),
+            "standard-sql",
+        )
+        self.assertEqual(
+            categorize_path(
+                "/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create"
+            ),
+            "bigqueryml",
+        )
+        self.assertEqual(
+            categorize_path(
+                "/bigquery/docs/reference/standard-sql/bigqueryml-syntax-predict"
+            ),
+            "bigqueryml",
+        )
+        self.assertEqual(
+            categorize_path("/bigquery/docs/information-schema-tables"),
+            "information-schema",
+        )
+        self.assertEqual(
+            categorize_path("/bigquery/docs/information-schema-jobs"),
+            "information-schema",
+        )
+        self.assertEqual(
+            categorize_path(
+                "/bigquery/docs/reference/standard-sql/graph-query-statements"
+            ),
+            "graph",
+        )
+        self.assertEqual(
+            categorize_path(
+                "/bigquery/docs/reference/standard-sql/graph-gql-functions"
+            ),
+            "graph",
+        )
         self.assertEqual(categorize_path("/bigquery/docs/graph-iso-standards"), "graph")
-        self.assertEqual(categorize_path("/bigquery/docs/reference/system-procedures"), "system")
-        self.assertEqual(categorize_path("/bigquery/docs/reference/system-variables"), "system")
+        self.assertEqual(
+            categorize_path("/bigquery/docs/reference/system-procedures"), "system"
+        )
+        self.assertEqual(
+            categorize_path("/bigquery/docs/reference/system-variables"), "system"
+        )
+        self.assertEqual(
+            categorize_path("/bigquery/docs/reference/bq-cli-reference"), "system"
+        )
 
     def test_code_block_masking(self) -> None:
         sample = """Prose before
@@ -78,7 +129,7 @@ Prose after"""
         unmasked = unmask_code_blocks(masked, blocks)
         self.assertEqual(unmasked, sample)
 
-    def test_rewrite_links(self) -> None:
+    def test_rewrite_links_including_cloud_google_com_alias(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             base = Path(tmpdir)
             sql_file = base / "standard-sql" / "query-syntax.md"
@@ -97,11 +148,11 @@ Prose after"""
 
 1. Internal self-anchor: [Aliases](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax#implicit_aliases)
 2. Same category: [Pipe Syntax](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/pipe-syntax#from_queries)
-3. Cross category: [Graph Queries](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/graph-sql-queries#graph_table_operator)
+3. Cross category via cloud.google.com: [Graph Queries](https://cloud.google.com/bigquery/docs/reference/standard-sql/graph-sql-queries#graph_table_operator)
 4. Info Schema: [Tables View](/bigquery/docs/information-schema-tables)
 5. Relative doc link: [Pipe Guide](pipe-syntax#pipes)
 6. External link: [Google](https://google.com)
-7. HTML tag: <a href="https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/pipe-syntax">HTML Pipe</a>
+7. HTML tag: <a href="https://cloud.google.com/bigquery/docs/reference/standard-sql/pipe-syntax">HTML Pipe</a>
 8. Reference link:
 [ref1]: https://docs.cloud.google.com/bigquery/docs/information-schema-tables "Table info"
 
@@ -114,55 +165,70 @@ SELECT * FROM `docs.cloud.google.com/bigquery/docs/reference/standard-sql/pipe-s
             rewritten, count = rewrite_links(content, page_url, sql_file, url_to_path)
 
             self.assertGreater(count, 0)
-            # 1. Self anchor rewritten to #implicit_aliases
             self.assertIn("[Aliases](#implicit_aliases)", rewritten)
-            # 2. Same category rewritten to pipe-syntax.md#from_queries
             self.assertIn("[Pipe Syntax](pipe-syntax.md#from_queries)", rewritten)
-            # 3. Cross category rewritten to ../graph/graph-sql-queries.md#graph_table_operator
-            self.assertIn("[Graph Queries](../graph/graph-sql-queries.md#graph_table_operator)", rewritten)
-            # 4. Info schema rewritten to ../information-schema/information-schema-tables.md
-            self.assertIn("[Tables View](../information-schema/information-schema-tables.md)", rewritten)
-            # 5. Relative doc link rewritten
+            self.assertIn(
+                "[Graph Queries](../graph/graph-sql-queries.md#graph_table_operator)",
+                rewritten,
+            )
+            self.assertIn(
+                "[Tables View](../information-schema/information-schema-tables.md)",
+                rewritten,
+            )
             self.assertIn("[Pipe Guide](pipe-syntax.md#pipes)", rewritten)
-            # 6. External link untouched
             self.assertIn("[Google](https://google.com)", rewritten)
-            # 7. HTML tag rewritten
             self.assertIn('<a href="pipe-syntax.md">HTML Pipe</a>', rewritten)
-            # 8. Reference link rewritten
-            self.assertIn('[ref1]: ../information-schema/information-schema-tables.md "Table info"', rewritten)
-            # Code block preserved exactly
-            self.assertIn("SELECT * FROM `docs.cloud.google.com/bigquery/docs/reference/standard-sql/pipe-syntax`;", rewritten)
+            self.assertIn(
+                '[ref1]: ../information-schema/information-schema-tables.md "Table info"',
+                rewritten,
+            )
+            self.assertIn(
+                "SELECT * FROM `docs.cloud.google.com/bigquery/docs/reference/standard-sql/pipe-syntax`;",
+                rewritten,
+            )
 
     def test_build_url_mapping(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             base = Path(tmpdir)
             catalog = {
                 "standard-sql": ["/bigquery/docs/reference/standard-sql/query-syntax"],
-                "bigqueryml": ["/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create"],
+                "bigqueryml": [
+                    "/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create"
+                ],
             }
 
-            # Category layout
             cat_map = build_url_mapping(catalog, base, layout="category")
             self.assertEqual(
-                cat_map["https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax"],
+                cat_map[
+                    "https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax"
+                ],
                 base / "standard-sql" / "query-syntax.md",
             )
             self.assertEqual(
-                cat_map["https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create"],
+                cat_map[
+                    "https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create"
+                ],
                 base / "bigqueryml" / "bigqueryml-syntax-create.md",
             )
 
-            # Mirror layout
             mir_map = build_url_mapping(catalog, base, layout="mirror")
             self.assertEqual(
-                mir_map["https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax"],
-                base / "bigquery" / "docs" / "reference" / "standard-sql" / "query-syntax.md",
+                mir_map[
+                    "https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax"
+                ],
+                base
+                / "bigquery"
+                / "docs"
+                / "reference"
+                / "standard-sql"
+                / "query-syntax.md",
             )
 
-            # Flat layout
             flat_map = build_url_mapping(catalog, base, layout="flat")
             self.assertEqual(
-                flat_map["https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax"],
+                flat_map[
+                    "https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax"
+                ],
                 base / "query-syntax.md",
             )
 
@@ -184,12 +250,14 @@ SELECT * FROM `docs.cloud.google.com/bigquery/docs/reference/standard-sql/pipe-s
             "functions-all",
             "window-functions",
             "data-definition-language",
+            "data-manipulation-language",
             "dml-syntax",
             "data-control-language",
             "procedural-language",
             "export-statements",
             "load-statements",
             "debugging-statements",
+            "bq-cli-reference",
             "system-procedures",
             "system-variables",
         ]
@@ -200,18 +268,42 @@ SELECT * FROM `docs.cloud.google.com/bigquery/docs/reference/standard-sql/pipe-s
             with self.subTest(slug=slug):
                 self.assertIn(slug, all_slugs)
 
-    def test_generate_index_markdown(self) -> None:
+    def test_generate_index_and_readme_markdown(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             base = Path(tmpdir)
+            (base / "standard-sql").mkdir(parents=True)
+            (base / "standard-sql" / "query-syntax.md").write_text(
+                "# Query syntax\n\nGoogleSQL query syntax.\n", encoding="utf-8"
+            )
+            (base / "bigqueryml").mkdir(parents=True)
+            (base / "bigqueryml" / "bigqueryml-syntax-ai-generate.md").write_text(
+                "# The AI.GENERATE function\n\nFoundation inference.\n",
+                encoding="utf-8",
+            )
+
             catalog = {
                 "standard-sql": ["/bigquery/docs/reference/standard-sql/query-syntax"],
-                "system": ["/bigquery/docs/reference/system-procedures"],
+                "bigqueryml": [
+                    "/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-generate"
+                ],
             }
             url_map = build_url_mapping(catalog, base, layout="category")
-            index_md = generate_index_markdown(catalog, url_map, base)
-            self.assertIn("# Official Google Cloud BigQuery Documentation Reference", index_md)
-            self.assertIn("standard-sql/query-syntax.md", index_md)
-            self.assertIn("system/system-procedures.md", index_md)
+            readme_md = generate_index_markdown(catalog, url_map, base)
+            self.assertIn(
+                "# Official Google Cloud BigQuery Documentation Reference", readme_md
+            )
+            self.assertIn("standard-sql/query-syntax.md", readme_md)
+
+            idx_file = generate_index(base, catalog)
+            self.assertTrue(idx_file.is_file())
+            idx_text = idx_file.read_text(encoding="utf-8")
+            self.assertIn("# BigQuery Offline Documentation Topic Index", idx_text)
+            self.assertIn("- [Query syntax](standard-sql/query-syntax.md)", idx_text)
+            self.assertIn(
+                "- [The AI.GENERATE function](bigqueryml/bigqueryml-syntax-ai-generate.md)",
+                idx_text,
+            )
+            self.assertNotIn("https://docs.cloud.google.com", idx_text)
 
 
 if __name__ == "__main__":
