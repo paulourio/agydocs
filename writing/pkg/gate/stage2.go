@@ -10,23 +10,23 @@ import (
 )
 
 var (
-	reZombieSuffix = regexp.MustCompile(`(?i)(?:tions?|ments?|ances?|ences?|ities|ity|izations?|olog(?:y|ies))$`)
+	reZombieSuffix = regexp.MustCompile(`(?i)(?:tions?|ments?|ances?|ences?|ities|ity|olog(?:y|ies))$`)
 
 	rePrep           = regexp.MustCompile(`(?i)\b(?:(?:of|in|for|with|on|at|by|from)\s+(?:(?:the|a|an|this|that|these|those|our|their|its)\s+)?[a-z0-9_-]+|to\s+(?:the|a|an|this|that|these|those|our|their|its|each|every|all)\s+[a-z0-9_-]+)`)
 	reIntroSubClause = regexp.MustCompile(`^(?:Although|Though|Even\s+though|When|Whenever|While|Whereas|Because|Since|If|Unless|Until|After|Before|Once|Provided(?:\s+that)?|Assuming(?:\s+that)?|Given(?:\s+that)?|In|On|At|During|Under|With|Without|Despite|Through|Across|For|By)\b[^,\n]{2,160},\s+(.+)$`)
-	reSubPrepVerb    = regexp.MustCompile(`^[A-Z][a-z0-9_-]*(?:\s+[a-z0-9_-]+){1,2}(?:\s+(?:that|which|who)(?:\s+[a-z0-9_-]+){1,3})?(?:,?\s+(?:of|in|to|for|with|on|at|by|from|across|through|between|within|into|under|over)(?:\s+(?:the|a|an|this|that|these|those|each|every|all|our|their|its))?(?:\s+[a-z0-9_-]+){1,2},?){2,}\s+(?:is|are|was|were|has|have|had|do|does|did|can|could|will|would|shall|should|may|might|must|[a-z]+s|write|read|run|send|receive|handle|process|execute|perform|require|preserve|maintain|guarantee|ensure|prevent|cause|produce|induce|trigger|drop|fail|halt|hold|remain|occur|depend|scale|pass|return|yield|spike)\b|^(?:The|These|Those|All|Both|Many|Several|Most|Some|Few|Our|Their)\s+[a-z0-9_-]+\s+[a-z0-9_-]+s(?:,?\s+(?:of|in|to|for|with|on|at|by|from|across|through|between|within|into|under|over)(?:\s+(?:the|a|an|this|that|these|those|each|every|all|our|their|its))?(?:\s+[a-z0-9_-]+){1,2},?)+\s+(?:are|were|have|had|do|can|could|will|would|shall|should|may|might|must|write|read|run|send|receive|handle|process|execute|perform|require|preserve|maintain|guarantee|ensure|prevent|cause|produce|induce|trigger|drop|fail|halt|hold|remain|occur|depend|scale|pass|return|yield|spike)\b`)
-	reSubVerb        = regexp.MustCompile(`^[A-Z][a-z0-9_-]*\s+(?:(?:of|in|for|with)\s+[a-z0-9_-]+\s+)*([a-z0-9_-]+)\s+(?:is|are|was|were|has|have|had|[a-z]+s)\b`)
+	reSubPrepVerb    = regexp.MustCompile(`^[A-Z][A-Za-z0-9_-]*(?:\s+[A-Za-z0-9_-]+){1,2}(?:\s+(?:that|which|who)(?:\s+[A-Za-z0-9_-]+){1,3})?(?:,?\s+(?:of|in|to|for|with|on|at|by|from|across|through|between|within|into|under|over)(?:\s+(?:the|a|an|this|that|these|those|each|every|all|our|their|its))?(?:\s+[A-Za-z0-9_-]+){1,2},?){2,}\s+(?:is|are|was|were|has|have|had|do|does|did|can|could|will|would|shall|should|may|might|must|[a-z]+s|write|read|run|send|receive|handle|process|execute|perform|require|preserve|maintain|guarantee|ensure|prevent|cause|produce|induce|trigger|drop|fail|halt|hold|remain|occur|depend|scale|pass|return|yield|spike)\b|^(?:The|These|Those|All|Both|Many|Several|Most|Some|Few|Our|Their)\s+[A-Za-z0-9_-]+\s+[A-Za-z0-9_-]+s(?:,?\s+(?:of|in|to|for|with|on|at|by|from|across|through|between|within|into|under|over)(?:\s+(?:the|a|an|this|that|these|those|each|every|all|our|their|its))?(?:\s+[A-Za-z0-9_-]+){1,2},?)+\s+(?:are|were|have|had|do|can|could|will|would|shall|should|may|might|must|write|read|run|send|receive|handle|process|execute|perform|require|preserve|maintain|guarantee|ensure|prevent|cause|produce|induce|trigger|drop|fail|halt|hold|remain|occur|depend|scale|pass|return|yield|spike)\b`)
+	reSubVerb        = regexp.MustCompile(`^[A-Z][A-Za-z0-9_-]*\s+(?:(?:of|in|for|with)\s+[A-Za-z0-9_-]+\s+)*([A-Za-z0-9_-]+)\s+(?:is|are|was|were|has|have|had|[a-z]+s)\b`)
 
 	reThisPrefix         = regexp.MustCompile("^\\s*[`*_~\"“‘']*([Tt]his|[Tt]hese)\\b(.*)$")
 	reUnanchPunct        = regexp.MustCompile(`^(?:[,.;:?!—–-]|\s+(?:—|–|--))`)
 	reDAIToken           = regexp.MustCompile(`[\p{L}\p{N}](?:[\p{L}\p{N}_()-]*[\p{L}\p{N})])?`)
-	reContrastiveReframe = regexp.MustCompile(`(?i)\b(?:it(?:'s|\s+is)?\s+not(?:\s+(?:just|merely|simply|only|about))?|are\s+not(?:\s+(?:just|merely|simply|only|about))?|is\s+not(?:\s+(?:just|merely|simply|only|about))?|not\s+(?:just|merely|simply|only|about)|does\s+not\s+guarantee|doesn't\s+guarantee)\s+([^.?!;\n]{1,80}?)\s*(?:\b(?:but\s+(?:also|rather|instead)?|rather|instead|it(?:'s|\s+is)\s+about|it\s+guarantees)\b|;\s*(?:they\s+are|it(?:'s|\s+is)\s+about|it\s+is|rather|instead))\s+([^.?!;\n]{1,80}?)(?:[.;\n]|$)`)
+	reContrastiveReframe = regexp.MustCompile(`(?i)\b(?:(?:it(?:['’]s|\s+is)?\s+not|it\s+isn['’]t|isn['’]t|aren['’]t|wasn['’]t|weren['’]t|are\s+not|is\s+not|was\s+not|were\s+not)(?:\s+(?:just|merely|simply|only|about))?|not\s+(?:just|merely|simply|only|about)|does\s+not\s+guarantee|doesn['’]t\s+guarantee)\s+([^.?!;—\n]{1,80}?)\s*(?:(?:\b(?:but\s+(?:also|rather|instead)?|rather|instead|it(?:['’]s|\s+is)\s+about|it\s+guarantees)\b)|(?:[;,]|—|--)\s*(?:they(?:['’]re|\s+are)|it(?:['’]s|\s+is)(?:\s+about)?|rather|instead))\s+([^.?!;\n]{1,80}?)(?:[.;\n]|$)`)
 
 	trivialPatterns = []*regexp.Regexp{
 		regexp.MustCompile(`(?i)\btyping\b`),
 		regexp.MustCompile(`(?i)\bstaring\b`),
 		regexp.MustCompile(`(?i)\bsimple\s+(?:matter|task|detail|trick|magic|syntax(?:\s+parsing)?)\b`),
-		regexp.MustCompile(`(?i)\bjust\s+(?:about|a\s+matter|an?\s+exercise|a\s+tool)\b`),
+		regexp.MustCompile(`(?i)\bjust\s+(?:about|a\s+matter|an?\s+exercise|a\s+tool|magic|a\s+buzzword)\b`),
 		regexp.MustCompile(`(?i)\braw speed\b`),
 		regexp.MustCompile(`(?i)\bluck\b`),
 		regexp.MustCompile(`(?i)\bmagic\b`),
@@ -36,6 +36,8 @@ var (
 		regexp.MustCompile(`(?i)\bdecorative\b`),
 		regexp.MustCompile(`(?i)\bornament(?:ation)?\b`),
 		regexp.MustCompile(`(?i)\bdecoration\b`),
+		regexp.MustCompile(`(?i)\bcosmetic\b`),
+		regexp.MustCompile(`(?i)\bwindow\s+dressing\b`),
 		regexp.MustCompile(`(?i)\bfancy\b`),
 		regexp.MustCompile(`(?i)\bfluff\b`),
 	}
@@ -85,22 +87,27 @@ func estimateSentenceSVD(s string) float64 {
 	return estimateMainClauseSVD(st)
 }
 
-// IsValidDomainNoun checks if a word or its singular form is an accepted domain technical primitive.
+func isInStemMap(wLower string, m map[string]bool) bool {
+	if m[wLower] {
+		return true
+	}
+	if strings.HasSuffix(wLower, "ities") && m[wLower[:len(wLower)-5]+"ity"] {
+		return true
+	}
+	if strings.HasSuffix(wLower, "ies") && len(wLower) > 3 && m[wLower[:len(wLower)-3]+"y"] {
+		return true
+	}
+	if strings.HasSuffix(wLower, "s") && m[wLower[:len(wLower)-1]] {
+		return true
+	}
+	return strings.HasSuffix(wLower, "es") && m[wLower[:len(wLower)-2]]
+}
+
+// IsValidDomainNoun checks if a word or its singular form is an accepted domain technical primitive
+// or non-zombie verb/common stem.
 func IsValidDomainNoun(word string) bool {
 	wLower := strings.ToLower(word)
-	if ValidDomainTechnicalNouns[wLower] {
-		return true
-	}
-	if strings.HasSuffix(wLower, "ities") && ValidDomainTechnicalNouns[wLower[:len(wLower)-5]+"ity"] {
-		return true
-	}
-	if strings.HasSuffix(wLower, "ies") && len(wLower) > 3 && ValidDomainTechnicalNouns[wLower[:len(wLower)-3]+"y"] {
-		return true
-	}
-	if strings.HasSuffix(wLower, "s") && ValidDomainTechnicalNouns[wLower[:len(wLower)-1]] {
-		return true
-	}
-	return strings.HasSuffix(wLower, "es") && ValidDomainTechnicalNouns[wLower[:len(wLower)-2]]
+	return isInStemMap(wLower, ValidDomainTechnicalNouns) || isInStemMap(wLower, NonZombieVerbAndCommonStems)
 }
 
 // IsZombieNominal detects bureaucratic action-obscuring nominalizations in singular and plural forms.
@@ -134,45 +141,56 @@ func countColons(cleanedProse string) int {
 	return count
 }
 
-var reMathDash = regexp.MustCompile(`(?mi)(?:(?:^|\s+)—\s*[A-Za-z]|\b(?:Chapter|Appendix|Section|Part)\s+[A-Za-z0-9.]+\s*—|—\s*(?:\d+[a-z]*\s+ed\.|dc\d+|programming)|4\s*—|—\s*>|[|«]\s*—|—\s*[|»]|—\s*—|\b\d+\s*—\s*\d+\b|\b\d+\s*—|(?:^|[\s=<>(+\-*/\[\]])—\s*(?:\d+|\\[a-zA-Z]+)|[=+\-*/<>≤≥≠]\s*—|—\s*[=+\-*/<>≤≥≠]|[\[\(]\s*—|—\s*[\]\)]|\)\s*—|—\s*[\(\[]|\b[a-zA-Z0-9\x27_]{1,3}\b\s*—\s*\b[a-zA-Z0-9\x27_]{1,3}\b)`)
+// reMathDash strips genuine mathematical/OCR subtraction and structural section-header dashes
+// while preserving spaced and unspaced prose em-dashes ("word — word", "word—word", "it—and").
+var reMathDash = regexp.MustCompile(`(?mi)(?:\b(?:Chapter|Appendix|Section|Part)\s+[A-Za-z0-9.]+\s*—|—\s*(?:\d+[a-z]*\s+ed\.|dc\d+)|—\s*>|[|«]\s*—|—\s*[|»]|—\s*—|\b\d+\s*—\s*\d+\b|\b\d+\s*—|(?:^|[\s=<>(+\-*/\[\],])—\s*(?:\d+|\\[a-zA-Z]+)|[=+\-*/<>≤≥≠]\s*—|—\s*[=+\-*/<>≤≥≠]|[\[\(]\s*—|—\s*[\]\)]|\)\s*—|—\s*[\(\[]|(?:^|[\s(\[{,=])(?:[A-Za-z]|\\[a-zA-Z]+)'?\s*—\s*(?:[A-Za-z](?:[\s)\]},.;:?!]|$)|\\[a-zA-Z]+))`)
 
 func countEmDashes(prose string) (int, int) {
 	cleanForEm := reMathDash.ReplaceAllString(prose, " - ")
 	unicodeEm := strings.Count(cleanForEm, "—")
 	asciiEm := 0
 	n := len(prose)
-	i := 0
-	for i < n {
-		pos := strings.Index(prose[i:], "--")
-		if pos == -1 {
-			break
+	for i := 0; i < n; {
+		if prose[i] != '-' {
+			i++
+			continue
 		}
-		actualPos := i + pos
-
-		hasLeftSpace := false
-		var leftRune rune
-		if actualPos > 0 {
-			leftRune, _ = utf8.DecodeLastRuneInString(prose[:actualPos])
-			hasLeftSpace = unicode.IsSpace(leftRune)
+		end := i
+		for end < n && prose[end] == '-' {
+			end++
 		}
+		runLen := end - i
+		if runLen == 2 || runLen == 3 {
+			hasLeftSpace := false
+			var leftRune rune
+			if i > 0 {
+				leftRune, _ = utf8.DecodeLastRuneInString(prose[:i])
+				hasLeftSpace = unicode.IsSpace(leftRune)
+			}
 
-		hasRightSpace := false
-		var rightRune rune
-		if actualPos+2 < n {
-			rightRune, _ = utf8.DecodeRuneInString(prose[actualPos+2:])
-			hasRightSpace = unicode.IsSpace(rightRune)
-		}
+			hasRightSpace := false
+			var rightRune rune
+			if end < n {
+				rightRune, _ = utf8.DecodeRuneInString(prose[end:])
+				hasRightSpace = unicode.IsSpace(rightRune)
+			}
 
-		if hasLeftSpace && hasRightSpace {
-			asciiEm++
-		} else if !hasLeftSpace && !hasRightSpace && actualPos > 0 && actualPos+2 < n {
-			leftOk := unicode.IsLetter(leftRune) || unicode.IsDigit(leftRune) || strings.ContainsRune(",;\"'”’", leftRune)
-			rightOk := unicode.IsLetter(rightRune) || unicode.IsDigit(rightRune) || strings.ContainsRune("\"'“‘", rightRune)
-			if leftOk && rightOk {
+			if hasLeftSpace && hasRightSpace {
 				asciiEm++
+			} else if !hasLeftSpace && !hasRightSpace && i > 0 && end < n {
+				// Numeric ranges like "10--20" are TeX en-dashes, not em-dashes.
+				if runLen == 2 && unicode.IsDigit(leftRune) && unicode.IsDigit(rightRune) {
+					i = end
+					continue
+				}
+				leftOk := unicode.IsLetter(leftRune) || unicode.IsDigit(leftRune) || strings.ContainsRune(",;\"'”’", leftRune)
+				rightOk := unicode.IsLetter(rightRune) || unicode.IsDigit(rightRune) || strings.ContainsRune("\"'“‘", rightRune)
+				if leftOk && rightOk {
+					asciiEm++
+				}
 			}
 		}
-		i = actualPos + 2
+		i = end
 	}
 	return unicodeEm, asciiEm
 }
@@ -275,7 +293,7 @@ func AuditStage2ToleranceBands(
 	// 1. Burstiness (Sentence Length Coefficient of Variation)
 	sentenceLens := make([]int, 0, len(sentences))
 	for _, s := range sentences {
-		wCount := len(TokenizeWords(s))
+		wCount := len(TokenizeWords(CleanProseForWordCount(s)))
 		if wCount > 0 {
 			sentenceLens = append(sentenceLens, wCount)
 		}

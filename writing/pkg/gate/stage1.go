@@ -10,11 +10,12 @@ import (
 
 var (
 	reDomainLaundry        = regexp.MustCompile(`(?i)(?:^|[.?!]\s+)In\s+([a-zA-Z\s]{3,25}),\s+([a-zA-Z\s]{3,25}),\s+(?:[a-zA-Z\s]{3,25},\s+)*and\s+([a-zA-Z\s]{3,25}),`)
-	reKnuthMath            = regexp.MustCompile(`^(\$[^\$]+\$)(?:\s+|$)`)
+	reKnuthMath            = regexp.MustCompile(`^(\$[^\$]+\$)(?:[*_~]*(?:\s+|$))`)
 	reAdjacentCand         = regexp.MustCompile(`\$[^\$]+\$(?:,\s*|\s+)\$[^\$]+\$`)
 	reAdjacentExcl         = regexp.MustCompile(`^(?:\s*,\s*(?:and|or|etc\.)\b|\s+(?:and|or|etc\.)\b|\s*[\)\]\}”"]|\s*,\s*(?:\$|\\dots|\.\.\.|[\x{0370}-\x{03FF}\x{2100}-\x{214F}])|\s+(?:times|in|be|agree)\b|\s*[=><≤≥≠≡∈∉⊆⊇⊂⊃~≈←→↔⇒⇐⇔])`)
 	reAsciiLogicInProse    = regexp.MustCompile(`(?i)(?:\\forall|\\exists|\\Rightarrow|\\therefore|\\iff|\\implies)\b`)
 	reUnicodeLogicInProse  = regexp.MustCompile(`(?i)(?:[a-z]{3,}\s+[∀∃⇒∴⇔]|[∀∃⇒∴⇔]\s+[a-z]{3,})`)
+	reLogicTokenInMath     = regexp.MustCompile(`(?i)(?:\\(?:forall|exists|Rightarrow|therefore|iff|implies)\b|[∀∃⇒∴⇔])`)
 	reStandaloneDerivation = regexp.MustCompile(`^[=\-<>:\s\p{P}\p{S}⇐⇒⇒∴⇔∀∃]+$`)
 	reAlgAssign            = regexp.MustCompile(`(?i)(?:\b(?:set|sets|setting|exchange|exchanging|replace|replacing|put|putting|becomes|is\s+renamed)\b|[←:=])`)
 	reExerciseOrStep       = regexp.MustCompile(`^(?:▶\s*)?(?:\*\*)?(?:(?:Law|Theorem|Lemma|Proposition|Corollary|Definition|Case|Rule|Property|Conjecture|Algorithm|Method|Step)\s+[A-Z0-9\.\-]+|[A-Z0-9]+|\d+)\.\s*(?:\*\*)?`)
@@ -47,8 +48,6 @@ var (
 		"database systems",
 	}
 
-	listPrefixes = []string{"-", "*", "+", "1.", "2.", "3.", "4.", ">", "#", "|"}
-
 	loadBearingBoundaryTokens = map[string]bool{
 		"in": true, "on": true, "at": true, "for": true, "of": true, "with": true, "by": true, "from": true,
 		"to": true, "into": true, "onto": true, "across": true, "within": true, "under": true, "over": true,
@@ -71,14 +70,108 @@ var (
 	}
 )
 
-func startsWithListOrQuote(s string) bool {
-	trimmed := strings.TrimSpace(s)
-	for _, p := range listPrefixes {
-		if strings.HasPrefix(trimmed, p) {
-			return true
+// findInlineMathLogicSymbol inspects genuine inline math spans ($...$ and \(...\)) using
+// GFM/Pandoc delimiter rules (never pairing across closing/opening boundaries or currency)
+// and returns the first prohibited logic symbol or LaTeX logic macro found inside an inline span.
+func findInlineMathLogicSymbol(s string) string {
+	for _, m := range reParenMath.FindAllString(s, -1) {
+		if tok := reLogicTokenInMath.FindString(m); tok != "" {
+			return tok
 		}
 	}
-	return false
+	if !strings.ContainsRune(s, '$') {
+		return ""
+	}
+	n := len(s)
+	for i := 0; i < n; {
+		if s[i] != '$' {
+			i++
+			continue
+		}
+		if i > 0 && s[i-1] == '\\' {
+			i++
+			continue
+		}
+		if i+1 < n && s[i+1] == '$' {
+			i += 2
+			continue
+		}
+		if i+1 >= n || s[i+1] == ' ' || s[i+1] == '\t' || s[i+1] == '\n' {
+			i++
+			continue
+		}
+		curEnd := n
+		if i+64 < curEnd {
+			curEnd = i + 64
+		}
+		if reCurrencyAfterDol.MatchString(s[i+1 : curEnd]) {
+			i++
+			continue
+		}
+		closeIdx := -1
+		limit := n
+		if i+300 < limit {
+			limit = i + 300
+		}
+		for j := i + 1; j < limit; j++ {
+			if s[j] == '\n' {
+				break
+			}
+			if s[j] == '$' && s[j-1] != '\\' {
+				if s[j-1] == ' ' || s[j-1] == '\t' {
+					continue
+				}
+				if j+1 < n && s[j+1] >= '0' && s[j+1] <= '9' {
+					continue
+				}
+				closeIdx = j
+				break
+			}
+		}
+		if closeIdx > i+1 {
+			inner := s[i+1 : closeIdx]
+			if tok := reLogicTokenInMath.FindString(inner); tok != "" {
+				return tok
+			}
+			i = closeIdx + 1
+			continue
+		}
+		i++
+	}
+	return ""
+}
+
+// stripLeadingEmphasis removes paired Markdown emphasis delimiters around a leading token
+// (e.g., "**$x$** is..." -> "$x$ is...") so bold/italic wrapping cannot hide initial symbols.
+func stripLeadingEmphasis(s string) string {
+	trimmed := strings.TrimLeft(s, "*_~")
+	if len(trimmed) == len(s) {
+		return s
+	}
+	if strings.HasPrefix(trimmed, "`") {
+		n := len(trimmed)
+		openEnd := 0
+		for openEnd < n && trimmed[openEnd] == '`' {
+			openEnd++
+		}
+		runLen := openEnd
+		for j := openEnd; j < n; {
+			if trimmed[j] != '`' {
+				j++
+				continue
+			}
+			m := j
+			for m < n && trimmed[m] == '`' {
+				m++
+			}
+			if m-j == runLen {
+				rest := strings.TrimLeft(trimmed[m:], "*_~")
+				return trimmed[:m] + rest
+			}
+			j = m
+		}
+	}
+	return trimmed
 }
 
 func isInsideParensOrBrackets(s string, start, end int) bool {
@@ -297,7 +390,7 @@ func lineEndsSentence(prevContent string, nextContent string) bool {
 	if prevTrimmed == "" {
 		return true
 	}
-	if strings.HasSuffix(prevTrimmed, ":") || strings.HasSuffix(prevTrimmed, ";") || strings.HasSuffix(prevTrimmed, "---") {
+	if strings.HasSuffix(prevTrimmed, ":") || strings.HasSuffix(prevTrimmed, "---") {
 		return true
 	}
 	trimmedBefore := strings.TrimRight(prevTrimmed, " \"'”’*_)[]{}")
@@ -441,9 +534,67 @@ func AuditStage1HardInvariants(
 
 		// 6. Light-Verb Nominals
 		applyRulePatterns("Light Verb Nominal", "Smothered verb in %s: '%s'", LightVerbNominals)
+
+		// 8. Knuth Micro-Syntax: Adjacent formulas without intervening words (unwrapped across paragraph lines)
+		if profileName == "" || profileName == "paper" || profileName == "rfc" || profileName == "essay" {
+			paraNoCode := strings.ReplaceAll(MaskInlineCode(MaskQuotedMentions(rawJoined)), "\n", " ")
+			adjLocs := reAdjacentCand.FindAllStringIndex(paraNoCode, -1)
+			reportedLines := make(map[int]bool)
+			for _, loc := range adjLocs {
+				cand := paraNoCode[loc[0]:loc[1]]
+				if !strings.Contains(cand, ",") {
+					if isAlgebraicProduct(cand) {
+						continue
+					}
+					if reRelationalOp.MatchString(cand) {
+						continue
+					}
+				}
+				if strings.Contains(cand, "...") || strings.Contains(cand, "…") || strings.Contains(cand, `\dots`) {
+					continue
+				}
+				if strings.ContainsAny(cand, "↔⊆∩∪≼") {
+					continue
+				}
+				trailing := paraNoCode[loc[1]:]
+				if reAdjacentExcl.MatchString(trailing) {
+					continue
+				}
+				if isInsideParensOrBrackets(paraNoCode, loc[0], loc[1]) {
+					continue
+				}
+				prefix := strings.TrimSpace(paraNoCode[:loc[0]])
+				if prefix != "" {
+					r := []rune(prefix)
+					if reRelationalOp.MatchString(string(r[len(r)-1])) {
+						continue
+					}
+				}
+				if reAlgAssign.MatchString(paraNoCode[:loc[0]]) {
+					continue
+				}
+				if rePluralNounGovernor.MatchString(paraNoCode[:loc[0]]) {
+					continue
+				}
+				linePtr, snip := resolveParaMatchLocation(spans, paraNoCode, loc[0], loc[1])
+				if linePtr != nil && reportedLines[*linePtr] {
+					continue
+				}
+				if linePtr != nil {
+					reportedLines[*linePtr] = true
+				}
+				addViolation(
+					"Knuth Micro-Syntax (Formula Clumping)",
+					fmt.Sprintf("Adjacent mathematical formulas without intervening words: '%s'", cand),
+					linePtr,
+					snip,
+					"Separate with English words: 'where q < p', not '$S_q, q < p$'.",
+				)
+			}
+		}
 	}
 
-	// Evaluate Knuth Micro-Syntax (Rules 7, 8, 9) across physical prose lines
+	// Evaluate Knuth Micro-Syntax (Rules 7 and 9) across physical prose lines
 	var prevLine *LineInfo
 	for _, lineInfo := range proseLines {
 		isContinuation := false
@@ -453,19 +604,17 @@ func AuditStage1HardInvariants(
 			}
 		}
 
-		lineClean := MaskQuotedMentions(lineInfo.Content)
-		lineClean = MaskInlineCode(lineClean)
-		lineClean = MaskInlineMath(lineClean)
-		lineClean = MaskURLs(lineClean)
+		lineNoCode := MaskURLs(MaskInlineCode(MaskQuotedMentions(lineInfo.Content)))
+		lineClean := MaskInlineMath(lineNoCode)
 
 		// 7. Knuth Micro-Syntax: Sentence-initial math/variable/code symbols
 		trimmedContent := strings.TrimSpace(lineInfo.Content)
 		if (profileName == "" || profileName == "paper" || profileName == "rfc" || profileName == "essay") && !reExerciseOrStep.MatchString(trimmedContent) && !reIndexDef.MatchString(trimmedContent) {
 			lineSentences := ExtractSentences(lineInfo.Content)
 			for sIdx, s := range lineSentences {
-				st := strings.TrimSpace(s)
+				st := stripLeadingEmphasis(strings.TrimSpace(s))
 				if sIdx == 0 {
-					if startsWithListOrQuote(lineInfo.Content) {
+					if lineInfo.StartsListItem || lineInfo.BlockquoteDepth > 0 {
 						continue
 					}
 					if isContinuation {
@@ -489,7 +638,7 @@ func AuditStage1HardInvariants(
 					sym = codeSym
 				}
 				if sym != "" {
-					snippet := truncateRunes(st, 60, 60)
+					snippet := truncateRunes(strings.TrimSpace(s), 60, 60)
 					addViolation(
 						"Knuth Micro-Syntax (Initial Symbol)",
 						fmt.Sprintf("Sentence begins with raw mathematical symbol or code token: '%s'.", sym),
@@ -501,61 +650,10 @@ func AuditStage1HardInvariants(
 			}
 		}
 
-		// 8. Knuth Micro-Syntax: Adjacent formulas without intervening words (ignoring inline code)
-		if profileName == "" || profileName == "paper" || profileName == "rfc" || profileName == "essay" {
-			lineNoCode := MaskInlineCode(MaskQuotedMentions(lineInfo.Content))
-			adjLocs := reAdjacentCand.FindAllStringIndex(lineNoCode, -1)
-			for _, loc := range adjLocs {
-				cand := lineNoCode[loc[0]:loc[1]]
-				if !strings.Contains(cand, ",") {
-					if isAlgebraicProduct(cand) {
-						continue
-					}
-					if reRelationalOp.MatchString(cand) {
-						continue
-					}
-				}
-				if strings.Contains(cand, "...") || strings.Contains(cand, "…") || strings.Contains(cand, `\dots`) {
-					continue
-				}
-				if strings.ContainsAny(cand, "↔⊆∩∪≼") {
-					continue
-				}
-				trailing := lineNoCode[loc[1]:]
-				if reAdjacentExcl.MatchString(trailing) {
-					continue
-				}
-				if isInsideParensOrBrackets(lineNoCode, loc[0], loc[1]) {
-					continue
-				}
-				prefix := strings.TrimSpace(lineNoCode[:loc[0]])
-				if prefix != "" {
-					r := []rune(prefix)
-					if reRelationalOp.MatchString(string(r[len(r)-1])) {
-						continue
-					}
-				}
-				if reAlgAssign.MatchString(lineNoCode[:loc[0]]) {
-					continue
-				}
-				if rePluralNounGovernor.MatchString(lineNoCode[:loc[0]]) {
-					continue
-				}
-				addViolation(
-					"Knuth Micro-Syntax (Formula Clumping)",
-					fmt.Sprintf("Adjacent mathematical formulas without intervening words: '%s'", cand),
-					intPtr(lineInfo.Line),
-					strings.TrimSpace(lineInfo.Content),
-					"Separate with English words: 'where q < p', not '$S_q, q < p$'.",
-				)
-				break
-			}
-		}
-
-		// 9. Logic symbols in prose text
+		// 9. Logic symbols in prose text (checks bare prose tokens AND inline math spans in prose)
 		trimmedClean := strings.TrimSpace(lineClean)
 		if (profileName == "" || profileName == "paper" || profileName == "rfc" || profileName == "essay") &&
-			!reStandaloneDerivation.MatchString(trimmedClean) && !reIndexDef.MatchString(trimmedClean) && !reMetaMention.MatchString(lineClean) {
+			!reStandaloneDerivation.MatchString(trimmedClean) && !reIndexDef.MatchString(trimmedClean) && !reMetaMention.MatchString(lineNoCode) {
 			mLogic := ""
 			for _, loc := range reAsciiLogicInProse.FindAllStringIndex(lineClean, -1) {
 				if loc[0] > 0 {
@@ -571,6 +669,9 @@ func AuditStage1HardInvariants(
 				if m := reUnicodeLogicInProse.FindString(lineClean); m != "" {
 					mLogic = strings.TrimSpace(m)
 				}
+			}
+			if mLogic == "" {
+				mLogic = findInlineMathLogicSymbol(lineNoCode)
 			}
 			if mLogic != "" {
 				addViolation(

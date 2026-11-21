@@ -41,7 +41,7 @@ func DefaultCacheDir() string {
 
 // RulesVersion provides an explicit semantic epoch alongside the automatic
 // binary/VCS build fingerprint.
-const RulesVersion = "2026-11-18.4"
+const RulesVersion = "2026-11-21.1"
 
 var (
 	binaryFingerprintOnce sync.Once

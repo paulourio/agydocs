@@ -77,7 +77,9 @@ In pair programming and agent chats, sycophancy consumes token bandwidth and red
 ## 5. Tailing Participial Clauses (-ing Present Participle Clauses)
 
 Tailing participial clauses frequently appear as ungrounded summaries appended to the ends of sentences without introducing new empirical data.
+<!-- gate:off -->
 - *Defect:* *"We refactored the query planner, highlighting our commitment to database efficiency and paving the way for future scalability."*
+<!-- gate:on -->
 - *Defect Mechanics:* Adds 14 tokens without adding a single new empirical measurement or technical invariant.
 - *Remediation:* End cleanly at the period. If the secondary action is real, state it in an independent sentence with concrete numbers.
   - *Authentic:* *"We refactored the query planner. Average query execution time dropped by 28% across all join queries."*

@@ -108,6 +108,20 @@ func formatFullReport(report *AuditReport, showFixHints bool, verbose bool, maxV
 	}
 	lines = append(lines, fmt.Sprintf("• Composite Scores: Human Voice Index (HVI) = %.1f | Technical Precision (TPI) = %.1f", m.HumanVoiceIndex, m.TechnicalPrecisionIndex))
 	lines = append(lines, fmt.Sprintf("• Severity Summary: %d errors, %d warnings, %d info", report.ErrorCount, report.WarningCount, report.InfoCount))
+	if verbose {
+		lines = append(lines, fmt.Sprintf("• Extended Diagnostics: Sentence StdDev = %.2fw | Punctuation (colons=%d, semicolons=%d, em-dashes=%d)", m.SentenceLengthStd, m.ColonsCount, m.SemicolonsCount, m.EmDashesCount))
+		lines = append(lines, fmt.Sprintf("• Contrastive Analysis: Reframes = %d | Low-Info Strawmen = %d", m.ContrastiveReframesCount, m.ContrastiveStrawmenCount))
+		if prof, ok := Profiles[report.Profile]; ok {
+			lagBound := "unconstrained"
+			if prof.MaxConcreteAnchorLagWords != nil {
+				lagBound = fmt.Sprintf("<= %dw", *prof.MaxConcreteAnchorLagWords)
+			}
+			lines = append(lines, fmt.Sprintf("• Profile Thresholds (%s): CV [%.2f, %.2f] | M_ov <= %.1f | Z_nom <= %.1f%% | Em <= %.2f/100w | PBR >= %.1f | DAI >= %.2f | Lag %s | HVI >= %.1f | TPI >= %.1f",
+				prof.Name, prof.TargetBurstinessMin, prof.TargetBurstinessMax, prof.MaxSyntacticOverhead,
+				prof.MaxZombieNominalsPct, prof.MaxEmDashesPer100w, prof.MinPunctuationBalance,
+				prof.MinDemonstrativeAnchoring, lagBound, prof.MinHVI, prof.MinTPI))
+		}
+	}
 	lines = append(lines, strings.Repeat("-", 76))
 
 	if len(report.Violations) > 0 {

@@ -224,3 +224,59 @@ func TestCLIFormatValidationAndBooleanFlagPreSorting(t *testing.T) {
 		t.Fatalf("Expected exit code 2 for negative --max-violations, got err=%v stderr=%s", err, stderr.String())
 	}
 }
+
+func TestCLIVerboseMixedStdinAndBatchIOExitCode(t *testing.T) {
+	binPath := buildBinary(t)
+	tmpDir := t.TempDir()
+	docPath := filepath.Join(tmpDir, "clean.md")
+	cleanText := "The leader writes entries to disk. This write guarantees durability."
+	if err := os.WriteFile(docPath, []byte(cleanText), 0644); err != nil {
+		t.Fatalf("WriteFile err: %v", err)
+	}
+
+	// 1. --verbose must emit extended diagnostics and profile thresholds
+	cmdDefault := exec.Command(binPath, "--profile", "rfc", "--cache=false", docPath)
+	outDefault, err := cmdDefault.CombinedOutput()
+	if err != nil {
+		t.Fatalf("Default CLI run failed: %v\n%s", err, string(outDefault))
+	}
+	cmdVerbose := exec.Command(binPath, "--profile", "rfc", "--cache=false", "--verbose", docPath)
+	outVerbose, err := cmdVerbose.CombinedOutput()
+	if err != nil {
+		t.Fatalf("Verbose CLI run failed: %v\n%s", err, string(outVerbose))
+	}
+	if string(outDefault) == string(outVerbose) {
+		t.Errorf("Expected --verbose output to differ from default output")
+	}
+	if !strings.Contains(string(outVerbose), "Extended Diagnostics:") || !strings.Contains(string(outVerbose), "Profile Thresholds (rfc):") {
+		t.Errorf("Expected Extended Diagnostics and Profile Thresholds in --verbose output, got:\n%s", string(outVerbose))
+	}
+
+	// 2. Mixing '-' (stdin) with file path must exit 2 cleanly
+	cmdMix := exec.Command(binPath, "--profile", "rfc", "--cache=false", "-", docPath)
+	var stderr bytes.Buffer
+	cmdMix.Stderr = &stderr
+	err = cmdMix.Run()
+	var exitErr *exec.ExitError
+	if !errors.As(err, &exitErr) || exitErr.ExitCode() != 2 || !strings.Contains(stderr.String(), "cannot be combined") {
+		t.Fatalf("Expected exit code 2 for mixed stdin + file, got err=%v stderr=%s", err, stderr.String())
+	}
+
+	// 3. Batch mode file read I/O error must exit 2 (matching single-file mode)
+	unreadablePath := filepath.Join(tmpDir, "unreadable.md")
+	if err := os.WriteFile(unreadablePath, []byte("secret"), 0000); err != nil {
+		t.Fatalf("WriteFile unreadable err: %v", err)
+	}
+	defer func() { _ = os.Chmod(unreadablePath, 0644) }()
+
+	// Only assert permission error when not running as root (uid 0 can read mode 0000)
+	if os.Geteuid() != 0 {
+		cmdBatchErr := exec.Command(binPath, "--profile", "rfc", "--cache=false", docPath, unreadablePath)
+		stderr.Reset()
+		cmdBatchErr.Stderr = &stderr
+		err = cmdBatchErr.Run()
+		if !errors.As(err, &exitErr) || exitErr.ExitCode() != 2 {
+			t.Fatalf("Expected exit code 2 for batch I/O error, got err=%v stderr=%s", err, stderr.String())
+		}
+	}
+}

@@ -12,12 +12,15 @@ var (
 	reFence            = regexp.MustCompile("^(`{3,}|~{3,})")
 	reMathBegin        = regexp.MustCompile(`^\\begin\{(?:equation|align|gather|multline|displaymath)\*?\}`)
 	reMathEnd          = regexp.MustCompile(`^\\end\{(?:equation|align|gather|multline|displaymath)\*?\}`)
+	reMathEndAny       = regexp.MustCompile(`\\end\{(?:equation|align|gather|multline|displaymath)\*?\}`)
+	reMathInlineEnv    = regexp.MustCompile(`\\begin\{(?:equation|align|gather|multline|displaymath)\*?\}.*?\\end\{(?:equation|align|gather|multline|displaymath)\*?\}`)
+	reLeadingEmDash    = regexp.MustCompile(`^\s*—\s+`)
 	reHead             = regexp.MustCompile(`^(#{1,6})\s+(.*)`)
 	reHeadPassed       = regexp.MustCompile(`(?i)\b(?:After|PASSED|Master|Authentic|Positive|Canonical)\b`)
 	reHeadNeg          = regexp.MustCompile(`(?i)(?:\b(?:REJECTED(?:_[A-Z_]+)?|Slop|Infantilized)\b|\b(?:Bad|Before|Negative|Banned|Prohibited|Anti-Patterns?|Defect|Strawman)\s+(?:Examples?|Variants?|Samples?|Formulations?|Responses?|Drafts?|Quotes?|Openings?|Closings?|Pairings?)\b|^(?:Before|Bad|Anti-Pattern|Banned|Prohibited)\s*:?$)`)
 	reBannedList       = regexp.MustCompile(`(?i)^[-*+]?\s*\*\*(?:Prohibited|Banned|Anti-Patterns?|Violation(?:\s+Example)?)[^*:]*[:*]+`)
 	reNegBlockquote    = regexp.MustCompile("(?i)^\\s*(?:>\\s*)+(?:[\\*\\\"`])*(?:(?:Bad|Defect|Before|Avoid|Strawman|Infantilized|Banned|REJECTED)\\s*[:*]|(?:Bad|Negative|Banned|Strawman)\\s+Example\\b|Anti-Pattern\\b)")
-	reNegBullet        = regexp.MustCompile(`(?i)^\s*[-*+]\s+\**\s*(?:Bad|Defect|Negative(?:\s+Example)?|Anti-Pattern|Banned|Strawman[^*:]*|Infantilized|Avoid|Trivial\s+Reframe|Claudisms?\s+Detected|Violations?|Fatal\s+Defect|AI\s+Tells|Tailing\s+Clauses|Quality\s+Gate|Shannon\s+Information\s+Loss|Zombie\s+Nominals?|Human\s+Voice\s+Index|Technical\s+Precision\s+Index|Linguistic\s+Virtues|Dependency\s+Locality|Burstiness|Demonstrative\s+Anchoring)\s*[:*]+\s*`)
+	reNegBullet        = regexp.MustCompile(`(?i)^\s*[-*+]\s+\**\s*(?:Bad|Negative\s+Example|Anti-Pattern\s+Example|Banned\s+Example|Strawman(?:\s+(?:Slop|Example|Semicolon\s+Reveal))?|Infantilized\s+Example|Avoid)\s*[:*]+\s*(?:\*["“']|["“'])`)
 	reGitHubAlert      = regexp.MustCompile(`(?i)^\s*(?:>\s*)+\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*`)
 	reGitHubAlertTag   = regexp.MustCompile(`(?i)\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*`)
 	reBannedListItem   = regexp.MustCompile(`^\s*[-*+]?\s*(?:\*["']|["'])`)
@@ -226,6 +229,110 @@ func MaskURLs(s string) string {
 func StripMarkdownLinksKeepLabel(s string) string {
 	cleaned := reImageRef.ReplaceAllString(s, " ")
 	return reMarkdownLink.ReplaceAllString(cleaned, "$1")
+}
+
+// CleanProseForWordCount strips Markdown link target URLs (preserving visible link labels)
+// and bare URLs so invisible URL path segments do not inflate word counts or distort burstiness.
+func CleanProseForWordCount(s string) string {
+	return MaskURLs(StripMarkdownLinksKeepLabel(s))
+}
+
+// hasClosingFrontmatter checks whether a leading "---" line has a matching YAML frontmatter
+// terminator ("---" or "...") so a lone leading horizontal rule cannot swallow the document.
+func hasClosingFrontmatter(lines []string) bool {
+	if len(lines) < 2 || strings.TrimSpace(lines[0]) != "---" {
+		return false
+	}
+	limit := len(lines)
+	if limit > 120 {
+		limit = 120
+	}
+	for i := 1; i < limit; i++ {
+		s := strings.TrimSpace(lines[i])
+		if s == "---" || s == "..." {
+			return true
+		}
+	}
+	return false
+}
+
+// stripGateDirectives removes <!-- gate:off --> ... <!-- gate:on --> spans on a single line
+// while preserving visible prose outside those spans and ignoring directives inside inline code.
+func stripGateDirectives(line string, inGateOff bool) (string, bool) {
+	masked := MaskInlineCode(line)
+	if !inGateOff && !reGateOff.MatchString(masked) {
+		if !reGateOn.MatchString(masked) {
+			return line, false
+		}
+		// Stray gate:on while already on: remove only the directive comment itself.
+		locs := reGateOn.FindAllStringIndex(masked, -1)
+		var sb strings.Builder
+		sb.Grow(len(line))
+		pos := 0
+		for _, loc := range locs {
+			sb.WriteString(line[pos:loc[0]])
+			pos = loc[1]
+		}
+		sb.WriteString(line[pos:])
+		return sb.String(), false
+	}
+
+	var sb strings.Builder
+	sb.Grow(len(line))
+	pos := 0
+	for pos < len(line) {
+		if !inGateOff {
+			loc := reGateOff.FindStringIndex(masked[pos:])
+			if loc == nil {
+				sb.WriteString(line[pos:])
+				break
+			}
+			sb.WriteString(line[pos : pos+loc[0]])
+			pos += loc[1]
+			inGateOff = true
+		} else {
+			loc := reGateOn.FindStringIndex(masked[pos:])
+			if loc == nil {
+				break
+			}
+			pos += loc[1]
+			inGateOff = false
+		}
+	}
+	return sb.String(), inGateOff
+}
+
+// isCommonMarkFenceOpen checks whether strippedWithoutQuotes opens a CommonMark fenced code block
+// (backtick fence info strings may not contain backticks).
+func isCommonMarkFenceOpen(strippedWithoutQuotes string) (int, byte, bool) {
+	mFence := reFence.FindStringSubmatch(strippedWithoutQuotes)
+	if len(mFence) <= 1 {
+		return 0, 0, false
+	}
+	fStr := mFence[1]
+	fl := len(fStr)
+	fChar := fStr[0]
+	rest := strippedWithoutQuotes[fl:]
+	if fChar == '`' && strings.ContainsRune(rest, '`') {
+		return 0, 0, false
+	}
+	return fl, fChar, true
+}
+
+// isCommonMarkFenceClose checks whether strippedWithoutQuotes closes an active CommonMark code fence
+// (closing fences may contain only optional trailing spaces).
+func isCommonMarkFenceClose(strippedWithoutQuotes string, codeFenceLen int, fenceChar byte) bool {
+	mFence := reFence.FindStringSubmatch(strippedWithoutQuotes)
+	if len(mFence) <= 1 {
+		return false
+	}
+	fStr := mFence[1]
+	fl := len(fStr)
+	fChar := fStr[0]
+	if fChar != fenceChar || fl < codeFenceLen {
+		return false
+	}
+	return strings.TrimSpace(strippedWithoutQuotes[fl:]) == ""
 }
 
 // replaceInlineMathSpans replaces inline math ($...$ and \(...\)) using repl(match) while
@@ -465,97 +572,132 @@ func SplitIntoLinesAndProse(text string) ([]string, string, []LineInfo) {
 	inCitationList := false
 	inGlossaryDef := false
 
+	hasFrontmatter := hasClosingFrontmatter(lines)
+
 	for idx1, line := range lines {
 		idx := idx1 + 1
 		stripped := strings.TrimSpace(line)
 
-		// Handle gate:off and gate:on comments (ignoring mentions inside inline code backticks)
-		strippedNoCode := MaskInlineCode(stripped)
-		if locOff := reGateOff.FindStringIndex(strippedNoCode); locOff != nil {
-			if locOn := reGateOn.FindStringIndex(strippedNoCode[locOff[1]:]); locOn == nil {
-				inGateOff = true
-			}
-			continue
-		}
-		if reGateOn.MatchString(strippedNoCode) {
-			inGateOff = false
-			continue
-		}
-		if inGateOff {
-			continue
-		}
-
-		// Handle YAML frontmatter at start of file
-		if idx == 1 && stripped == "---" {
+		// Handle YAML frontmatter at start of file (before code fences and gate directives)
+		if idx == 1 && hasFrontmatter {
 			inFrontmatter = true
 			continue
 		}
 		if inFrontmatter {
-			if stripped == "---" {
+			if stripped == "---" || stripped == "..." {
 				inFrontmatter = false
 			}
 			continue
 		}
 
-		// CommonMark code fences with backtick or tilde counts (including nested inside blockquotes)
+		// CommonMark code fences MUST be tracked before gate:off directives so a fenced
+		// documentation example containing <!-- gate:off --> cannot silence subsequent prose.
 		strippedWithoutQuotes := strings.TrimLeft(stripped, "> ")
-		mFence := reFence.FindStringSubmatch(strippedWithoutQuotes)
-		if len(mFence) > 1 {
-			fStr := mFence[1]
-			fl := len(fStr)
-			fChar := fStr[0]
-			if codeFenceLen == 0 {
-				codeFenceLen = fl
-				fenceChar = fChar
-				continue
-			} else if fChar == fenceChar && fl >= codeFenceLen {
+		if codeFenceLen == 0 {
+			if !inGateOff {
+				if fl, fChar, ok := isCommonMarkFenceOpen(strippedWithoutQuotes); ok {
+					codeFenceLen = fl
+					fenceChar = fChar
+					continue
+				}
+			}
+		} else {
+			if isCommonMarkFenceClose(strippedWithoutQuotes, codeFenceLen, fenceChar) {
 				codeFenceLen = 0
 				fenceChar = 0
-				continue
 			}
+			continue
 		}
-		if codeFenceLen > 0 {
+
+		// Handle gate:off and gate:on comments (preserving prose before gate:off or after gate:on)
+		line, inGateOff = stripGateDirectives(line, inGateOff)
+		stripped = strings.TrimSpace(line)
+		if stripped == "" {
+			if !inGateOff {
+				prevLineEmpty = true
+				inIndentedCode = false
+				inGitHubAlert = false
+			}
 			continue
 		}
 
 		// Handle LaTeX display math blocks ($$ ... $$, \[ ... \], and \begin{equation} ... \end{equation})
+		if inMathBlock {
+			if strings.Contains(stripped, "$$") {
+				inMathBlock = false
+				afterIdx := strings.Index(line, "$$")
+				line = strings.TrimSpace(line[afterIdx+2:])
+				stripped = strings.TrimSpace(line)
+				if stripped == "" {
+					continue
+				}
+			} else if strings.Contains(stripped, `\]`) {
+				inMathBlock = false
+				afterIdx := strings.Index(line, `\]`)
+				line = strings.TrimSpace(line[afterIdx+2:])
+				stripped = strings.TrimSpace(line)
+				if stripped == "" {
+					continue
+				}
+			} else if locEnd := reMathEndAny.FindStringIndex(line); locEnd != nil {
+				inMathBlock = false
+				line = strings.TrimSpace(line[locEnd[1]:])
+				stripped = strings.TrimSpace(line)
+				if stripped == "" {
+					continue
+				}
+			} else {
+				continue
+			}
+		}
 		if strings.HasPrefix(stripped, "$$") {
-			if strings.HasSuffix(stripped, "$$") && len(stripped) > 2 {
+			if closeRel := strings.Index(stripped[2:], "$$"); closeRel != -1 {
+				// Single-line $$...$$ display math: keep any trailing prose on the same line
+				openPos := strings.Index(line, "$$")
+				closePos := openPos + 2 + strings.Index(line[openPos+2:], "$$") + 2
+				line = strings.TrimSpace(line[:openPos] + " " + line[closePos:])
+				stripped = strings.TrimSpace(line)
+				if stripped == "" {
+					continue
+				}
+			} else {
+				inMathBlock = true
 				continue
 			}
-			inMathBlock = !inMathBlock
-			continue
 		}
-		if stripped == `\[` || (strings.HasPrefix(stripped, `\[`) && strings.HasSuffix(stripped, `\]`)) {
-			if strings.HasSuffix(stripped, `\]`) && len(stripped) > 2 {
+		if strings.HasPrefix(stripped, `\[`) {
+			if closeRel := strings.Index(stripped[2:], `\]`); closeRel != -1 {
+				openPos := strings.Index(line, `\[`)
+				closePos := openPos + 2 + strings.Index(line[openPos+2:], `\]`) + 2
+				line = strings.TrimSpace(line[:openPos] + " " + line[closePos:])
+				stripped = strings.TrimSpace(line)
+				if stripped == "" {
+					continue
+				}
+			} else if stripped == `\[` {
+				inMathBlock = true
 				continue
 			}
-			inMathBlock = true
-			continue
-		}
-		if stripped == `\]` {
-			inMathBlock = false
-			continue
 		}
 		if reMathBegin.MatchString(stripped) {
-			inMathBlock = true
-			continue
+			if reMathEndAny.MatchString(stripped) {
+				line = strings.TrimSpace(reMathInlineEnv.ReplaceAllString(line, " "))
+				stripped = strings.TrimSpace(line)
+				if stripped == "" {
+					continue
+				}
+			} else {
+				inMathBlock = true
+				continue
+			}
 		}
 		if reMathEnd.MatchString(stripped) {
 			inMathBlock = false
 			continue
 		}
-		if inMathBlock {
-			continue
-		}
 
 		// Handle indented code blocks (4 spaces or 1 tab)
-		if stripped == "" {
-			prevLineEmpty = true
-			inIndentedCode = false
-			inGitHubAlert = false
-			continue
-		}
+		wasPrevLineEmpty := prevLineEmpty
 		if (strings.HasPrefix(line, "    ") || strings.HasPrefix(line, "\t")) && (prevLineEmpty || inIndentedCode) {
 			if !strings.HasPrefix(stripped, "- ") && !strings.HasPrefix(stripped, "* ") && !strings.HasPrefix(stripped, "+ ") && !strings.HasPrefix(stripped, ">") && !reNumberPrefix.MatchString(stripped) {
 				inIndentedCode = true
@@ -741,9 +883,12 @@ func SplitIntoLinesAndProse(text string) ([]string, string, []LineInfo) {
 		cleaned = reBlockquotePrefix.ReplaceAllString(cleaned, "")
 		cleaned = reGitHubAlertTag.ReplaceAllString(cleaned, "")
 
-		// Remove list markers
+		// Remove list markers (and paragraph-initial epigraph/dialogue dash markers without hiding wrapped em-dashes)
 		cleaned = reBulletPrefix.ReplaceAllString(cleaned, "")
 		cleaned = reNumberPrefix.ReplaceAllString(cleaned, "")
+		if wasPrevLineEmpty || reEpigraphAttribution.MatchString(stripped) {
+			cleaned = reLeadingEmDash.ReplaceAllString(cleaned, "")
+		}
 
 		cleaned = reSpacedEllipsis.ReplaceAllString(cleaned, "...")
 		cleaned = strings.ReplaceAll(cleaned, "$$,", ",")
@@ -1015,39 +1160,30 @@ func ComputeAnchorLag(lines []string) *int {
 	inFrontmatter := false
 	inGateOff := false
 	prevLineEmpty := true
+	hasFrontmatter := hasClosingFrontmatter(lines)
 
 	for idx1, line := range lines {
 		idx := idx1 + 1
 		stripped := strings.TrimSpace(line)
 
-		strippedNoCode := MaskInlineCode(stripped)
-		if locOff := reGateOff.FindStringIndex(strippedNoCode); locOff != nil {
-			if locOn := reGateOn.FindStringIndex(strippedNoCode[locOff[1]:]); locOn == nil {
-				inGateOff = true
-			}
-			continue
-		}
-		if reGateOn.MatchString(strippedNoCode) {
-			inGateOff = false
-			continue
-		}
-		if inGateOff {
-			continue
-		}
-
-		if idx == 1 && stripped == "---" {
+		if idx == 1 && hasFrontmatter {
 			inFrontmatter = true
 			continue
 		}
 		if inFrontmatter {
-			if stripped == "---" {
+			if stripped == "---" || stripped == "..." {
 				inFrontmatter = false
 				prevLineEmpty = true
 			}
 			continue
 		}
+
+		line, inGateOff = stripGateDirectives(line, inGateOff)
+		stripped = strings.TrimSpace(line)
 		if stripped == "" {
-			prevLineEmpty = true
+			if !inGateOff {
+				prevLineEmpty = true
+			}
 			continue
 		}
 		if strings.HasPrefix(stripped, "#") {
@@ -1060,7 +1196,7 @@ func ComputeAnchorLag(lines []string) *int {
 			}
 		}
 		strippedWithoutQuotes := strings.TrimLeft(stripped, "> ")
-		if reFence.MatchString(strippedWithoutQuotes) {
+		if _, _, ok := isCommonMarkFenceOpen(strippedWithoutQuotes); ok {
 			return &wordCount
 		}
 		if strings.HasPrefix(stripped, "|") && strings.HasSuffix(stripped, "|") {
@@ -1074,12 +1210,12 @@ func ComputeAnchorLag(lines []string) *int {
 				}
 			}
 		}
-		if strings.HasPrefix(stripped, "$$") || stripped == `\[` || (strings.HasPrefix(stripped, `\[`) && strings.HasSuffix(stripped, `\]`)) || reMathBegin.MatchString(stripped) || reAlgoAnchor.MatchString(stripped) {
+		if strings.HasPrefix(stripped, "$$") || stripped == `\[` || (strings.HasPrefix(stripped, `\[`) && strings.Contains(stripped[2:], `\]`)) || reMathBegin.MatchString(stripped) || reAlgoAnchor.MatchString(stripped) {
 			return &wordCount
 		}
 
 		prevLineEmpty = false
-		words := TokenizeWords(line)
+		words := TokenizeWords(CleanProseForWordCount(line))
 		wordCount += len(words)
 	}
 

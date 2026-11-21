@@ -182,6 +182,16 @@ func main() {
 		os.Exit(1)
 	}
 
+	// Reject mixing stdin ('-') with file or directory paths cleanly
+	if len(args) > 1 {
+		for _, a := range args {
+			if a == "-" {
+				fmt.Fprintf(os.Stderr, "Error: stdin ('-') cannot be combined with file or directory paths\n")
+				os.Exit(2)
+			}
+		}
+	}
+
 	// File / Directory collection
 	files, err := gate.CollectFiles(args)
 	if err != nil {
@@ -218,12 +228,16 @@ func main() {
 	// Batch multi-file execution
 	results := gate.ProcessFilesWithLevel(files, profileName, level, workers, cache)
 	allPassed := true
+	hasIOError := false
 
 	if jsonOutput {
 		data, _ := json.MarshalIndent(results, "", "  ")
 		fmt.Println(string(data))
 		for _, r := range results {
-			if r.Error != "" || (r.Report != nil && !r.Report.Passed) {
+			if r.Error != "" {
+				hasIOError = true
+				allPassed = false
+			} else if r.Report != nil && !r.Report.Passed {
 				allPassed = false
 			}
 		}
@@ -235,7 +249,8 @@ func main() {
 				fmt.Printf("File: %s\n", r.Path)
 			}
 			if r.Error != "" {
-				fmt.Printf("Error: %s (%s)\n", r.Error, r.Path)
+				fmt.Fprintf(os.Stderr, "Error: %s (%s)\n", r.Error, r.Path)
+				hasIOError = true
 				allPassed = false
 				continue
 			}
@@ -252,6 +267,9 @@ func main() {
 		fmt.Printf("\nBatch Summary: %d/%d files passed quality gate.\n", passedCount, len(results))
 	}
 
+	if hasIOError {
+		os.Exit(2)
+	}
 	if allPassed {
 		os.Exit(0)
 	}

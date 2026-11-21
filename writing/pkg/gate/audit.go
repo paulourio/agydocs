@@ -27,7 +27,7 @@ func AuditDocumentWithLevel(text string, profileName string, level Level) (*Audi
 	}
 
 	lines, prose, proseLines := SplitIntoLinesAndProse(text)
-	words := TokenizeWords(prose)
+	words := TokenizeWords(CleanProseForWordCount(prose))
 	sentences := ExtractSentences(prose)
 
 	violations := make([]Violation, 0)

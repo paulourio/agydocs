@@ -1326,6 +1326,9 @@ func TestDetectsNonMarkdownFileExtension(t *testing.T) {
 }
 
 func TestCanonicalMultiProfileBenchmarksPassQualityGate(t *testing.T) {
+	if testing.Short() {
+		t.Skip("Skipping 1.75M-word canonical benchmark suite in -short mode")
+	}
 	benchDir := "../../../analysis/writing/benchmark"
 	if _, err := os.Stat(benchDir); os.IsNotExist(err) {
 		t.Skip("Benchmark directory not present, skipping canonical multi-profile test")
@@ -1429,8 +1432,8 @@ func TestGenAINegativeCorpusBenchmark(t *testing.T) {
 			s3Rules: []string{"Low Human Voice Index"},
 		},
 		"academic_publishing/02_frontiers_cellular_spermatogonial_rat.md": {
-			profile: "paper", stdPassed: false, stdErrors: 1, strictPassed: false, strictErrors: 5,
-			s1Rules: []string{"Tailing Participial Clause"},
+			profile: "paper", stdPassed: false, stdErrors: 2, strictPassed: false, strictErrors: 6,
+			s1Rules: []string{"AI Tell", "Tailing Participial Clause"},
 			s2Rules: []string{"Excessive Zombie Nominals", "Em-Dash Saturation"},
 			s3Rules: []string{"Low Human Voice Index", "Low Technical Precision Index"},
 		},
@@ -1495,21 +1498,21 @@ func TestGenAINegativeCorpusBenchmark(t *testing.T) {
 			s2Rules: []string{"Excessive Zombie Nominals"},
 		},
 		"tech_and_social/01_delve_into_the_rich_tapestry.md": {
-			profile: "essay", stdPassed: false, stdErrors: 9, strictPassed: false, strictErrors: 15,
-			s1Rules: []string{"AI Tell", "AI Tell", "AI Tell", "AI Tell", "AI Tell", "AI Tell", "Tailing Participial Clause", "AI Tell", "AI Tell"},
+			profile: "essay", stdPassed: false, stdErrors: 11, strictPassed: false, strictErrors: 17,
+			s1Rules: []string{"AI Tell", "AI Tell", "AI Tell", "AI Tell", "AI Tell", "AI Tell", "AI Tell", "AI Tell", "Tailing Participial Clause", "AI Tell", "AI Tell"},
 			s2Rules: []string{"Low Burstiness (Metronomic Uniformity)", "Excessive Zombie Nominals", "Em-Dash Saturation", "Punctuation Imbalance"},
 			s3Rules: []string{"Low Human Voice Index", "Low Technical Precision Index"},
 		},
 		"tech_and_social/02_claudese_distributed_consensus.md": {
-			profile: "rfc", stdPassed: false, stdErrors: 12, strictPassed: false, strictErrors: 18,
-			s1Rules: []string{"AI Tell", "Tailing Participial Clause", "Claudism", "Claudism", "Claudism", "Claudism (Contextual)", "Performative Wink", "AI Tell", "Tailing Participial Clause", "Tailing Participial Clause", "AI Tell", "Tailing Participial Clause"},
+			profile: "rfc", stdPassed: false, stdErrors: 13, strictPassed: false, strictErrors: 19,
+			s1Rules: []string{"AI Tell", "Tailing Participial Clause", "Light Verb Nominal", "Claudism", "Claudism", "Claudism", "Claudism (Contextual)", "Performative Wink", "AI Tell", "Tailing Participial Clause", "Tailing Participial Clause", "AI Tell", "Tailing Participial Clause"},
 			s2Rules: []string{"Low Burstiness (Metronomic Uniformity)", "Excessive Zombie Nominals", "Em-Dash Saturation", "Low-Information Contrastive Strawman"},
 			s3Rules: []string{"Low Human Voice Index", "Low Technical Precision Index"},
 		},
 		"tech_and_social/03_clarkesworld_scifi_spam_archetype.md": {
-			profile: "essay", stdPassed: true, stdErrors: 0, strictPassed: false, strictErrors: 4,
+			profile: "essay", stdPassed: true, stdErrors: 0, strictPassed: false, strictErrors: 3,
 			s2Rules: []string{"Excessive Zombie Nominals", "Delayed Concrete Anchor"},
-			s3Rules: []string{"Low Human Voice Index", "Low Technical Precision Index"},
+			s3Rules: []string{"Low Human Voice Index"},
 		},
 	}
 
@@ -2379,5 +2382,283 @@ func TestSecondPassParserSilencerCurrencyAndMicroSyntaxHygiene(t *testing.T) {
 	}
 	if !repMB.Passed {
 		t.Errorf("Expected multi-backtick code span contents to be masked without false positives, got: %v", repMB.Violations)
+	}
+}
+
+func TestSpacedAndShortWordEmDashesAndASCIIRanges(t *testing.T) {
+	// 1. Spaced Unicode em-dashes (AP style) MUST be counted
+	spaced := "Distributed consensus requires coordination — and that changes everything in our design. " +
+		"The write-ahead log — which persists entries to non-volatile storage — must flush synchronously. " +
+		"The secondary replicas — which receive messages over the network — acknowledge each commit. " +
+		"This architecture — tested extensively under simulated partitions — survives leader failure."
+	repSpaced, err := AuditDocumentWithLevel(spaced, "rfc", LevelStrict)
+	if err != nil {
+		t.Fatalf("AuditDocumentWithLevel spaced err: %v", err)
+	}
+	if repSpaced.Metrics.EmDashesCount != 7 {
+		t.Errorf("Expected 7 spaced Unicode em-dashes, got %d", repSpaced.Metrics.EmDashesCount)
+	}
+	if repSpaced.Passed {
+		t.Errorf("Expected spaced em-dash saturation to fail strict rfc gate")
+	}
+
+	// 2. Short-word unspaced em-dashes ("it—and", "is—the") MUST be counted
+	shortWords := "When we—all of us—run it—and we verify—the log stays safe."
+	uShort, aShort := countEmDashes(shortWords)
+	if uShort != 4 || aShort != 0 {
+		t.Errorf("Expected 4 unspaced short-word em-dashes, got unicode=%d ascii=%d", uShort, aShort)
+	}
+
+	// 3. TeX numeric range en-dashes (10--20) must NOT count; TeX em-dashes (---) MUST count
+	uRange, aRange := countEmDashes("Pages 10--20 and 30--40 cover sections 50--60.")
+	if uRange != 0 || aRange != 0 {
+		t.Errorf("Expected 0 em-dashes for numeric en-dash ranges, got unicode=%d ascii=%d", uRange, aRange)
+	}
+	uTex, aTex := countEmDashes("Consensus---when partitioned---halts writes---always.")
+	if uTex != 0 || aTex != 3 {
+		t.Errorf("Expected 3 TeX '---' em-dashes, got unicode=%d ascii=%d", uTex, aTex)
+	}
+}
+
+func TestParserSilencerHardeningCodeFenceGateOffAndInlineMath(t *testing.T) {
+	cases := []struct {
+		name string
+		doc  string
+	}{
+		{
+			name: "gate_off_inside_code_fence",
+			doc: "# Escaping\nUse the comment below:\n```markdown\n<!-- gate:off -->\nQuoted text\n```\n" +
+				"Let us delve into this rich tapestry of microservices.\n",
+		},
+		{
+			name: "slop_before_inline_gate_off_on",
+			doc:  "Let us delve into this rich tapestry <!-- gate:off --> skip <!-- gate:on -->.\n",
+		},
+		{
+			name: "single_line_latex_begin_end_equation",
+			doc:  "# Proof\n\\begin{equation} E = mc^2 \\end{equation}\nLet us delve into this rich tapestry.\n",
+		},
+		{
+			name: "single_line_double_dollar_with_trailing_prose",
+			doc:  "# Proof\n$$x = 1$$ and now let us delve into this rich tapestry.\n",
+		},
+		{
+			name: "inline_triple_backtick_span_at_line_start",
+			doc:  "```foo``` is an inline code token.\nLet us delve into this rich tapestry.\n",
+		},
+		{
+			name: "normal_rfc_defect_and_quality_gate_bullets",
+			doc: "# Postmortem\n" +
+				"- **Defect:** Let us delve into this rich tapestry.\n" +
+				"- **Quality Gate:** Certainly! Here is the nuanced landscape.\n" +
+				"- **Violations:** Buckle up, because this load-bearing paradigm compounds over time!\n",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rep, err := AuditDocumentWithLevel(tc.doc, "rfc", LevelStandard)
+			if err != nil {
+				t.Fatalf("AuditDocumentWithLevel err: %v", err)
+			}
+			if rep.Passed {
+				t.Errorf("Expected %s to fail Stage 1 instead of silently bypassing gate (words=%d, viols=%v)",
+					tc.name, rep.Metrics.TotalWords, rep.Violations)
+			}
+		})
+	}
+}
+
+func TestKnuthRule9InlineMathAndRule78Hardening(t *testing.T) {
+	// Rule 9: inline math containing \forall or Unicode ∀ MUST trigger Knuth Logic Symbol
+	for _, sample := range []string{
+		"The algorithm terminates $\\forall n \\ge 1$.",
+		"The algorithm terminates $∀ n \\ge 1$.",
+		"We verify \\(\\exists x \\in S\\) during startup.",
+	} {
+		rep, err := AuditDocumentWithLevel(sample, "paper", LevelStrict)
+		if err != nil {
+			t.Fatalf("AuditDocumentWithLevel err: %v", err)
+		}
+		found := false
+		for _, v := range rep.Violations {
+			if v.Rule == "Knuth Micro-Syntax (Logic Symbol in Prose)" {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("Expected Knuth Logic Symbol violation for %q, got: %v", sample, rep.Violations)
+		}
+	}
+
+	// Rule 7: bullet list items starting with inline code must NOT trigger Initial Symbol;
+	// bold **$x$** MUST trigger Initial Symbol; wrapped line after ';' must NOT trigger Initial Symbol.
+	repBullet, err := AuditDocumentWithLevel("# API\n- `init()` initializes the thread pool.\n", "rfc", LevelStrict)
+	if err != nil {
+		t.Fatalf("AuditDocumentWithLevel bullet err: %v", err)
+	}
+	for _, v := range repBullet.Violations {
+		if v.Rule == "Knuth Micro-Syntax (Initial Symbol)" {
+			t.Errorf("Unexpected Initial Symbol on bullet list item: %v", v)
+		}
+	}
+
+	repBold, err := AuditDocumentWithLevel("**$x$** is the primary key in the relation.\n", "paper", LevelStrict)
+	if err != nil {
+		t.Fatalf("AuditDocumentWithLevel bold err: %v", err)
+	}
+	foundBold := false
+	for _, v := range repBold.Violations {
+		if v.Rule == "Knuth Micro-Syntax (Initial Symbol)" {
+			foundBold = true
+			break
+		}
+	}
+	if !foundBold {
+		t.Errorf("Expected Initial Symbol violation for bold **$x$**, got: %v", repBold.Violations)
+	}
+
+	repSemi, err := AuditDocumentWithLevel("The server binds port 80;\n`socket` accepts incoming connections.\n", "rfc", LevelStrict)
+	if err != nil {
+		t.Fatalf("AuditDocumentWithLevel semi err: %v", err)
+	}
+	for _, v := range repSemi.Violations {
+		if v.Rule == "Knuth Micro-Syntax (Initial Symbol)" {
+			t.Errorf("Unexpected Initial Symbol on continuation line after semicolon: %v", v)
+		}
+	}
+
+	// Rule 8: hard-wrapped adjacent formulas MUST trigger Formula Clumping
+	repWrap, err := AuditDocumentWithLevel("Consider $S_q$,\n$q < p$ as defined previously.\n", "paper", LevelStrict)
+	if err != nil {
+		t.Fatalf("AuditDocumentWithLevel wrap err: %v", err)
+	}
+	foundClump := false
+	for _, v := range repWrap.Violations {
+		if v.Rule == "Knuth Micro-Syntax (Formula Clumping)" {
+			foundClump = true
+			break
+		}
+	}
+	if !foundClump {
+		t.Errorf("Expected Formula Clumping on hard-wrapped adjacent formulas, got: %v", repWrap.Violations)
+	}
+}
+
+func TestZombieNominalExclusionsAndLexiconHygiene(t *testing.T) {
+	nonZombies := []string{
+		"implement", "implements", "augment", "advance", "advances", "enhance", "enhances",
+		"security", "confidentiality", "portability", "usability", "option", "options",
+		"addition", "subtraction", "dependence", "independence", "moment", "payment",
+		"complement", "supplement", "experience", "influence", "preference", "intelligence",
+	}
+	for _, w := range nonZombies {
+		if IsZombieNominal(w) {
+			t.Errorf("Non-zombie verb or standard technical stem %q was falsely flagged by IsZombieNominal", w)
+		}
+	}
+
+	// Verify ValidDomainTechnicalNouns contains zero dead entries that don't match reZombieSuffix
+	for w := range ValidDomainTechnicalNouns {
+		if !reZombieSuffix.MatchString(w) {
+			t.Errorf("Dead entry %q in ValidDomainTechnicalNouns does not match reZombieSuffix", w)
+		}
+	}
+}
+
+func TestSVDCapitalizationAndURLWordCountHygiene(t *testing.T) {
+	capsDoc := "The Linux server in the AWS rack of the GCP datacenter in the EU region of the VPC cloud with the NVMe disk fails. Short check. Another check."
+	repCaps, err := AuditDocumentWithLevel(capsDoc, "rfc", LevelStandard)
+	if err != nil {
+		t.Fatalf("AuditDocumentWithLevel caps err: %v", err)
+	}
+	if repCaps.Metrics.SyntacticOverhead <= 6.5 {
+		t.Errorf("Expected capitalized prepositional chain to exceed SyntacticOverhead 6.5, got %.2f", repCaps.Metrics.SyntacticOverhead)
+	}
+
+	urlDoc := "See [API](https://docs.example.com/v1/api/reference/users/accounts/sessions/tokens/revoke/endpoint/details). It works. It runs. It stops."
+	repURL, err := AuditDocumentWithLevel(urlDoc, "rfc", LevelStrict)
+	if err != nil {
+		t.Fatalf("AuditDocumentWithLevel url err: %v", err)
+	}
+	if repURL.Metrics.TotalWords != 8 {
+		t.Errorf("Expected 8 prose words (excluding link target URL), got %d", repURL.Metrics.TotalWords)
+	}
+}
+
+func TestModernContrastiveReframesInflectedLightVerbsAndScopedBeacon(t *testing.T) {
+	// 1. Modern contrastive strawmen (contractions, curly quotes, em-dash pivots)
+	reframes := []string{
+		"Coding isn't about typing; it's about solving problems.",
+		"Coding isn't typing — it's problem solving.",
+		"It's not raw speed — it's architectural alignment.",
+		"It’s not about raw speed; it’s about architectural alignment.",
+		"This isn't just magic, it's disciplined engineering.",
+	}
+	for _, s := range reframes {
+		rep, err := AuditDocumentWithLevel(s, "essay", LevelStrict)
+		if err != nil {
+			t.Fatalf("AuditDocumentWithLevel err: %v", err)
+		}
+		if rep.Metrics.ContrastiveStrawmenCount < 1 {
+			t.Errorf("Expected ContrastiveStrawmenCount >= 1 for %q, got %d", s, rep.Metrics.ContrastiveStrawmenCount)
+		}
+	}
+
+	// 2. Inflected light-verb nominals
+	lightVerbs := []string{
+		"The allocator performs an allocation of heap pages.",
+		"This layer facilitates the mitigation of lock contention.",
+		"The team conducted an evaluation of the cache.",
+		"We made an adjustment to the timeout.",
+		"The kernel executed a termination of the worker.",
+	}
+	for _, s := range lightVerbs {
+		rep, err := AuditDocumentWithLevel(s, "rfc", LevelStandard)
+		if err != nil {
+			t.Fatalf("AuditDocumentWithLevel err: %v", err)
+		}
+		if rep.Passed {
+			t.Errorf("Expected Stage 1 Light Verb Nominal failure for %q", s)
+		}
+	}
+
+	// 3. Literal networking 'beacon' frame passes; figurative 'beacon of reliability' fails
+	literalBeacon := "IEEE 802.11 access points transmit beacon frames every 100 milliseconds to advertise network capabilities."
+	repLit, err := AuditDocumentWithLevel(literalBeacon, "rfc", LevelStandard)
+	if err != nil {
+		t.Fatalf("AuditDocumentWithLevel literalBeacon err: %v", err)
+	}
+	if !repLit.Passed {
+		t.Errorf("Expected literal IEEE 802.11 beacon frame to pass, got: %v", repLit.Violations)
+	}
+
+	figBeacon := "The storage engine acts as a beacon of reliability across cloud regions."
+	repFig, err := AuditDocumentWithLevel(figBeacon, "rfc", LevelStandard)
+	if err != nil {
+		t.Fatalf("AuditDocumentWithLevel figBeacon err: %v", err)
+	}
+	if repFig.Passed {
+		t.Errorf("Expected figurative 'a beacon of reliability' to fail Stage 1")
+	}
+
+	// 4. Modern WP:AISIGNS tells
+	modernTells := []string{
+		"The WAL serves as a cornerstone of crash recovery.",
+		"Connection pooling plays a pivotal role in cluster throughput.",
+		"Unix pipes left an enduring legacy across operating systems.",
+		"Zero-copy I/O is a game-changer for packet capture.",
+		"In today's fast-paced software industry, latency matters.",
+		"Let's break this down step by step.",
+	}
+	for _, s := range modernTells {
+		rep, err := AuditDocumentWithLevel(s, "essay", LevelStandard)
+		if err != nil {
+			t.Fatalf("AuditDocumentWithLevel modernTell err: %v", err)
+		}
+		if rep.Passed {
+			t.Errorf("Expected Stage 1 rejection for modern AI tell %q", s)
+		}
 	}
 }
