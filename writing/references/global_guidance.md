@@ -1,6 +1,28 @@
 # Global Writing Guidance: Core Principles & Operational Style Guide
 
-This guide establishes the standards for clear, precise technical writing across specifications, architecture decision records, research papers, developer guides, and interactive pairing. It prioritizes concrete technical accuracy and direct human voice while eliminating corporate filler, unearned rhetorical reframes, and robotic AI patterns.
+This guide establishes the standards for clear, precise technical writing across specifications, architecture decision records, research papers, developer guides, essays, and interactive pairing. It serves as the primary register reference for `--profile essay` and prioritizes concrete technical accuracy and direct human voice while eliminating corporate filler, unearned rhetorical reframes, and robotic AI patterns.
+
+---
+
+## 0. Essay Register Profile & Stylistic Touchstones
+
+Technical architecture essays and deep dives explain why systems behave the way they do, pairing conceptual models with concrete code and empirical traces.
+
+| Metric | Profile Target | Rule / Rationale |
+| :--- | :--- | :--- |
+| **Burstiness ($CV = \frac{\sigma}{\mu}$)** | $0.38 - 0.85$ | Alternates short structural judgments with deeper analytical explanations. |
+| **Syntactic Overhead ($M_{\text{ov}}$)** | $\le 5.5$ | Keeps clause chains direct without obscuring causal relationships. |
+| **Zombie Nominals ($Z_{\text{nom}}$)** | $\le 1.2\%$ | Demands active verbs and concrete agents rather than abstract process nouns. |
+| **Demonstrative Anchoring ($DAI$)** | $\ge 0.40$ | Binds sentence-initial "This" and "These" to concrete architectural nouns. |
+| **Em-Dashes per 100 words** | $\le 0.30$ | Permits measured parenthetical emphasis while capping dramatic clause sprawl. |
+| **Punctuation Balance Ratio ($PBR$)** | $\ge 1.3$ | Favors structural colons and semicolons over casual dashes. |
+| **Max Concrete Anchor Lag** | $\le 250$ words | Grounds narrative theses in code, tables, or equations early in the essay. |
+| **Composite Indices** | $HVI \ge 85.0$, $TPI \ge 80.0$ | Enforces authentic engineering cadence and concrete grounding. |
+
+### Stylistic Touchstones
+- **Frederick P. Brooks (*The Mythical Man-Month*)**: Anchor organizational and architectural principles in empirical project postmortems and concrete engineering analogies.
+- **Dennis M. Ritchie (*The Evolution of the Unix Time-sharing System*, *The C Programming Language*)**: Write with austere technical economy; state exactly what the compiler, kernel, or hardware does in plain active clauses without rhetorical ornament.
+- **S. I. Hayakawa (*Language in Thought and Action*)**: Traverse the ladder of abstraction rapidly, pairing every high-level design rule with a physical trace.
 
 ---
 
@@ -99,7 +121,7 @@ Language models often deploy the em-dash as an escape hatch to defer grammatical
 - **Hardware Metric Details:** Expanding a formal noun with immediate concrete numbers or hardware registers:
   > *"The L1 data cache—32 KB, 8-way set associative per core—cannot hold the entire working set."*
 
-**Quantitative Guardrails:** Maximum **1 instance per 500 words** ($\le 0.20/100$w) in systems RFCs, scientific papers, and tutorials ($\le 0.25/100$w in essays), and tightened to **$\le 0.10/100$w** in chat and briefings; strictly 0 instances of theatrical emotional conclusions.
+**Quantitative Guardrails:** Maximum **$\le 0.20/100$w** in systems RFCs, **$\le 0.25/100$w** in scientific papers and tutorials, **$\le 0.30/100$w** in architecture essays, and **$\le 0.10/100$w** in chat and briefings; strictly 0 instances of theatrical emotional conclusions. Both spaced (` — `) and unspaced (`—`) Unicode em-dashes as well as TeX triple-hyphens (`---`) count against this budget.
 
 ---
 
@@ -210,7 +232,7 @@ To prevent outsourcing critical technical reasoning to an LLM without verificati
                                        ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ PHASE 4: AUTOMATED QUALITY GATE AUDIT                                       │
-│ - Run bin/quality_gate to verify sentence burstiness, syntax overhead, DAI. │
+│ - Run scripts/quality_gate.sh to verify burstiness, syntax overhead, DAI.   │
 │ - Apply surgical sentence-coordinate fixes.                                 │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -244,7 +266,15 @@ Combining these two documentation functions into running prose produces unreadab
 
 ---
 
-## 7. Why Word Blacklists Fail
+## 7. Single Source of Truth and Accessible Diagrams
+
+Technical essays and specifications degrade quickly when duplicated tables drift from executable code or when visual layouts lose meaning outside a specific terminal font:
+- **Single Source of Truth (SSOT):** Derive quantitative tables, configuration defaults, and benchmark scorecards from one canonical source (code constants, automated test artifacts, or verification scripts). Never hand-copy thresholds across multiple files without an automated parity test.
+- **Accessible Diagrams:** Prefer Mermaid fenced blocks or clean prose tables over dense ASCII box art when platforms support rendering. Whenever a diagram illustrates control flow or architecture, precede or follow it with one plain sentence stating the exact causal path so screen readers and text-first tools retain the full invariant.
+
+---
+
+## 8. Why Word Blacklists Fail
 
 Telling an author or language model *"Do not use `delve`, `tapestry`, or `crucial`"* fails because synonyms replace the banned words without fixing the underlying structure:
 - For every banned token, adjacent synonyms are selected (`delve` $\to$ `explore`, `tapestry` $\to$ `mosaic`, `crucial` $\to$ `vital`).

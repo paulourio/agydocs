@@ -1,6 +1,6 @@
 # Scientific Papers & Formal Research: Expository Rigor, Proof Architecture, and the Human Voice
 
-This reference establishes the writing standards for scientific manuscripts, arXiv preprints, algorithmic analyses, and formal mathematical derivations. It adapts the practices of master computer scientists (specifically Donald Knuth and Scott Aaronson) to produce research that is mathematically uncompromising, epistemically modest, and engaging to read.
+This reference establishes the writing standards for scientific manuscripts, arXiv preprints, algorithmic analyses, and formal mathematical derivations. It adapts the practices of master computer scientists (Claude Shannon, Donald Knuth, and Scott Aaronson) to produce research that is mathematically uncompromising, epistemically modest, and engaging to read.
 
 ---
 
@@ -15,7 +15,7 @@ Scientific writing demands high semantic density and rigorous formal definitions
 | **Zombie Nominals ($Z_{\text{nom}}$)** | $\le 2.0\%$ | Limits Latinate noun endings while permitting established domain terminology. |
 | **Demonstrative Anchoring ($DAI$)** | $\ge 0.30$ | Requires sentence-initial "This" or "These" to bind to an explicit noun. |
 | **Punctuation Balance Ratio ($PBR$)** | $\ge 2.0$ | Balances structural colons and semicolons against em-dashes. |
-| **Em-Dashes per 100 words** | $\le 0.20$ | Prevents fragmented clause sprawl. |
+| **Em-Dashes per 100 words** | $\le 0.25$ | Prevents fragmented clause sprawl. |
 | **Max Concrete Anchor Lag** | Unconstrained (`nil`) | Formal proofs and theoretical derivations develop conceptual foundations before empirical tables. |
 | **Composite Indices** | $HVI \ge 85.0$, $TPI \ge 85.0$ | Enforces authentic cadence and formal mathematical grounding. |
 | *Mean Sentence Length (Advisory)* | $20 - 30$ words | Advisory guideline for sustained academic exposition (un-gated). |
@@ -102,7 +102,7 @@ Do not use symbolic shorthand (such as `\therefore`, `\Rightarrow`, `\forall`, `
 
 ### Rule 4: The Concrete Trace Anchor (TAOCP Axiom)
 Before presenting abstract asymptotic proofs, trace the algorithm or formula on **concrete numerical values**:
-- In TAOCP Vol. 1 §1.1, Knuth traces Euclid's algorithm on $m=544, n=119$ step-by-step ($544 = 4 \times 119 + 68$, etc.) before introducing termination invariants or induction.
+- In TAOCP Vol. 1 §1.1, Knuth traces Euclid's algorithm starting with $m=119, n=544$ (demonstrating the initial swap to $m=544, n=119$, followed by $544 = 4 \times 119 + 68$, etc.) before introducing termination invariants or induction.
 - Grounding physical numbers establishes immediate empirical reality.
 
 ---

@@ -16,15 +16,24 @@ Briefings convey critical facts under strict operational time constraints, requi
 | **Demonstrative Anchoring ($DAI$)** | $\ge 0.30$ | Connects findings to concrete components; permits empirical summaries (*"This was a model based on..."*). |
 | **Em-Dashes per 100 words** | $\le 0.10$ | Eliminates narrative sprawl in operational reporting. |
 | **Punctuation Balance Ratio ($PBR$)** | $\ge 1.5$ | Uses structured colons and semicolons for metric presentation. |
+| **Max Concrete Anchor Lag** | Unconstrained (`nil`) | Executive summaries often convey numeric findings in prose and bulleted telemetry before code blocks. |
 | **Composite Indices** | $HVI \ge 80.0$, $TPI \ge 80.0$ | Enforces objective engineering voice and verifiable telemetry. |
 
 ---
 
-## 2. Structural Requirements of Technical Briefings
+## 2. Stylistic Touchstones: Empirical Candor Under Operational Pressure
+
+Emulate the analytical reporting standard established by:
+
+- **Richard P. Feynman (*Personal Observations on Reliability of Shuttle*, Rogers Commission Report Appendix F, 1986)**: Report physical failure rates, temperature boundaries, and organizational communication gaps without diplomatic euphemisms. Contrast management risk estimates (`1 in 100,000`) directly against working engineering probabilities (`1 in 100`). State the physical mechanism first; separate verifiable evidence from institutional optimism.
+
+---
+
+## 3. Structural Requirements of Technical Briefings
 
 A technical briefing delivers critical system facts without rhetorical throat-clearing. Engineers read briefings under time constraints to allocate resources or tune operational parameters.
 
-### 2.1 Inverted Pyramid Structure
+### 3.1 Inverted Pyramid Structure
 Place the most critical production conclusion in the initial paragraph:
 1. **Executive Finding:** State the core production metric, outage cause, or infrastructure decision in the opening two sentences.
 2. **Operational Impact:** Report affected service level objectives (SLOs), error budgets, latency shifts, and dollar figures immediately following the finding.
@@ -33,7 +42,7 @@ Place the most critical production conclusion in the initial paragraph:
 
 ---
 
-## 3. Quantitative Precision over Narrative Fluff
+## 4. Quantitative Precision over Narrative Fluff
 
 Briefings fail when qualitative adjectives replace empirical telemetry. Replace subjective descriptions with concrete numbers and confidence intervals:
 
@@ -46,11 +55,11 @@ Briefings fail when qualitative adjectives replace empirical telemetry. Replace 
 
 ---
 
-## 4. Incident Briefing Standard Template
+## 5. Incident Briefing Standard Template
 
 When authoring a post-incident summary, organize findings under four canonical headings:
 
-### 4.1 Incident Summary
+### 5.1 Incident Summary
 Summarize the outage duration, impacted customer paths, and primary alert trigger.
 
 ```markdown
@@ -60,8 +69,11 @@ Summarize the outage duration, impacted customer paths, and primary alert trigge
 - **Resolution:** Restarted connection poolers with exponential backoff and jitter enabled.
 ```
 
-### 4.2 Timeline and Mechanical Root Cause
+### 5.2 Timeline and Mechanical Root Cause
 Trace the failure sequence from trigger to recovery. Reference physical machine telemetry, logs, and commit hashes. Avoid attributing failures to human error; document missing safety margins and guardrails instead.
 
-### 4.3 Permanent Corrective Safeguards
+### 5.3 Permanent Corrective Safeguards
 Assign every safeguard a tracking identifier, target milestone, and verification test. Eliminate vague commitments such as *"improve monitoring"*. Specify the exact metric threshold and alerting rule.
+
+### 5.4 Verification and Follow-Up Telemetry
+Record the exact command, load test, or canary dashboard confirming recovery. State residual risks and the review date for closing open tracking items.

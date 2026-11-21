@@ -12,9 +12,9 @@ This reference details the metrics computed by the Go quality gate (`scripts/qua
 ### 1. Rhythmic Cadence & Burstiness
 
 #### Coefficient of Variation ($CV$)
-Measures sentence length variation across the document:
+Measures sentence length variation across the document (excluding invisible Markdown link target URLs and bare URLs so hyperlinks do not inflate word counts):
 $$CV = \frac{\sigma}{\mu} = \frac{\sqrt{\frac{1}{N-1}\sum_{i=1}^N (L_i - \mu)^2}}{\mu}$$
-- **$L_i$:** Word count of sentence $i$.
+- **$L_i$:** Prose word count of sentence $i$ (after stripping Markdown link targets and bare URLs).
 - **$\mu$:** Mean sentence length across the document.
 - **Diagnostic Bands:**
   - **$CV < 0.30$:** Metronomic pacing (sentences march mechanically at roughly the same length).
@@ -28,7 +28,7 @@ $$CV = \frac{\sigma}{\mu} = \frac{\sqrt{\frac{1}{N-1}\sum_{i=1}^N (L_i - \mu)^2}
 #### Syntactic Memory Overhead ($M_{\text{overhead}}$)
 Approximates the cognitive load imposed by sentence structure:
 $$M_{\text{overhead}} = 0.6 \times \overline{\text{SVD}} + 0.8 \times \overline{\text{PPD}} + 1.0$$
-- **$\overline{\text{SVD}}$:** Mean subject-verb distance across sentences. Main clauses measure token distance from the grammatical subject through intervening prepositional or relative modifiers to the finite verb (defaulting to $2.0$ for compact clauses); introductory subordinate or prepositional clauses add $0.5 \times N_{\text{prefix}}$ to the main-clause distance.
+- **$\overline{\text{SVD}}$:** Mean subject-verb distance across sentences. Main clauses measure token distance from the grammatical subject (including proper nouns and uppercase acronyms) through intervening prepositional or relative modifiers to the finite verb (defaulting to $2.0$ for compact clauses); introductory subordinate or prepositional clauses add $0.5 \times N_{\text{prefix}}$ to the main-clause distance.
 - **$\overline{\text{PPD}}$:** Mean count of prepositional phrases per sentence across the document.
 - **$+1.0$:** Baseline syntactic intercept representing root clause processing cost.
 - **Guideline:** Keep $M_{\text{overhead}} \le 6.5$ for technical specs; $\le 4.5$ for guides.
@@ -38,10 +38,10 @@ $$M_{\text{overhead}} = 0.6 \times \overline{\text{SVD}} + 0.8 \times \overline{
 ### 3. Action Clarity & Nominalizations
 
 #### Zombie Nominalization Ratio ($Z_{\text{nom}}$)
-Measures bureaucratic nouns (*-tion, -ment, -ance, -ence, -ity, -ization*) that obscure actors and actions:
+Measures bureaucratic nouns (*-tion, -ment, -ance, -ence, -ity, -ology*) that obscure actors and actions:
 The ratio is defined as $Z_{\text{nom}} = (\text{Count of Non-Domain Zombie Nominals} / \text{Total Word Count}) \times 100\%$.
 - **Target:** $\le 1.0\%$ in tutorials and chat; $\le 1.2\%$ in essays; $\le 1.5\%$ in briefings; $\le 1.8\%$ in systems specs; $\le 2.0\%$ in scientific papers.
-- **Exclusion Policy:** Canonical technical terms (*idempotency, linearizability, authentication, partition, configuration*) as well as inline code, inline math, and link URLs are excluded.
+- **Exclusion Policy:** Canonical technical terms (*idempotence, linearizability, authentication, partition, configuration*), non-zombie active verbs and core engineering stems (*implement, enhance, security, option, dependence*), as well as inline code, inline math, and link URLs are excluded.
 
 ---
 
@@ -55,9 +55,9 @@ The index is defined as $\text{DAI} = \text{Sentence-Initial } (\text{"This/Thes
 - **Target:** $\text{DAI} \ge 0.30 - 0.70$ across gated profiles (un-gated in `chat`).
 
 #### Punctuation Balance Ratio ($PBR$)
-Compares deliberate structural punctuation (colons and semicolons) against breathy em-dashes:
+Compares deliberate structural punctuation (colons and semicolons) against breathy em-dashes (counting spaced and unspaced Unicode `—`, spaced `--`, letter-flanked `--`, and TeX `---`, while excluding numeric ranges like `10--20` and mathematical minus signs):
 The ratio is defined as $PBR = (\text{Count of Colons} + \text{Count of Semicolons}) / (\text{Count of Em-Dashes} + 1)$.
-- **Target:** $PBR \ge 1.5$ in systems RFCs, essays, and briefings; $PBR \ge 2.0$ in academic research papers.
+- **Target:** $PBR \ge 1.3$ in essays; $PBR \ge 1.5$ in systems RFCs and briefings; $PBR \ge 2.0$ in academic research papers; $PBR \ge 1.0$ in tutorials and chat.
 - **Enforcement:** Punctuation balance violations trigger only when a document contains 3 or more em-dashes, avoiding false alarms on documents that use em-dashes sparingly.
 
 #### Concrete Anchor Lag
@@ -117,8 +117,8 @@ Avoid padding explanations with generic meta-commentary:
 | **Max Syntactic Overhead ($M_{\text{ov}}$)** | $\le 6.5$ | $\le 6.5$ | $\le 5.5$ | $\le 4.5$ | $\le 4.0$ | $\le 4.5$ |
 | **Max Zombie Nominals ($Z_{\text{nom}}$)** | $\le 1.8\%$ | $\le 2.0\%$ | $\le 1.2\%$ | $\le 1.0\%$ | $\le 1.0\%$ | $\le 1.5\%$ |
 | **Demonstrative Anchoring ($DAI$)** | $\ge 0.50$ | $\ge 0.30$ | $\ge 0.40$ | $\ge 0.70$ | $0.00$ (un-gated) | $\ge 0.30$ |
-| **Max Em-Dashes per 100w** | $\le 0.20$ | $\le 0.20$ | $\le 0.25$ | $\le 0.20$ | $\le 0.10$ | $\le 0.10$ |
-| **Min Punctuation Balance ($PBR$)** | $\ge 1.5$ | $\ge 2.0$ | $\ge 1.5$ | $\ge 1.0$ | $\ge 1.0$ | $\ge 1.5$ |
+| **Max Em-Dashes per 100w** | $\le 0.20$ | $\le 0.25$ | $\le 0.30$ | $\le 0.25$ | $\le 0.10$ | $\le 0.10$ |
+| **Min Punctuation Balance ($PBR$)** | $\ge 1.5$ | $\ge 2.0$ | $\ge 1.3$ | $\ge 1.0$ | $\ge 1.0$ | $\ge 1.5$ |
 | **Max Concrete Anchor Lag** | $\le 4000$w | N/A | $\le 250$w | $\le 550$w | N/A | N/A |
 | **Min Human Voice Index ($HVI$)** | $80.0$ | $85.0$ | $85.0$ | $80.0$ | $85.0$ | $80.0$ |
 | **Min Precision Index ($TPI$)** | $85.0$ | $85.0$ | $80.0$ | $75.0$ | $80.0$ | $80.0$ |

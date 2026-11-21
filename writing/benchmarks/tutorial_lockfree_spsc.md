@@ -30,13 +30,14 @@ The queue coordinates slot ownership through two atomic counters:
 ```rust
 impl<T, const N: usize> SpscQueue<T, N> {
     pub fn push(&self, value: T) -> Result<(), T> {
+        const { assert!(N > 0 && N.is_power_of_two(), "N must be a power of two") };
         let head = self.head.0.load(Ordering::Relaxed);
         let tail = self.tail.0.load(Ordering::Acquire);
         if head.wrapping_sub(tail) >= N {
             return Err(value);
         }
         unsafe {
-            let slot = self.buffer[head % N].get();
+            let slot = self.buffer[head & (N - 1)].get();
             (*slot).write(value);
         }
         self.head.0.store(head.wrapping_add(1), Ordering::Release);
@@ -45,6 +46,6 @@ impl<T, const N: usize> SpscQueue<T, N> {
 }
 ```
 
-When inserting an item, the producer writes the payload into `self.buffer` before storing the incremented `head` with `Ordering::Release`. The release store acts as a memory barrier: all writes preceding the store must commit to cache before the updated index becomes visible to other CPU cores.
+Constraining capacity `N` to a power of two allows slot indexing via bitwise masking (`head & (N - 1)`) so `usize` wraparound preserves contiguous ring offsets without integer division. When inserting an item, the producer writes the payload into `self.buffer` before storing the incremented `head` with `Ordering::Release`. The release store acts as a memory barrier: all writes preceding the store must commit to cache before the updated index becomes visible to other CPU cores.
 
 On the consumer side, reading the index with `Ordering::Acquire` pairs directly with the producer's release store. This pairing prevents the CPU from speculatively loading the slot before validating that a new item exists. The consumer is guaranteed to read the newly written payload rather than uninitialized memory.

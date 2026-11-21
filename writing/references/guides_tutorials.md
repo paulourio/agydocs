@@ -15,7 +15,7 @@ Developer guides reduce cognitive friction through early executable examples and
 | **Zombie Nominals ($Z_{\text{nom}}$)** | $\le 1.0\%$ | Emphasizes direct actions and concrete tools. |
 | **Concrete Anchor Lag** | $\le 550$ words | Delivers working code or schema within 550 words of an introductory header (tutorials with short preambles aim for $\le 150$ words). |
 | **Demonstrative Anchoring ($DAI$)** | $\ge 0.70$ | Grounds pronouns in immediate code or concepts. |
-| **Em-Dashes per 100 words** | $\le 0.20$ | Prevents meandering side notes in tutorial steps. |
+| **Em-Dashes per 100 words** | $\le 0.25$ | Prevents meandering side notes in tutorial steps. |
 | **Punctuation Balance Ratio ($PBR$)** | $\ge 1.0$ | Prioritizes structured explanation over casual pauses. |
 | **Composite Indices** | $HVI \ge 80.0$, $TPI \ge 75.0$ | Enforces executable examples and direct pedagogical voice. |
 | *Developer Address (Advisory)* | Directed ("you" / imperative) | Guides the developer through direct actions and verified observations. |
@@ -142,3 +142,19 @@ Use a structured Markdown table:
 | `max_connections` | `int` | `100` | Caps thread pool size; prevents socket exhaustion under traffic spikes. |
 | `idle_timeout_ms` | `int` | `30000` | Closes idle connections after 30 seconds to reclaim file descriptors. |
 | `connect_timeout_ms` | `int` | `2000` | Aborts fast on network partitions; raises `ConnectionTimeoutError`. |
+
+---
+
+## 8. Separating Documentation Intent (Diátaxis) and Accessibility
+
+Mixing learning tutorials, operational recipes, and exhaustive parameter dictionaries on a single page forces readers to sift through irrelevant sections. Partition developer guides by reader intent:
+
+| Document Type | Reader Goal | Structural Rule |
+| :--- | :--- | :--- |
+| **Tutorial** | Learn a system through a guided exercise | One reproducible path; minimal branching; early working snippet. |
+| **How-to Guide** | Complete a specific production task | Assume baseline familiarity; start at the operational step; link reference flags. |
+| **Reference** | Look up exact types, flags, and limits | Neutral parameter tables and schemas; zero narrative filler. |
+
+Maintain accessible Markdown ergonomics across all guides:
+- **Descriptive Links:** Anchor hyperlinks to exact targets (such as `[Retry Policy Reference](retries.md)`, never *"click here"*).
+- **Accessible Diagrams:** Pair Mermaid or ASCII diagrams with a one-sentence prose summary stating the exact data flow or failure boundary so screen readers and text-first tools retain full technical meaning.

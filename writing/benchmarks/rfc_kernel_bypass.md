@@ -29,22 +29,24 @@ Explicit padding ensures `head` and `tail` never share an L1 cacheline. On x86-6
 **2.2 Memory Barrier Implementation**
 Producer enqueue path:
 ```rust
+let head = self.head.load(Ordering::Relaxed);
 let tail = self.tail.load(Ordering::Acquire);
-if self.head.wrapping_sub(tail) >= 64 {
+if head.wrapping_sub(tail) >= 64 {
     return Err(RingFull);
 }
-self.descriptors[(self.head & 63) as usize] = desc;
-self.head.store(self.head.wrapping_add(1), Ordering::Release);
+self.descriptors[(head & 63) as usize] = desc;
+self.head.store(head.wrapping_add(1), Ordering::Release);
 ```
 
 Consumer dequeue path:
 ```rust
+let tail = self.tail.load(Ordering::Relaxed);
 let head = self.head.load(Ordering::Acquire);
-if self.tail == head {
+if tail == head {
     return Err(RingEmpty);
 }
-let desc = self.descriptors[(self.tail & 63) as usize];
-self.tail.store(self.tail.wrapping_add(1), Ordering::Release);
+let desc = self.descriptors[(tail & 63) as usize];
+self.tail.store(tail.wrapping_add(1), Ordering::Release);
 ```
 
 **2.3 Failure Modes and Negative Controls**

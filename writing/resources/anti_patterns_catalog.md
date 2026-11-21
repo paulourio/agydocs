@@ -28,7 +28,7 @@ These words recur with unnatural statistical frequency across LLM responses beca
 | :--- | :--- | :--- |
 | **"delve" / "delving"** | The primary universal marker of synthetic text generation. | *"inspect"*, *"analyze"*, *"profile"*, *"examine"*, *"trace"*. |
 | **"tapestry"** *(collocation-scoped: "rich/intricate/vibrant tapestry", "tapestry of possibilities")* | Theatrical visual metaphor ("a rich tapestry of services"); scoped to cliché modifiers so literal or historical uses do not false-positive. | *"architecture"*, *"subsystem"*, *"network topology"*, *"module dependency graph"*. |
-| **"beacon"** | Theatrical moralizing metaphor ("a beacon of reliability"). | *"benchmark"*, *"standard reference"*, *"canonical implementation"*. |
+| **"beacon"** *(collocation-scoped: "a/the/crucial/shining/guiding beacon of/for")* | Theatrical moralizing metaphor ("a beacon of reliability"); scoped to figurative collocations so literal IEEE 802.11, BLE, or HTTP beacon frames pass cleanly. | *"benchmark"*, *"standard reference"*, *"canonical implementation"*. |
 | **"serves / stands as a testament to"** | Copular inflation; replaces active verbs with passive ceremony. | *"proves"*, *"demonstrates"*, *"shows"*, *"confirms"*. |
 | **"paramount"** *(collocation-scoped: "is/remains paramount", "is of paramount importance", "of paramount importance to", "paramount to/need")* | Overused copular intensifier ("security is paramount"); scoped to cliché collocations so physical exposition passes cleanly. | *"critical"*, *"mandatory"*, or state the consequence of failure (*"unauthenticated requests drop with 401"*). |
 | **"multifaceted"** | Filler token that avoids detailing actual components. | Name the specific dimensions (*"across disk I/O, network bandwidth, and memory"*). |
@@ -38,6 +38,10 @@ These words recur with unnatural statistical frequency across LLM responses beca
 | **"seamless / seamlessly"** | Glosses over real latency, serialization costs, and failure modes. | Specify the exact protocol and latency (*"RPC over gRPC with P99 < 5ms"*). |
 | **"crucial foundation"** | Generic architectural filler. | State the prerequisite (*"prerequisite schema migration"*). |
 | **"As an AI language model" / "knowledge cutoff in..."** | Raw LLM self-reference and training-cutoff refusal boilerplate leaked into prose. | Remove model disclaimers; state verified empirical scope and date bounds directly. |
+| **"serves / stands / acts as a cornerstone"** | Copular inflation disguising a routine dependency as monumental architecture. | State the concrete dependency or contract directly. |
+| **"plays a pivotal role" / "enduring legacy"** | Significance and legacy inflation (`WP:AISIGNS`); asserts importance instead of demonstrating causal impact. | State the exact causal mechanism, adoption metric, or compatibility requirement. |
+| **"game-changer" / "in today's fast-paced..."** | Promotional marketing copy and generic throat-clearing preamble. | Open directly with the hardware bound, measured speedup, or system constraint. |
+| **Vague Attribution & Rule-of-Three Filler** *(editorial audit: "experts agree", "observers note", decorative adjective triplets)* | Manufactures false authority or rhythmic padding without naming verifiable sources or distinct technical axes. | Cite the exact benchmark, RFC, author, or concrete failure dimension. |
 | **Domain Laundry List** *(e.g. "In computing, architecture, math, and engineering...")* | Enumerating 3+ disciplines to manufacture unearned scope and authority. | Cut the list; state the technical fact directly in its domain context. |
 | **Grandiose Conceptual Renaming** *(e.g. "formal axiomatic compression operators")* | Inflating straightforward technical practices into pseudo-philosophical doctrines. | Use standard domain terms (*"precise technical terms"*, *"exact contracts"*). |
 
@@ -54,7 +58,7 @@ LLMs simulate rapport by feigning human self-awareness or theatrical cheerleadin
 | **"Let's dive in!" / "Buckle up!"** | Performative keynote cheerleading. | Begin immediately with technical substance. |
 | **"At the end of the day..."** | Cliché summary pivot. | State the conclusion directly. |
 | **"Journey worth taking"** | Inappropriate literary melodrama in systems engineering. | Cut completely. |
-| **"Let's unpack this"** | Meta-announcement of subsequent analysis. | Explain the mechanism directly without announcing it. |
+| **"Let's unpack this" / "Let's break this down"** | Meta-announcement of subsequent analysis. | Explain the mechanism directly without announcing it. |
 | **"Ok, I'm becoming almost meta here"** | Self-referential fourth-wall breach. | Delete commentary on your own output. |
 
 ---

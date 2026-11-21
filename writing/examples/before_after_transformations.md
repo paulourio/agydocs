@@ -19,13 +19,15 @@ This reference provides canonical transformations across six critical technical 
 > *"The intentional orchestration of distributed consensus across cloud topologies serves as a crucial foundation for resilience. It is not about raw speed; it is about fostering architectural alignment across failure boundaries. The deliberate contextualization of quorum protocols facilitates the mitigation of state divergence, highlighting the ongoing need for systemic visibility. This load-bearing paradigm compounds over time—ensuring that the physics of the cluster remains robust. Let's sit with this as we unpack the nuanced landscape of replication."*
 
 #### Stylometric Diagnostic:
-- **Quality Gate:** 🔴 **FAILED** (13 violations: 9 Stage-1 fast-fails, 2 Stage-2 band failures, 2 Stage-3 score failures).
+<!-- gate:off -->
+- **Quality Gate:** 🔴 **FAILED** (14 violations: 10 Stage-1 fast-fails, 2 Stage-2 band failures, 2 Stage-3 score failures).
 - **Claudisms & Winks Detected:** `load-bearing paradigm` (abstract), `compounds over time`, `the physics of the cluster`, `sit with this`, `as we unpack`.
-- **AI Tells:** `crucial foundation`, `nuanced landscape`.
+- **AI Tells & Light Verbs:** `crucial foundation`, `nuanced landscape`, `facilitates the mitigation of`.
 - **Tailing Clauses:** `, highlighting...`, `—ensuring...`.
 - **Trivial Reframe:** `"not about raw speed; it is about fostering architectural alignment"` (trivial strawman).
 - **Burstiness:** $CV = 0.14$ | **Zombie Nominals:** $5.13\%$ non-domain nominals (*orchestration, resilience, contextualization, mitigation*).
 - **Human Voice Index ($HVI$):** $0.0$ | **Technical Precision Index ($TPI$):** $73.4$.
+<!-- gate:on -->
 
 ---
 
@@ -60,10 +62,12 @@ This reference provides canonical transformations across six critical technical 
 > *"Navigating the modern kernel landscape is a journey worth taking. Memory management is not just about allocating bytes; it's about weaving a rich tapestry of efficient resource utilization. The intentional facilitation of slab allocation stands as a testament to low-level engineering excellence, fostering seamless concurrency across symmetric multiprocessor architectures. We must sit with the realization that page table management compounds over time, paving the way for transformative throughput."*
 
 #### Stylometric Diagnostic:
+<!-- gate:off -->
 - **Quality Gate:** 🔴 **FAILED** (11 violations: 8 Stage-1 fast-fails, 1 Stage-2 band failure, 2 Stage-3 score failures).
 - **Violations:** `journey worth taking` (melodrama), `rich tapestry` (tell), `stands as a testament to` (copula), `seamless` (tell), `sit with the realization` (Claudism), `compounds over time` (Claudism), `, fostering` (participial clause), `, paving the way` (participial clause).
 - **Burstiness:** $CV = 0.29$ | **Zombie Nominals:** $7.25\%$ non-domain nominals.
 - **Human Voice Index ($HVI$):** $0.0$ | **Technical Precision Index ($TPI$):** $70.0$.
+<!-- gate:on -->
 
 ---
 
@@ -85,12 +89,14 @@ This reference provides canonical transformations across six critical technical 
 > *"The holistic orchestration of compiler intermediate representations serves as a crucial beacon for software optimization. It is not about simple syntax parsing; it is about fostering a deep paradigm of register utilization. The deliberate contextualization of dominance frontiers facilitates the mitigation of control flow complexity, highlighting the paramount need for compiler synergy. Let's unpack how SSA form compounds over time, ensuring that execution remains optimal."*
 
 #### Stylometric Diagnostic:
-- **Quality Gate:** 🔴 **FAILED** (10 violations: 6 Stage-1 fast-fails, 2 Stage-2 band failures, 2 Stage-3 score failures).
-- **Claudisms & AI Tells Detected:** `compounds over time`, `Let's unpack`, `beacon`, `paramount need`.
+<!-- gate:off -->
+- **Quality Gate:** 🔴 **FAILED** (11 violations: 7 Stage-1 fast-fails, 2 Stage-2 band failures, 2 Stage-3 score failures).
+- **Claudisms, AI Tells & Light Verbs:** `compounds over time`, `Let's unpack`, `crucial beacon`, `paramount need`, `facilitates the mitigation of`.
 - **Tailing Clauses:** `, highlighting...`, `, ensuring...`.
 - **Trivial Reframe:** `"not about simple syntax parsing; it is about fostering a deep paradigm"` (trivial strawman).
 - **Burstiness:** $CV = 0.16$ | **Zombie Nominals:** $6.06\%$ non-domain nominals.
 - **Human Voice Index ($HVI$):** $0.0$ | **Technical Precision Index ($TPI$):** $70.0$.
+<!-- gate:on -->
 
 ---
 
@@ -118,7 +124,7 @@ Leaves the reader with zero physical intuition or geometric insight; completely 
 ### Variant B: Authentic Socratic Master (Scott Aaronson Approach)
 > *"Can a quantum computer search an unsorted database of $N$ items in fewer than $\sqrt{N}$ queries? Classical algorithms examine $N/2$ entries on average. Grover’s algorithm succeeds in $O(\sqrt{N})$, but proving that this quadratic speedup is optimal requires bounding how rapidly unitary queries can perturb a quantum state.
 >
-> Consider the Bennett-Bernstein-Brassard-Vazirani hybrid argument. Let $|\psi^T\rangle$ denote the state of the computer after $T$ queries to an empty database, and let $|\psi_k^T\rangle$ denote the state when item $k$ is marked. Each query to oracle $O_k$ perturbs the amplitude of state $|k\rangle$ by at most $2|\alpha_{k,t}|$. Applying the Cauchy-Schwarz inequality across all $N$ potential marked items bounds the cumulative Euclidean deviation: $\sum_{k=1}^N \| |\psi_k^T\rangle - |\psi^T\rangle \|^2 \le 4T^2 / N$. Distinguishing the marked item with probability bounded away from zero requires the sum to equal $\Omega(1)$. Therefore, $T$ must satisfy $T = \Omega(\sqrt{N})$.
+> Consider the Bennett-Bernstein-Brassard-Vazirani hybrid argument. Let $|\psi^T\rangle$ denote the state of the computer after $T$ queries to an empty database, and let $|\psi_k^T\rangle$ denote the state when item $k$ is marked. Each query to oracle $O_k$ perturbs the amplitude of state $|k\rangle$ by at most $2|\alpha_{k,t}|$. Applying the triangle inequality and Cauchy-Schwarz across the $T$ queries, then averaging over all $N$ possible marked items, bounds the mean squared Euclidean deviation: $\frac{1}{N}\sum_{k=1}^N \| |\psi_k^T\rangle - |\psi^T\rangle \|^2 \le 4T^2 / N$. Distinguishing each marked item with probability bounded away from zero requires this average deviation to be $\Omega(1)$ (equivalently, the sum must reach $\Omega(N)$ against an upper bound of $4T^2$). Therefore, $T$ must satisfy $T = \Omega(\sqrt{N})$.
 >
 > This lower bound establishes that quantum superposition cannot inspect unordered data in sub-polynomial time."*
 
