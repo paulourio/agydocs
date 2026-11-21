@@ -65,9 +65,8 @@ test-agent:
 	fi
 
 test-writing:
-	@echo "==> Running writing Go tests..."
-	@cd writing && go test -count=1 ./...
-	@cd writing && go vet ./...
+	@echo "==> Running writing verification suite..."
+	@bash writing/scripts/verify.sh
 
 test-bigquery:
 	@echo "==> Running bigquery-googlesql verification suite..."
