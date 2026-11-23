@@ -1,12 +1,13 @@
 ---
 name: conventional-commits
 description: >-
-  Enforces and provides the complete specification for Conventional Commits v1.0.0-beta.2.
-  Use whenever composing, formatting, checking, or validating Git commit messages,
-  determining semantic version bumps, or generating changelogs.
+  Enforces Conventional Commits v1.0.0-beta.2 and atomic Git commit discipline.
+  Use whenever staging changes, composing, formatting, checking, or validating
+  Git commit messages, splitting multi-concern commits, determining SemVer
+  version bumps, or generating changelogs.
 ---
 
-# Conventional Commits 1.0.0-beta.2
+# Conventional Commits 1.0.0-beta.2 and Atomic Commit Discipline
 
 ## Summary
 
@@ -29,9 +30,24 @@ The commit contains the following structural elements, to communicate intent to 
 1. **fix:** a commit of the _type_ `fix` patches a bug in your codebase (this correlates with `PATCH` in semantic versioning).
 2. **feat:** a commit of the _type_ `feat` introduces a new feature to the codebase (this correlates with `MINOR` in semantic versioning).
 3. **BREAKING CHANGE:** a commit that has the text `BREAKING CHANGE:` at the beginning of its optional body or footer section introduces a breaking API change (correlating with `MAJOR` in semantic versioning). A breaking change can be part of commits of any _type_. e.g., `fix:`, `feat:`, & `chore:` types would all be valid, in addition to any other _type_.
-4. **Others:** commit _types_ other than `fix:` and `feat:` are allowed, for example `@commitlint/config-conventional` (based on the Angular convention) recommends `chore:`, `docs:`, `style:`, `refactor:`, `perf:`, `test:`, and others. We also recommend `improvement` for commits that improve a current implementation without adding a new feature or fixing a bug. Notice these types are not mandated by the conventional commits specification, and have no implicit effect in semantic versioning (unless they include a BREAKING CHANGE, which is NOT recommended).
+4. **Others:** commit _types_ other than `fix:` and `feat:` are allowed, for example `@commitlint/config-conventional` (based on the Angular convention) recommends `build:`, `chore:`, `ci:`, `docs:`, `style:`, `refactor:`, `perf:`, `test:`, and others. We also recommend `improvement` for commits that improve a current implementation without adding a new feature or fixing a bug. Notice these types are not mandated by the conventional commits specification, and have no implicit effect in semantic versioning (unless they include a BREAKING CHANGE, which is NOT recommended).
 
 A scope may be provided to a commit's type, to provide additional contextual information and is contained within parenthesis, e.g., `feat(parser): add ability to parse arrays`.
+
+---
+
+## Commit Craft and Atomic Hygiene Invariants
+
+Beyond structural token parsing, every commit and staging decision must satisfy eight engineering hygiene invariants:
+
+1. **Atomic Commits (Single Logical Concern):** Each commit encapsulates one and only one logical change. Isolate bug fixes, feature additions, and formatting refactors into separate commits using selective hunk or path staging (`git add -p` or explicit paths). Atomic boundaries ensure `git revert` and `git bisect` roll back or isolate regressions without discarding unrelated work.
+2. **Header Length Budget (`<= 50` Target, `<= 72` Hard Ceiling):** Keep the complete header line (`<type>[optional scope]: <description>`) within 50 characters whenever practical, and never exceed 72 characters so `git log --oneline` and repository web views display subjects without mid-clause truncation.
+3. **Imperative Mood in `<description>`:** Write `<description>` in the imperative, present tense (`add`, `patch`, `remove`, `enforce`), never past tense (`added`, `patched`, `fixed`) or gerunds (`adding`, `fixing`). Verify phrasing against the frame: *"If applied, this commit will `<description>`."*
+4. **Casing and Punctuation Hygiene:** Begin `<description>` with a lowercase letter immediately after `<type>[scope]: ` unless the leading token is an acronym, proper noun, or case-sensitive identifier (`SQL`, `JWT`, `API`, `README`). Standalone Git subjects without a `<type>:` prefix capitalize the first word, whereas Conventional Commits treats `<type>` as the line opener so `<description>` remains lowercase for `commitlint` compatibility. Never end the header line with a trailing period (`.`).
+5. **Specificity Over Vague Noise:** Reject opaque, zero-signal summaries such as `fix stuff`, `tweaked a few things`, `misc updates`, `wip`, `checkpoint`, or `update files`. Name the affected component and concrete behavioral change.
+6. **Blank-Line Separation and `72`-Character Body Wrapping:** Separate the header from the body and the body from the footer with one blank line. Wrap prose lines in the body and footer at 72 characters (`git log` indents body text by 4 spaces, keeping rendered lines within 80 columns). Only unbreakable URLs, long file paths, or literal compiler identifiers may exceed 72 columns.
+7. **Explain *What* and *Why*, Never Just *How*:** Because `git diff` records exact line mechanics, use the commit body to explain why the change was required (root cause, operational constraint, or user impact), what invariant changed conceptually, and why alternative designs were rejected. Omit the body only when a self-evident single-line change conveys full intent.
+8. **Structured Git Trailers and Breaking Changes:** Record issue tracker links (`Fixes #12`, `Closes #142`, `Refs #42`) and API incompatibilities (`BREAKING CHANGE: <migration path>`) in the footer section. While modern parsers also recognize `<type>[scope]!: <description>`, always include `BREAKING CHANGE: <description>` in the body or footer to satisfy strict `v1.0.0-beta.2` compliance and document the caller migration path.
 
 ---
 
@@ -39,9 +55,9 @@ A scope may be provided to a commit's type, to provide additional contextual inf
 
 ### Commit message with description and breaking change in body
 ```
-feat: allow provided config object to extend other configs
+feat: allow config object to extend other configs
 
-BREAKING CHANGE: `extends` key in config file is now used for extending other config files
+BREAKING CHANGE: `extends` key in config file now extends other configs
 ```
 
 ### Commit message with no body
@@ -51,16 +67,31 @@ docs: correct spelling of CHANGELOG
 
 ### Commit message with scope
 ```
-feat(lang): added polish language
+feat(lang): add Polish localization support
 ```
 
-### Commit message for a fix using an (optional) issue number
+### Commit message explaining root cause and linking an issue
 ```
-fix: minor typos in code
+fix: prevent slice bounds panic in token parser
 
-see the issue for details on the typos fixed
+Guard trailing delimiter scans when input streams end with consecutive
+whitespace characters without a terminating newline.
 
-fixes issue #12
+Fixes #12
+```
+
+### Multi-paragraph commit with body bullets and breaking footer
+```
+feat(auth): add JWT middleware for API routes
+
+Validate bearer tokens and enforce role claims before dispatching
+protected route handlers. Password digests remain hashed via bcrypt.
+
+- Add token verification and refresh endpoints
+- Reject expired claims with HTTP 401 responses
+
+Closes #142
+BREAKING CHANGE: /api/v1/login request payload now requires client_id
 ```
 
 ---
@@ -136,4 +167,4 @@ Prior to merging or releasing the mistake, we recommend using `git rebase -i` to
 In a worst case scenario, it's not the end of the world if a commit lands that does not meet the conventional commit specification. It simply means that commit will be missed by tools that are based on the spec.
 
 ### Do all my contributors need to use the conventional commit specification?
-No! If you use a squash based workflow on Git lead maintainers can clean up the commit messages as they're merged—adding no workload to casual committers. A common workflow for this is to have your git system automatically squash commits from a pull request and present a form for the lead maintainer to enter the proper git commit message for the merge.
+No! If you use a squash based workflow on Git lead maintainers can clean up the commit messages as they're merged, adding no workload to casual committers. A common workflow for this is to have your git system automatically squash commits from a pull request and present a form for the lead maintainer to enter the proper git commit message for the merge.
