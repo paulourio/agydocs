@@ -1,4 +1,4 @@
-.PHONY: all clean build build-writing build-agent lint test test-writing test-bigquery test-tool-skill-engineering test-gcloud test-conventional-commits test-agent test-kiro-agent install-kiro install-kiro-agent audit help
+.PHONY: all clean build build-writing build-agent lint test test-writing test-bigquery test-tool-skill-engineering test-gcloud test-conventional-commits test-agent test-kiro-agent install install-gemini install-kiro install-kiro-agent audit help
 
 SHELL := /bin/bash
 
@@ -104,6 +104,18 @@ audit: build
 	@echo "==> Auditing kiro-agent documentation (strict tier)..."
 	@$(MAKE) -C kiro-agent audit
 
+## install: Install skills globally into ~/.gemini/config/skills/ and ~/.kiro/
+install: install-gemini install-kiro-agent
+
+## install-gemini: Symlink repository skills into ~/.gemini/config/skills/
+install-gemini:
+	@echo "==> Linking repository skills into $${HOME}/.gemini/config/skills/..."
+	@mkdir -p "$${HOME}/.gemini/config/skills"
+	@for skill in writing bigquery-googlesql tool-skill-engineering gcloud conventional-commits; do \
+		ln -sfn "$(CURDIR)/$$skill" "$${HOME}/.gemini/config/skills/$$skill"; \
+		echo "  Linked skill: $${HOME}/.gemini/config/skills/$$skill -> $(CURDIR)/$$skill"; \
+	done
+
 ## install-kiro: Build and install Kiro 1.x agent configuration (MCP-based daemon)
 install-kiro: build-agent
 	@echo "==> Installing Kiro 1.x Antigravity agent configuration (MCP)..."
@@ -125,4 +137,5 @@ help:
 	@echo "  lint          Run ruff, shfmt, and golangci-lint across all modules"
 	@echo "  test          Execute all Go, Python, and Shell verification suites"
 	@echo "  audit         Audit all authored documentation at strict tier via quality_gate"
+	@echo "  install       Install skills globally into ~/.gemini/config/skills/ and ~/.kiro/"
 	@echo "  help          Show this help message"
