@@ -29,11 +29,12 @@ Zero technical debt is permitted. Before completing any task, delivering artifac
 
 ## 2. Git Commit Conventions
 
-All git commit messages must adhere strictly to the Conventional Commits v1.0.0-beta.2 specification.
-1. **Message Structure**: Every commit subject must follow the structured format `<type>[optional scope]: <description>`.
-2. **Allowed Commit Types**: Supported commit types include `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, and `chore`.
-3. **Imperative Subject Mood**: Write the subject in imperative, present tense (*"add feature"*, not *"added feature"*).
-4. **Hook Integrity Policy**: Never bypass pre-commit validation hooks using the command flags `--no-verify` or `-n`.
+All git commit messages must activate and adhere strictly to the `conventional-commits` skill (`skills/conventional-commits/SKILL.md`, Conventional Commits v1.0.0-beta.2):
+1. **Atomic Commits**: Restrict each commit to one logical concern (isolating bug fixes, features, and formatting refactors) so `git revert` and `git bisect` operate without side effects.
+2. **Header Format and Length**: Format subjects as `<type>[optional scope]: <description>` within 50 characters (72-character hard ceiling), using types such as `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, and `chore`, with no trailing period.
+3. **Imperative Mood and Specificity**: Write `<description>` in lowercase imperative tense (*"add feature"*, not *"added"* or *"adding"*) and state the concrete behavioral change rather than vague labels (*"fix stuff"*, *"wip"*).
+4. **Body Wrapping and Motivation**: Separate header, body, and footers with one blank line, wrap prose lines at 72 characters, and explain *what* and *why* rather than restating `git diff` mechanics.
+5. **Hook Integrity Policy**: Never bypass pre-commit or commit-msg validation hooks using the command flags `--no-verify` or `-n`.
 
 ---
 
