@@ -350,12 +350,12 @@ USING `retail_sales_02_str.order_update_stg` AS source
         target.order_status_cd = source.new_status_cd;
 ```
 
-### 11.2 Fatal Double-Rollback in Procedural Scripts
-BigQuery automatically cancels active multi-statement transactions when optimistic concurrency control conflicts occur. Executing an unshielded `ROLLBACK TRANSACTION` statement inside an exception block fails with error code 400 when the runtime already terminated the transaction. The unhandled exception aborts the procedural script prematurely.
-Wrap rollback statements within a nested exception block to absorb redundant rollback signals safely.
+### 11.2 Unguarded ROLLBACK in Exception Handlers
+An error raised before `BEGIN TRANSACTION` or after `COMMIT TRANSACTION` still reaches `EXCEPTION WHEN ERROR THEN`. A `ROLLBACK TRANSACTION` there fails with "There is no active transaction to rollback", and that error replaces the one the handler caught, which hides the real cause. Wrapping the rollback in a nested `BEGIN ... EXCEPTION` block does not help, because the handler does not catch that error, and BigQuery defines no `@@in_transaction` variable.
+Track the transaction in a `BOOL` variable: set it after `BEGIN TRANSACTION`, clear it after `COMMIT TRANSACTION`, roll back only while it is `TRUE`, and re-raise the original error.
 
 ```sql
--- Non-Compliant Form (Throws 400 when transaction already rolled back)
+-- Non-Compliant Form (an error before BEGIN TRANSACTION or after COMMIT makes the ROLLBACK fail and hides the original error)
 BEGIN
   BEGIN TRANSACTION;
 
@@ -374,9 +374,13 @@ EXCEPTION WHEN ERROR THEN
   RAISE;
 END;
 
--- Corrected Form (Absorbs redundant rollback signals gracefully)
+-- Corrected Form (rolls back only while the transaction is open, then re-raises the original error)
+DECLARE in_tx BOOL DEFAULT FALSE;
+
 BEGIN
   BEGIN TRANSACTION;
+
+  SET in_tx = TRUE;
 
   UPDATE `fin_ledger_04_anl.account_dim`
      SET balance_amt = balance_amt - 100
@@ -387,12 +391,12 @@ BEGIN
    WHERE account_id = 'B';
 
   COMMIT TRANSACTION;
+
+  SET in_tx = FALSE;
 EXCEPTION WHEN ERROR THEN
-  BEGIN
+  IF in_tx THEN
     ROLLBACK TRANSACTION;
-  EXCEPTION WHEN ERROR THEN
-    -- Transaction was already cancelled by engine
-  END;
+  END IF;
 
   RAISE;
 END;

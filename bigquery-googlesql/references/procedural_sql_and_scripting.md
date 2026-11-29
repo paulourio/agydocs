@@ -7,6 +7,7 @@ This specification defines syntax rules, execution semantics, control flow struc
 DECLARE target_partition_dt DATE DEFAULT CURRENT_DATE('UTC') - 1;
 DECLARE processed_row_qty INT64 DEFAULT 0;
 DECLARE retry_qty INT64 DEFAULT 0;
+DECLARE in_tx BOOL DEFAULT FALSE;
 
 main_block:
 BEGIN
@@ -16,6 +17,8 @@ BEGIN
 
     BEGIN
       BEGIN TRANSACTION;
+
+      SET in_tx = TRUE;
 
       INSERT INTO `enterprise.retail_sales_04_anl.order_partitioned_fact`
         (order_id, customer_id, order_dt, order_amt)
@@ -30,13 +33,17 @@ BEGIN
 
       COMMIT TRANSACTION;
 
+      SET in_tx = FALSE;
+
       LEAVE loop_retry;
     EXCEPTION WHEN ERROR THEN
-      BEGIN
+      -- Roll back only while the transaction is open: a ROLLBACK with no open
+      -- transaction fails, and its error would replace the original one.
+      IF in_tx THEN
         ROLLBACK TRANSACTION;
-      EXCEPTION WHEN ERROR THEN
-        -- Absorb transaction abort if the transaction was already rolled back
-      END;
+
+        SET in_tx = FALSE;
+      END IF;
 
       IF retry_qty >= 3 THEN
         RAISE USING MESSAGE = FORMAT('Pipeline failed after 3 attempts: %s', @@error.message);

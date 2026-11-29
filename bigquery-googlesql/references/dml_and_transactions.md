@@ -382,8 +382,11 @@ BEGIN
   DECLARE transfer_amt FLOAT64 DEFAULT 250.00;
   DECLARE src_account_id STRING DEFAULT 'ACC-101';
   DECLARE dst_account_id STRING DEFAULT 'ACC-202';
+  DECLARE in_tx BOOL DEFAULT FALSE;
 
   BEGIN TRANSACTION;
+
+  SET in_tx = TRUE;
 
   -- Step 1: Deduct balance from source account
   UPDATE `enterprise.core_ledger_04_anl.account_dim`
@@ -407,13 +410,14 @@ BEGIN
     (src_account_id, dst_account_id, ROUND(transfer_amt, 2), CURRENT_TIMESTAMP());
 
   COMMIT TRANSACTION;
+
+  SET in_tx = FALSE;
 EXCEPTION WHEN ERROR THEN
-  -- Safely absorb OCC collision aborts where the transaction was terminated upstream
-  BEGIN
+  -- Roll back only while the transaction is open: a ROLLBACK with no open
+  -- transaction fails, and its error would replace the original one.
+  IF in_tx THEN
     ROLLBACK TRANSACTION;
-  EXCEPTION WHEN ERROR THEN
-    -- Absorb error if transaction was already aborted or rolled back
-  END;
+  END IF;
 
   RAISE USING MESSAGE = CONCAT('Transaction aborted due to error: ', @@error.message);
 END
