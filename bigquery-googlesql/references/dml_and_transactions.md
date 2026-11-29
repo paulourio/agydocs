@@ -443,7 +443,7 @@ BigQuery implements optimistic concurrency control instead of row-level lock man
 
 The transaction coordinator restricts the types of statements permitted within transaction blocks:
 
-- **Permitted Statements:** `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `CREATE TEMP TABLE`, procedural control flow (`IF`, `WHILE`), and variable assignments.
+- **Permitted Statements:** `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `TRUNCATE TABLE`, `CREATE TEMP TABLE`, procedural control flow (`IF`, `WHILE`), and variable assignments.
 - **Prohibited Statements:** Persistent DDL (`CREATE TABLE`, `ALTER TABLE`, `DROP TABLE`), dataset changes (`CREATE SCHEMA`), and export queries (`EXPORT DATA`).
 
 ---
